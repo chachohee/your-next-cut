@@ -1,0 +1,43 @@
+# 다음 컷은 네가 (your-next-cut)
+
+> 골라서 진행하는 1인칭 선택형 애니. 인스타그램 릴스로 선택지 직전까지 보고, 웹에서 직접 골라 이야기를 진행하는 서비스.
+> 모든 선택은 데이터로 쌓이고, 그 데이터로 스토리와 서비스를 개선합니다.
+
+**🔗 서비스** [링크 예정] · **📸 인스타그램** [링크 예정] · **📄 기획·기술 선택 근거(Notion)** [링크 예정]
+
+<!-- 데모 GIF: docs/assets/demo.gif -->
+
+## 프로젝트 흐름
+
+| 단계 | 문서 | 내용 |
+|---|---|---|
+| 1. 기획 | [docs/01-planning](docs/01-planning) | 서비스 기획서, 스토리 플로우차트, KPI 정의 |
+| 2. 설계 | [docs/02-design](docs/02-design) | ERD, API 명세, 화면 설계, 아키텍처 |
+| 3. 구현 | [docs/03-implementation](docs/03-implementation) | 주요 구현 포인트, 트러블슈팅 |
+| 4. 운영 데이터 | [docs/04-operations](docs/04-operations) | 기간별 KPI 리포트, 쿼리 튜닝 기록 |
+| 5. 개선 | [docs/05-improvement](docs/05-improvement) | 데이터 기반 개선 내역과 회고 |
+
+## 기술 스택
+
+| 영역 | 기술 |
+|---|---|
+| Backend | Java 25, Spring Boot 4, Spring Data JPA |
+| Database | MySQL 8, Flyway |
+| Frontend | React, TypeScript, Vite, PWA |
+| Infra | AWS EC2, S3, CloudFront, Docker, GitHub Actions |
+
+## 주요 기능
+
+- 선택지에 따라 갈라지는 1인칭 스토리 플레이 (로그인 없이 바로 시작)
+- 선택 후 공개되는 "다른 사람들의 선택 비율"
+- 엔딩 도감 (본 엔딩 / 못 본 엔딩)
+- 관리자 스토리 에디터 + 저장 시 스토리 그래프 검증
+- 릴스별 유입 추적(UTM)과 KPI 집계
+
+## 성과 요약
+
+> 운영 후 채웁니다. 예: "선택지 2번 이탈률 ○% → ○%, 1화 완주율 ○% → ○%"
+
+## 콘텐츠 안내
+
+작품 속 이미지는 AI 이미지 생성 도구([ ])로 만들었습니다.
