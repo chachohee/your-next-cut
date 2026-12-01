@@ -35,6 +35,8 @@
 | `SESSION_FINISHED` | 409 | 이미 엔딩에 도달한 세션에 선택 |
 | `CHOICE_NOT_IN_CURRENT_SCENE` | 400 | 현재 장면의 선택지가 아님 (건너뛰기·중복 요청 방지) |
 | `GRAPH_INVALID` | 409 | 검증을 통과하지 못한 회차를 공개하려 함 |
+| `EPISODE_PUBLISHED` | 409 | 공개된 회차의 구조(장면·선택지 추가/삭제, 연결 변경)를 바꾸려 함 |
+| `CONCURRENT_CHOICE` | 409 | 같은 세션에 선택이 동시에 들어옴 (낙관적 락 실패) → 프론트는 세션을 다시 조회 |
 
 ## 2. 화면별 API 한눈에 보기
 
@@ -263,6 +265,8 @@
 
 노드 좌표는 저장하지 않고 프론트가 자동 배치합니다. (장면이 10개 안팎이라 충분)
 
+**공개된 회차는 문구와 미디어만 수정할 수 있습니다.** 장면·선택지 추가/삭제와 연결 대상 변경은 409 `EPISODE_PUBLISHED`. 이미 쌓인 선택 기록과 통계가 실제 그래프와 어긋나지 않게 하려는 규칙입니다. ([ERD](erd.md) 설계 메모)
+
 ### 4.2 그래프 검증 — `GET /api/admin/episodes/{id}/validation`
 저장할 때마다 에디터가 호출해 하단 패널에 보여줍니다.
 
@@ -305,6 +309,7 @@
 | 테이블 | 추가 컬럼 | 이유 |
 |---|---|---|
 | `story` | `logline`, `cover_key` | 홈·상세 화면 |
+| `story` | `primary_genre_id` (`story_genre.is_primary` 대체) | 카드 색을 정하는 대표 장르, DB가 1개를 보장 |
 | `scene` | `code` (S1, E2 …), `summary` | 화면·에디터에 표시하는 장면 번호와 한 줄 요약 |
 | `scene` | `media_type` (IMAGE, VIDEO) | 플레이 화면에서 재생 방식 결정 |
 | `scene` | `ending_title`, `ending_hint`, `ending_result`, `is_hidden_ending` | 엔딩 화면·도감 (현재 `ending_code`만 있음) |
