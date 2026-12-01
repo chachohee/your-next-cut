@@ -1,12 +1,318 @@
 # API 명세
 
+> 기준: [와이어프레임 v0.1](wireframe.md)의 화면 8개, [ERD](erd.md). 결정 근거: Notion T-02, T-04, T-05, T-10
+
+## 1. 공통 규칙
+
+| 항목 | 규칙 |
+|---|---|
+| Base URL | `/api` (사용자), `/api/admin` (관리자) |
+| 형식 | JSON, UTF-8, 날짜는 ISO-8601 (`2026-12-01T10:00:00+09:00`) |
+| 방문자 식별 | 헤더 `X-Visitor-Id: <UUID>`. 처음 접속할 때 `POST /api/visitors`로 발급받아 브라우저 `localStorage`에 저장 |
+| 관리자 인증 | Spring Security 세션 로그인, 관리자 계정 1개 (환경 변수로 주입) |
+| 에러 | RFC 9457 `ProblemDetail` 형식 (Spring 6부터 기본 지원) + `code` 필드 |
+| 목록 | 1차 출시 작품이 2개라 페이지네이션 없음. 작품이 늘면 `?page=&size=` 추가 |
+
+**방문자 식별을 쿠키가 아니라 헤더로 한 이유**: 프론트(CloudFront)와 API(EC2)의 도메인이 달라서 쿠키를 쓰면 CORS `credentials` 설정과 `SameSite` 처리가 필요합니다. 로그인이 없는 익명 UUID라 탈취돼도 피해가 없으므로 헤더가 더 단순합니다.
+
+### 에러 응답 예시
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "이 선택지는 현재 장면에서 고를 수 없습니다.",
+  "code": "CHOICE_NOT_IN_CURRENT_SCENE"
+}
+```
+
+| code | status | 상황 |
+|---|---|---|
+| `VISITOR_NOT_FOUND` | 401 | `X-Visitor-Id`가 없거나 등록되지 않음 → 프론트가 재발급 |
+| `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT) |
+| `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
+| `SESSION_FINISHED` | 409 | 이미 엔딩에 도달한 세션에 선택 |
+| `CHOICE_NOT_IN_CURRENT_SCENE` | 400 | 현재 장면의 선택지가 아님 (건너뛰기·중복 요청 방지) |
+| `GRAPH_INVALID` | 409 | 검증을 통과하지 못한 회차를 공개하려 함 |
+
+## 2. 화면별 API 한눈에 보기
+
+| 화면 | API |
+|---|---|
+| 01 홈 | `GET /genres`, `GET /stories?genre=` |
+| 02 작품 상세 | `GET /stories/{storyId}`, `GET /episodes/{episodeId}/sessions/current` (이어보기) |
+| 03 플레이 | `POST /episodes/{episodeId}/sessions`, `GET /sessions/{sessionId}` |
+| 04 선택 | (03 응답에 선택지 포함) |
+| 05 선택 결과 | `POST /sessions/{sessionId}/choices` |
+| 06 엔딩 | (05 응답의 다음 장면이 엔딩이면 엔딩 정보 포함) |
+| 07 엔딩 도감 | `GET /me/endings?storyId=` |
+| 08 관리자 에디터 | `/api/admin/**` (4장) |
+| 공통 | `POST /visitors`, `POST /events` |
+
+## 3. 사용자 API
+
+### 3.1 방문자 발급 — `POST /api/visitors`
+처음 접속(저장된 UUID 없음)할 때 한 번 호출합니다. 첫 유입 경로를 같이 저장합니다.
+
+```json
+// Request
+{ "utmSource": "instagram", "utmMedium": "reels", "utmCampaign": "mystery01_teaser" }
+
+// 201 Created
+{ "visitorId": "8f14e45f-ceea-4f6a-9e2b-1c2d3e4f5a6b" }
+```
+
+### 3.2 방문 이벤트 — `POST /api/events`
+앱을 열 때마다 호출합니다(`VISIT`). 시작·선택·엔딩 이벤트는 해당 API 안에서 서버가 기록하므로 프론트가 따로 보내지 않습니다. → 프론트가 이벤트를 빠뜨려도 지표가 틀어지지 않습니다.
+
+```json
+// Request (헤더: X-Visitor-Id)
+{ "type": "VISIT", "utmSource": "instagram", "path": "/stories/2" }
+
+// 204 No Content
+```
+
+### 3.3 장르 목록 — `GET /api/genres`
+홈의 장르 칩. 작품 수를 같이 내려서 "준비 중" 장르를 구분합니다.
+
+```json
+// 200 OK
+[
+  { "code": "ROMANCE", "name": "로맨스", "storyCount": 1 },
+  { "code": "MYSTERY", "name": "미스터리·추리", "storyCount": 1 },
+  { "code": "COMEDY", "name": "코미디", "storyCount": 0 }
+]
+```
+
+### 3.4 작품 목록 — `GET /api/stories?genre=ROMANCE`
+`genre`를 빼면 전체. 공개(PUBLISHED)된 작품만 내려갑니다. 카드 색은 `primaryGenre`로 정합니다.
+
+```json
+// 200 OK
+[
+  {
+    "id": 2,
+    "title": "정전 3분",
+    "logline": "불이 들어오자 회장의 노트북이 사라졌다. 용의자는 세 명.",
+    "thumbnailUrl": "https://cdn.example.com/stories/2/thumb.webp",
+    "primaryGenre": "MYSTERY",
+    "genres": ["MYSTERY"],
+    "episodeCount": 1,
+    "choiceCount": 3,
+    "endingCount": 4
+  }
+]
+```
+
+### 3.5 작품 상세 — `GET /api/stories/{storyId}`
+헤더에 방문자가 있으면 내가 발견한 엔딩 수(`myEndingCount`)를 같이 내립니다.
+
+```json
+// 200 OK
+{
+  "id": 1,
+  "title": "우산 하나 거리",
+  "logline": "매일 도서관 같은 자리에 앉는 그 사람. 오늘 비가 오는데, 그 사람에게 우산이 없다.",
+  "coverUrl": "https://cdn.example.com/stories/1/cover.webp",
+  "primaryGenre": "ROMANCE",
+  "genres": ["ROMANCE", "SLICE_OF_LIFE"],
+  "episodes": [
+    { "id": 1, "episodeNo": 1, "title": "1화", "choiceCount": 3, "endingCount": 4, "myEndingCount": 0 }
+  ]
+}
+```
+
+### 3.6 이어보기 — `GET /api/episodes/{episodeId}/sessions/current`
+엔딩에 도달하지 않은 내 최근 세션. 없으면 `204 No Content` → "이어보기" 버튼을 숨깁니다.
+
+```json
+// 200 OK
+{ "sessionId": 31, "currentSceneCode": "S3", "choicesMade": 1 }
+```
+
+### 3.7 플레이 시작 — `POST /api/episodes/{episodeId}/sessions`
+새 세션을 만들고 시작 장면을 바로 내려줍니다. `START` 이벤트 기록.
+
+```json
+// 201 Created
+{
+  "sessionId": 32,
+  "scene": {
+    "id": 101,
+    "code": "S1",
+    "mediaUrl": "https://cdn.example.com/episodes/1/s1.webp",
+    "mediaType": "IMAGE",
+    "dialogue": [
+      { "speaker": "그 사람", "text": "…우산, 안 가져왔어요?" },
+      { "speaker": null, "text": "빗소리가 점점 커진다." }
+    ],
+    "choices": [
+      { "id": 201, "key": "A", "label": "우산을 같이 쓰자고 한다" },
+      { "id": 202, "key": "B", "label": "모른 척 먼저 간다" }
+    ],
+    "ending": null
+  },
+  "progress": { "choicesMade": 0, "totalChoices": 3 }
+}
+```
+
+- `choices`가 비어 있으면 다음 장면으로 자동 진행하는 장면, `ending`이 있으면 엔딩 장면입니다.
+- `dialogue`는 대사 여러 줄을 탭으로 넘기기 위해 배열로 내립니다. DB에는 JSON 문자열로 저장합니다.
+
+### 3.8 세션 조회 — `GET /api/sessions/{sessionId}`
+이어보기·새로고침할 때 현재 장면을 다시 받습니다. 응답은 3.7과 같습니다.
+
+### 3.9 선택하기 — `POST /api/sessions/{sessionId}/choices`
+선택을 기록하고 **선택 비율 + 내 경로 + 다음 장면**을 한 번에 돌려줍니다. 화면 04 → 05 → 03(또는 06)이 이 한 번의 호출로 이어집니다.
+
+```json
+// Request
+{ "choiceId": 201 }
+
+// 200 OK
+{
+  "result": {
+    "totalPicks": 2041,
+    "options": [
+      { "choiceId": 201, "label": "우산을 같이 쓰자고 한다", "percent": 63, "mine": true },
+      { "choiceId": 202, "label": "모른 척 먼저 간다", "percent": 37, "mine": false }
+    ]
+  },
+  "path": ["S1", "S2-A"],
+  "nextScene": { "id": 103, "code": "S2-A", "...": "3.7의 scene과 같은 구조" },
+  "progress": { "choicesMade": 1, "totalChoices": 3 }
+}
+```
+
+서버에서 하는 일 (한 트랜잭션):
+1. 세션이 내 것인지, 끝나지 않았는지, `choiceId`가 **현재 장면의 선택지**인지 확인
+2. `choice_log` 추가, 세션의 `current_scene_id`를 다음 장면으로 변경, `CHOICE` 이벤트 기록
+3. 다음 장면이 엔딩이면 `finished_at`, `ending_scene_id` 기록 + `ENDING` 이벤트
+4. 비율은 `choice_stat`(1분마다 스케줄러 집계)에서 읽음 → **최대 1분 늦게 반영될 수 있음**. 매 요청마다 `choice_log`를 `COUNT` 하지 않으려는 선택 (T-05)
+
+엔딩일 때 `nextScene.ending`:
+
+```json
+{
+  "code": "E2",
+  "title": "억울한 누명",
+  "result": "WRONG",
+  "isNew": true,
+  "reachedPercent": 27
+}
+```
+
+`result`는 추리물의 판정(`CORRECT`, `PARTIAL`, `WRONG`)이고, 로맨스처럼 정답이 없는 장르는 `null`입니다.
+
+### 3.10 엔딩 도감 — `GET /api/me/endings?storyId=2`
+본 엔딩은 내용을, 못 본 엔딩은 힌트만 내립니다. 분포(`reachedPercent`)는 모두 공개합니다.
+
+```json
+// 200 OK
+{
+  "storyId": 2,
+  "found": 2,
+  "total": 4,
+  "totalPlays": 1312,
+  "endings": [
+    { "code": "E1", "found": true,  "title": "진상 해결",   "thumbnailUrl": "https://cdn.example.com/episodes/2/e1.webp", "result": "CORRECT", "reachedPercent": 41 },
+    { "code": "E2", "found": true,  "title": "억울한 누명", "thumbnailUrl": "https://cdn.example.com/episodes/2/e2.webp", "result": "WRONG",   "reachedPercent": 27 },
+    { "code": "E3", "found": false, "hint": "막내를 더 캐물어 본다면?",  "reachedPercent": 24 },
+    { "code": "E4", "found": false, "hint": "노트북은 처음부터…?", "hidden": true, "reachedPercent": 8 }
+  ]
+}
+```
+
+## 4. 관리자 API (`/api/admin`)
+
 | Method | Path | 설명 |
 |---|---|---|
-| POST | `/api/visitors` | 익명 방문자 발급 (UTM 포함) |
-| POST | `/api/episodes/{id}/sessions` | 플레이 시작 |
-| GET | `/api/scenes/{id}` | 장면 + 선택지 조회 |
-| POST | `/api/sessions/{id}/choices` | 선택 기록 → 다음 장면 + 선택 비율 반환 |
-| GET | `/api/visitors/{id}/endings` | 엔딩 도감 |
-| — | `/api/admin/**` | 관리자 스토리 에디터 |
+| POST | `/login`, `/logout` | 세션 로그인 |
+| GET / POST | `/genres` | 장르 목록·추가 |
+| PATCH / DELETE | `/genres/{id}` | 이름·순서 수정, 삭제 (작품이 있으면 409) |
+| GET / POST | `/stories` | 작품 목록(DRAFT 포함)·생성 |
+| GET / PATCH | `/stories/{id}` | 작품 조회·수정 (장르 태그, 대표 장르 포함) |
+| POST | `/stories/{id}/episodes` | 회차 생성 |
+| GET | `/episodes/{id}/graph` | 에디터 화면 전체: 장면(노드) + 선택지(간선) |
+| POST | `/episodes/{id}/scenes` | 장면 추가 |
+| PATCH / DELETE | `/scenes/{id}` | 장면 수정(대사·미디어·엔딩 정보)·삭제 |
+| POST | `/scenes/{id}/choices` | 선택지 추가 (`label`, `toSceneId`) |
+| PATCH / DELETE | `/choices/{id}` | 선택지 수정·순서 변경·삭제 |
+| POST | `/media/presigned-url` | S3 업로드용 Presigned URL 발급 |
+| GET | `/episodes/{id}/validation` | 그래프 검증 결과 |
+| POST | `/episodes/{id}/publish` | 검증 통과 시 공개, 실패 시 409 `GRAPH_INVALID` |
+| GET | `/metrics?storyId=&from=&to=` | KPI 지표 ([kpi.md](../01-planning/kpi.md)) |
 
-> 요청·응답 예시는 구현하면서 채웁니다.
+### 4.1 그래프 조회 — `GET /api/admin/episodes/{id}/graph`
+
+```json
+{
+  "episodeId": 2,
+  "status": "DRAFT",
+  "startSceneId": 301,
+  "scenes": [
+    { "id": 301, "code": "S1", "summary": "정전 3분, 사라진 노트북", "mediaUrl": "…", "isEnding": false },
+    { "id": 310, "code": "E4", "summary": "노트북은 처음부터", "mediaUrl": null, "isEnding": true }
+  ],
+  "choices": [
+    { "id": 401, "fromSceneId": 301, "toSceneId": 302, "label": "거실", "sortOrder": 1 }
+  ]
+}
+```
+
+노드 좌표는 저장하지 않고 프론트가 자동 배치합니다. (장면이 10개 안팎이라 충분)
+
+### 4.2 그래프 검증 — `GET /api/admin/episodes/{id}/validation`
+저장할 때마다 에디터가 호출해 하단 패널에 보여줍니다.
+
+```json
+{
+  "valid": false,
+  "checks": [
+    { "rule": "ALL_REACHABLE",       "passed": true,  "detail": "10 / 10 장면 도달 가능" },
+    { "rule": "ALL_PATHS_END",       "passed": true,  "detail": "경로 4개, 순환 없음" },
+    { "rule": "CHOICE_COUNT_EQUAL",  "passed": true,  "detail": "플레이어당 선택 min 3 · max 3" },
+    { "rule": "MEDIA_PRESENT",       "passed": false, "detail": "E4 장면에 미디어 없음" }
+  ]
+}
+```
+
+| 규칙 | 확인 내용 | 방법 |
+|---|---|---|
+| `ALL_REACHABLE` | 시작 장면에서 모든 장면에 갈 수 있다 | MySQL 재귀 CTE (T-04) |
+| `ALL_PATHS_END` | 막다른 장면 없이 모든 경로가 엔딩에서 끝나고, 순환이 없다 | 선택지 없는 비엔딩 장면 조회 + 재귀 CTE 깊이 제한 |
+| `CHOICE_COUNT_EQUAL` | 어느 경로든 선택 횟수가 같다 (기획 규칙: 1화 3회) | 재귀 CTE로 경로별 깊이 계산 |
+| `MEDIA_PRESENT` | 모든 장면에 이미지·영상이 있다 | `media_key IS NULL` 조회 |
+
+### 4.3 미디어 업로드 — `POST /api/admin/media/presigned-url`
+브라우저가 S3에 직접 올리고, 서버는 URL만 발급합니다. → 큰 영상 파일이 EC2를 거치지 않습니다.
+
+```json
+// Request
+{ "episodeId": 2, "fileName": "s4b_password.webp", "contentType": "image/webp" }
+
+// 200 OK
+{ "uploadUrl": "https://s3.../episodes/2/7c1e...webp?X-Amz-...", "mediaKey": "episodes/2/7c1e....webp", "expiresIn": 300 }
+```
+
+업로드가 끝나면 `PATCH /scenes/{id}`에 `mediaKey`를 저장합니다.
+
+## 5. 이 명세로 바뀐 ERD 컬럼
+
+[ERD](erd.md)에 반영했습니다.
+
+| 테이블 | 추가 컬럼 | 이유 |
+|---|---|---|
+| `story` | `logline`, `cover_key` | 홈·상세 화면 |
+| `scene` | `code` (S1, E2 …), `summary` | 화면·에디터에 표시하는 장면 번호와 한 줄 요약 |
+| `scene` | `media_type` (IMAGE, VIDEO) | 플레이 화면에서 재생 방식 결정 |
+| `scene` | `ending_title`, `ending_hint`, `ending_result`, `is_hidden_ending` | 엔딩 화면·도감 (현재 `ending_code`만 있음) |
+| `scene.dialogue` | `text` → JSON 배열 | 대사 여러 줄 |
+| `play_session` | `current_scene_id` | 3.9에서 "현재 장면의 선택지인지" 확인. 없으면 매번 `choice_log` 마지막 줄을 따라가야 함 |
+| `visitor` | `first_utm_medium`, `first_utm_campaign` | 릴스별 유입 구분 (KPI 유입 수) |
+| `choice` | `choice_key` (A, B) | 선택 버튼의 A/B 표시 |
+
+## 6. 결정 사항
+- **다시 하기는 처음부터만** (MVP): 엔딩에서 `POST /episodes/{id}/sessions`로 새 세션을 만듭니다. 모든 세션이 시작 장면부터 선택 3회를 다 기록하므로 완주율·재플레이율 계산이 단순합니다. "마지막 선택부터 다시"는 운영 데이터를 보고 검토합니다. (와이어프레임 엔딩 화면의 "선택 3부터 다시" 버튼은 "처음부터 다시"로 바꿉니다.)
+- **선택 비율 집계는 1분마다**: `@Scheduled`로 `choice_log`를 `choice_stat`에 반영합니다. 초기 트래픽에서는 부담이 없고, 방금 고른 사람이 느끼는 지연이 짧습니다.
