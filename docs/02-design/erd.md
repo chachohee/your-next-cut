@@ -25,7 +25,7 @@ erDiagram
     }
     GENRE {
         bigint id PK
-        varchar code UK "ACTION, COMEDY, ROMANCE, MYSTERY, DETECTIVE"
+        varchar code UK "ROMANCE, COMEDY, SLICE_OF_LIFE, ..."
         varchar name "표시 이름"
         int sort_order
     }
