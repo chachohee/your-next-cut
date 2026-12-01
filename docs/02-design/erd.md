@@ -5,6 +5,8 @@
 ```mermaid
 erDiagram
     STORY ||--o{ EPISODE : has
+    STORY ||--o{ STORY_GENRE : tagged
+    GENRE ||--o{ STORY_GENRE : tagged
     EPISODE ||--o{ SCENE : has
     EPISODE ||--o{ PLAY_SESSION : played_in
     SCENE ||--o{ CHOICE : "from_scene"
@@ -20,6 +22,17 @@ erDiagram
         varchar title
         varchar status "DRAFT, PUBLISHED"
         datetime created_at
+    }
+    GENRE {
+        bigint id PK
+        varchar code UK "ACTION, COMEDY, ROMANCE, MYSTERY, DETECTIVE"
+        varchar name "표시 이름"
+        int sort_order
+    }
+    STORY_GENRE {
+        bigint story_id PK,FK
+        bigint genre_id PK,FK
+        boolean is_primary "대표 장르 1개"
     }
     EPISODE {
         bigint id PK
@@ -79,6 +92,8 @@ erDiagram
 ```
 
 ## 설계 메모
+- 장르는 enum이 아니라 `genre` 테이블: 관리자 화면에서 배포 없이 장르 추가 (Notion P-11)
+- 작품 1개에 장르 여러 개(로맨스+코미디 등) → `story_genre` N:M, 목록 화면용 대표 장르는 `is_primary`
 - `choice_log`는 추가만 하는 원본, `choice_stat`은 스케줄러가 갱신하는 집계 (T-05)
 - 인덱스 후보: `choice_log (choice_id, created_at)`, `event_log (event_type, created_at)`, `play_session (visitor_id)`
 - 엔딩 도감은 `play_session.ending_scene_id`를 `visitor_id`로 묶어 조회
