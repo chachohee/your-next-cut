@@ -1,0 +1,18 @@
+# 로컬 개발용 MySQL. ./gradlew bootRun 하면 Spring Boot가 자동으로 띄웁니다. (spring-boot-docker-compose)
+services:
+  mysql:
+    image: 'mysql:8.4'
+    environment:
+      - 'MYSQL_DATABASE=your_next_cut'
+      - 'MYSQL_USER=ync'
+      - 'MYSQL_PASSWORD=ync-local'
+      - 'MYSQL_ROOT_PASSWORD=root-local'
+      - 'TZ=Asia/Seoul'
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_0900_ai_ci']
+    ports:
+      - '3307:3306' # 로컬에 설치된 MySQL(3306)과 겹치지 않게
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:

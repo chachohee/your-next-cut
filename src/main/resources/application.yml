@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: your-next-cut
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # 스키마는 Flyway가 만들고, JPA는 엔티티와 맞는지만 확인
