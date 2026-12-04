@@ -28,7 +28,7 @@
 - 항상 최신 `dev`에서 `feature/*`, `docs/*`, `fix/*` 브랜치를 만들고 **PR로만** `dev`에 합칩니다. `main`, `dev`에 직접 커밋하지 않습니다.
 - 커밋 메시지: `타입: 내용` (feat, fix, docs, refactor, test, chore), 한국어
 - 커밋·PR에 `Co-Authored-By: Claude` 같은 Claude 표기를 넣지 않습니다.
-- PR은 사용자가 직접 머지합니다. 머지된 원격 브랜치는 GitHub가 자동 삭제하고, 로컬 브랜치는 `git branch -d`로 정리합니다.
+- PR은 사용자가 "머지해"라고 할 때만 머지합니다(`gh pr merge`, 머지 커밋). 그 전에는 머지하지 않습니다. 머지된 원격 브랜치는 GitHub가 자동 삭제하고, 로컬 브랜치는 `git branch -d`로 정리합니다.
 
 ### 문서
 - `docs/`에는 **결과물**(기획서, ERD, API 명세 등)을 둡니다.
