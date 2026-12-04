@@ -1,6 +1,7 @@
 # ERD
 
 > 결정 근거: Notion T-02, T-04, T-05, T-10 · API 명세에 맞춰 컬럼 추가 (2026-12-01, [api.md](api.md) 5장)
+> 실제 스키마: [V1__create_tables.sql](../../src/main/resources/db/migration/V1__create_tables.sql) (컬럼 길이·NULL 여부는 이 파일이 기준)
 
 ```mermaid
 erDiagram

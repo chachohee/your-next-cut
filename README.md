@@ -26,6 +26,15 @@
 | Frontend | React, TypeScript, Vite, PWA |
 | Infra | AWS EC2, S3, CloudFront, Docker, GitHub Actions |
 
+## 로컬 실행
+
+JDK 25와 Docker가 필요합니다.
+
+```bash
+./gradlew bootRun   # MySQL(Docker Compose)을 자동으로 띄우고 실행
+./gradlew test      # Testcontainers로 MySQL을 띄워 테스트
+```
+
 ## 주요 기능
 
 - 선택지에 따라 갈라지는 1인칭 스토리 플레이 (로그인 없이 바로 시작)
