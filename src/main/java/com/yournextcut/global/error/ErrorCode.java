@@ -1,0 +1,26 @@
+package com.yournextcut.global.error;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+/** API 에러 코드. 응답의 code 필드로 내려가고, 프론트는 이 값으로 분기함. (docs/02-design/api.md 1장) */
+@Getter
+@RequiredArgsConstructor
+public enum ErrorCode {
+
+    INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
+    CHOICE_NOT_IN_CURRENT_SCENE(HttpStatus.BAD_REQUEST, "이 선택지는 현재 장면에서 고를 수 없습니다."),
+    VISITOR_NOT_FOUND(HttpStatus.UNAUTHORIZED, "방문자 정보가 없습니다."),
+    SESSION_NOT_OWNED(HttpStatus.FORBIDDEN, "다른 방문자의 플레이 세션입니다."),
+    STORY_NOT_FOUND(HttpStatus.NOT_FOUND, "작품을 찾을 수 없습니다."),
+    EPISODE_NOT_FOUND(HttpStatus.NOT_FOUND, "회차를 찾을 수 없습니다."),
+    SESSION_FINISHED(HttpStatus.CONFLICT, "이미 엔딩에 도달한 세션입니다."),
+    GRAPH_INVALID(HttpStatus.CONFLICT, "그래프 검증을 통과하지 못해 공개할 수 없습니다."),
+    EPISODE_PUBLISHED(HttpStatus.CONFLICT, "공개된 회차는 문구와 미디어만 수정할 수 있습니다."),
+    CONCURRENT_CHOICE(HttpStatus.CONFLICT, "같은 세션에 선택이 동시에 들어왔습니다."),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다.");
+
+    private final HttpStatus status;
+    private final String message;
+}
