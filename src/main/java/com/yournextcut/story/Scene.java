@@ -1,0 +1,74 @@
+package com.yournextcut.story;
+
+import com.yournextcut.global.entity.BaseTimeEntity;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/** 스토리 그래프의 노드. 엔딩 정보도 엔딩 장면에만 값이 있어 별도 테이블 없이 여기에 둠 */
+@Getter
+@Entity
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Scene extends BaseTimeEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "episode_id")
+    private Episode episode;
+
+    /** 화면·에디터에 표시하는 장면 번호 (S1, S2-A, E2) */
+    private String code;
+
+    private String summary;
+
+    /** URL이 아니라 S3 key만 저장. 응답할 때 CloudFront 주소를 붙임 */
+    private String mediaKey;
+
+    @Enumerated(EnumType.STRING)
+    private MediaType mediaType;
+
+    /** 대사 여러 줄을 JSON 배열로 저장 */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<DialogueLine> dialogue = new ArrayList<>();
+
+    private boolean isEnding;
+
+    private String endingTitle;
+
+    private String endingHint;
+
+    @Enumerated(EnumType.STRING)
+    private EndingResult endingResult;
+
+    private boolean isHiddenEnding;
+
+    public Scene(Episode episode, String code, List<DialogueLine> dialogue) {
+        this.episode = episode;
+        this.code = code;
+        this.dialogue = new ArrayList<>(dialogue);
+    }
+
+    public void markAsEnding(String endingTitle, String endingHint, EndingResult endingResult, boolean hidden) {
+        this.isEnding = true;
+        this.endingTitle = endingTitle;
+        this.endingHint = endingHint;
+        this.endingResult = endingResult;
+        this.isHiddenEnding = hidden;
+    }
+}
