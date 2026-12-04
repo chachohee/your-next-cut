@@ -5,7 +5,7 @@
 ## 프로젝트
 - **다음 컷은 네가 (your-next-cut)**: 인스타 릴스로 선택지 직전까지 보고, 웹(PWA)에서 직접 골라 진행하는 1인칭 선택형 애니 서비스
 - 풀스택 **포트폴리오** 프로젝트입니다. 기획·설계·구현·운영 데이터·개선 과정을 모두 문서로 남깁니다.
-- 현재 단계: 백엔드 프로젝트 생성·DB 스키마(Flyway V1) 완료, 기능 구현 전
+- 현재 단계: 백엔드 공통 기반(에러 응답·Auditing·엔티티) 완료, API 기능 구현 전
 
 ## 스택
 | 영역 | 기술 |
@@ -21,6 +21,12 @@
 - `./gradlew test`: 테스트. Testcontainers가 MySQL을 띄우고 Flyway 마이그레이션까지 적용
 - `./gradlew build`: 빌드 + 테스트
 - DB 스키마는 `src/main/resources/db/migration`의 Flyway 파일로만 바꿉니다. 적용된 파일은 고치지 않고 새 버전(`V3__...sql`)을 추가합니다. JPA는 `ddl-auto: validate`
+
+## 코드 구조 (`com.yournextcut`)
+- 기능(도메인)별 패키지: `genre`, `story`(작품·회차·장면·선택지), `visitor`, `play`(세션·선택 로그), `event`
+- `global`: 설정, `BaseTimeEntity`(created_at·updated_at Auditing), 에러 처리
+- 에러는 `throw new BusinessException(ErrorCode.XXX)`로 던지면 `GlobalExceptionHandler`가 ProblemDetail + `code`로 응답. 새 code는 `ErrorCode`와 [api.md](docs/02-design/api.md) 에러 표에 같이 추가
+- `choice_stat`, `stat_checkpoint`는 직접 SQL로만 다뤄 엔티티가 없음 (T-05)
 
 ## 작업 규칙
 
