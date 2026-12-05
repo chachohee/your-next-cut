@@ -1,0 +1,29 @@
+package com.yournextcut.play.dto;
+
+import com.yournextcut.story.DialogueLine;
+import com.yournextcut.story.EndingResult;
+import com.yournextcut.story.MediaType;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * 플레이 화면의 장면 (api.md 3.7).
+ * choices가 비어 있고 ending이 null이면 자동 진행 장면 → 프론트가 advance 호출
+ */
+public record SceneResponse(
+        Long id,
+        String code,
+        @Nullable String mediaUrl,
+        @Nullable MediaType mediaType,
+        List<DialogueLine> dialogue,
+        List<ChoiceOption> choices,
+        @Nullable Ending ending) {
+
+    public record ChoiceOption(Long id, String key, String label) {
+    }
+
+    /** isNew: 이 방문자가 처음 본 엔딩인지, reachedPercent: 끝까지 플레이한 사람 중 이 엔딩에 도달한 비율 */
+    public record Ending(String code, String title, @Nullable EndingResult result, boolean isNew,
+            int reachedPercent) {
+    }
+}

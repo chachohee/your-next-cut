@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Version;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -58,10 +59,27 @@ public class PlaySession {
         this.startedAt = startedAt;
     }
 
+    /** 다음 장면으로 이동. 엔딩 장면이면 세션이 끝남 */
+    public void moveTo(Scene next, LocalDateTime now) {
+        this.currentScene = next;
+        if (next.isEnding()) {
+            finish(next, now);
+        }
+    }
+
     /** 엔딩 장면에 도달 */
     public void finish(Scene endingScene, LocalDateTime now) {
         this.currentScene = endingScene;
         this.endingScene = endingScene;
         this.finishedAt = now;
+    }
+
+    public boolean isFinished() {
+        return finishedAt != null;
+    }
+
+    /** 프록시를 초기화하지 않고 FK 값으로만 비교 */
+    public boolean isOwnedBy(UUID visitorId) {
+        return visitor.getId().equals(visitorId);
     }
 }

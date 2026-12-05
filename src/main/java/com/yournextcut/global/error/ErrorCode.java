@@ -11,10 +11,12 @@ public enum ErrorCode {
 
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
     CHOICE_NOT_IN_CURRENT_SCENE(HttpStatus.BAD_REQUEST, "이 선택지는 현재 장면에서 고를 수 없습니다."),
+    SCENE_NOT_AUTO_ADVANCE(HttpStatus.BAD_REQUEST, "선택지를 골라야 넘어갈 수 있는 장면입니다."),
     VISITOR_NOT_FOUND(HttpStatus.UNAUTHORIZED, "방문자 정보가 없습니다."),
     SESSION_NOT_OWNED(HttpStatus.FORBIDDEN, "다른 방문자의 플레이 세션입니다."),
     STORY_NOT_FOUND(HttpStatus.NOT_FOUND, "작품을 찾을 수 없습니다."),
     EPISODE_NOT_FOUND(HttpStatus.NOT_FOUND, "회차를 찾을 수 없습니다."),
+    SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "플레이 세션을 찾을 수 없습니다."),
     SESSION_FINISHED(HttpStatus.CONFLICT, "이미 엔딩에 도달한 세션입니다."),
     GRAPH_INVALID(HttpStatus.CONFLICT, "그래프 검증을 통과하지 못해 공개할 수 없습니다."),
     EPISODE_PUBLISHED(HttpStatus.CONFLICT, "공개된 회차는 문구와 미디어만 수정할 수 있습니다."),
