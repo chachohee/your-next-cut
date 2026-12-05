@@ -69,7 +69,9 @@ public class PlayFixture {
     }
 
     private static Scene scene(EntityManager em, Episode episode, String code) {
-        Scene scene = new Scene(episode, code, List.of(new DialogueLine(null, code + " 대사")));
+        List<DialogueLine> dialogue = List.of(new DialogueLine(null, code + " 대사"));
+        Scene scene = new Scene(episode, code, dialogue);
+        scene.changeText(code + " 요약", dialogue, null, null);
         em.persist(scene);
         return scene;
     }

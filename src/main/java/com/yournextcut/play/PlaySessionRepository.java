@@ -14,7 +14,9 @@ public interface PlaySessionRepository extends JpaRepository<PlaySession, Long> 
     @Query("""
             SELECT ps FROM PlaySession ps
             JOIN FETCH ps.currentScene
-            JOIN FETCH ps.episode
+            JOIN FETCH ps.episode e
+            JOIN FETCH e.story s
+            JOIN FETCH s.primaryGenre
             WHERE ps.id = :id
             """)
     Optional<PlaySession> findWithCurrentScene(Long id);

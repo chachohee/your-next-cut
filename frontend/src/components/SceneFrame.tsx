@@ -3,6 +3,10 @@ import './SceneFrame.css'
 
 type Props = {
   imageUrl?: string | null
+  /** 영상 장면이면 VIDEO */
+  mediaType?: 'IMAGE' | 'VIDEO' | null
+  /** 대체 텍스트. 옆에 제목이 같이 보이는 썸네일은 장식이라 비워 둠 */
+  alt?: string
   /** 이미지가 아직 없을 때(미디어 업로드 전) 가운데에 보이는 장면 표시 */
   placeholder: string
   /** 네 귀퉁이 모두(작은 썸네일), 위쪽 둘(아래가 그라데이션으로 이어지는 커버), 오른쪽 위만(큰 카드) */
@@ -10,26 +14,39 @@ type Props = {
 }
 
 /**
- * 작품 이미지 자리. 옆에 제목이 같이 보여서 이미지는 장식(alt="")으로 둠.
+ * 작품·장면 이미지 자리.
  * 이미지가 없거나 불러오지 못하면 와이어프레임처럼 컷 표시(모서리 선)만 보여줌
  */
-export function SceneFrame({ imageUrl, placeholder, corners = 'all' }: Props) {
+export function SceneFrame({ imageUrl, mediaType, alt = '', placeholder, corners = 'all' }: Props) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const showImage = imageUrl && imageUrl !== failedUrl
 
   return (
     <div className="scene-frame">
-      {showImage ? (
+      {showImage && mediaType === 'VIDEO' ? (
+        // 장면 영상은 소리 없이 반복. 대사는 화면에 글자로 따로 나옴
+        <video
+          className="scene-frame__image"
+          src={imageUrl}
+          aria-label={alt || undefined}
+          aria-hidden={alt ? undefined : true}
+          autoPlay
+          muted
+          loop
+          playsInline
+          onError={() => setFailedUrl(imageUrl)}
+        />
+      ) : showImage ? (
         <img
           className="scene-frame__image"
           src={imageUrl}
-          alt=""
+          alt={alt}
           loading="lazy"
           onError={() => setFailedUrl(imageUrl)}
         />
       ) : (
-        <span className="scene-frame__placeholder t-label" aria-hidden="true">
-          {placeholder}
+        <span className="scene-frame__placeholder t-label" role={alt ? 'img' : undefined} aria-label={alt || undefined}>
+          <span aria-hidden="true">{placeholder}</span>
         </span>
       )}
       <span className={`scene-frame__corners scene-frame__corners--${corners}`} aria-hidden="true" />

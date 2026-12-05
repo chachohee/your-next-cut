@@ -12,7 +12,8 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'http://localhost:8080',
+      // 백엔드를 다른 포트로 띄웠으면 API_TARGET=http://localhost:8081 npm run dev
+      '/api': process.env.API_TARGET ?? 'http://localhost:8080',
     },
   },
 })

@@ -15,6 +15,7 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     @Query("""
             SELECT e FROM Episode e
             JOIN FETCH e.story s
+            JOIN FETCH s.primaryGenre
             LEFT JOIN FETCH e.startScene
             WHERE e.id = :id AND e.status = :status AND s.status = :status
             """)

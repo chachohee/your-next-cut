@@ -69,6 +69,8 @@ export type Ending = {
 export type Scene = {
   id: number
   code: string
+  /** 장면 한 줄 요약. 장면 이미지의 대체 텍스트 */
+  summary?: string | null
   mediaUrl?: string | null
   mediaType?: 'IMAGE' | 'VIDEO' | null
   dialogue: DialogueLine[]
@@ -76,8 +78,36 @@ export type Scene = {
   ending?: Ending | null
 }
 
+export type Progress = { choicesMade: number; totalChoices: number }
+
+/** 플레이 중인 작품 정보: 테마 색, 나가기 링크, 상단 표시 */
+export type PlayEpisode = {
+  episodeId: number
+  storyId: number
+  storyTitle: string
+  primaryGenre: string
+  episodeNo: number
+}
+
 export type PlayResponse = {
   sessionId: number
+  episode: PlayEpisode
   scene: Scene
-  progress: { choicesMade: number; totalChoices: number }
+  progress: Progress
+}
+
+export type ChoiceResultOption = {
+  choiceId: number
+  label: string
+  percent: number
+  mine: boolean
+}
+
+export type ChooseResponse = {
+  /** 선택 비율. 1분마다 집계 + 방금 고른 내 선택 1표 */
+  result: { totalPicks: number; options: ChoiceResultOption[] }
+  /** 지나온 장면 코드 */
+  path: string[]
+  nextScene: Scene
+  progress: Progress
 }

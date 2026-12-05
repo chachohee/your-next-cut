@@ -8,6 +8,7 @@ import com.yournextcut.play.dto.ChooseResponse;
 import com.yournextcut.play.dto.ChooseResponse.Option;
 import com.yournextcut.play.dto.ChooseResponse.Result;
 import com.yournextcut.play.dto.CurrentSessionResponse;
+import com.yournextcut.play.dto.PlayEpisode;
 import com.yournextcut.play.dto.PlayResponse;
 import com.yournextcut.play.dto.Progress;
 import com.yournextcut.stat.ChoiceStatQuery;
@@ -60,8 +61,8 @@ public class PlayService {
                 visitorRepository.getReferenceById(visitorId), episode, startScene, LocalDateTime.now()));
         eventService.record(visitorId, EventType.START, null,
                 Map.of("episodeId", episodeId, "sessionId", session.getId()));
-        return new PlayResponse(session.getId(), sceneAssembler.toResponse(session, startScene),
-                new Progress(0, episode.getChoiceCount()));
+        return new PlayResponse(session.getId(), PlayEpisode.from(episode),
+                sceneAssembler.toResponse(session, startScene), new Progress(0, episode.getChoiceCount()));
     }
 
     /** 이어보기: 끝나지 않은 내 최근 세션 (api.md 3.6) */
@@ -200,8 +201,8 @@ public class PlayService {
     }
 
     private PlayResponse toPlayResponse(PlaySession session) {
-        return new PlayResponse(session.getId(), sceneAssembler.toResponse(session, session.getCurrentScene()),
-                progress(session));
+        return new PlayResponse(session.getId(), PlayEpisode.from(session.getEpisode()),
+                sceneAssembler.toResponse(session, session.getCurrentScene()), progress(session));
     }
 
     private Progress progress(PlaySession session) {

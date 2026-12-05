@@ -4,6 +4,7 @@ import { recordVisit } from './api/events'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { StoryDetailPage } from './pages/StoryDetailPage'
+import { PlayPage } from './pages/play/PlayPage'
 
 let visited = false
 
@@ -21,8 +22,9 @@ export default function App() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/stories/:storyId" element={<StoryDetailPage />} />
+      <Route path="/sessions/:sessionId" element={<PlayPage />} />
       {/* 다음 PR에서 채울 화면 */}
-      {['/sessions/:sessionId', '/endings', '/privacy', '/terms', '/me/records', '/ai-notice'].map((path) => (
+      {['/endings', '/privacy', '/terms', '/me/records', '/ai-notice'].map((path) => (
         <Route key={path} path={path} element={<NotFoundPage label="COMING SOON" message="아직 준비 중인 화면이에요" />} />
       ))}
       <Route path="*" element={<NotFoundPage message="없는 페이지예요." />} />
