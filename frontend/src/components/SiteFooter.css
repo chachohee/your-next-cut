@@ -1,0 +1,24 @@
+.site-footer {
+  margin-top: auto;
+  padding: 18px var(--space-20);
+  border-top: 1px solid var(--line);
+}
+
+.site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.site-footer a:hover {
+  color: var(--ink);
+}
+
+.site-footer__strong {
+  font-weight: 600;
+}
