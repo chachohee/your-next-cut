@@ -44,4 +44,19 @@ public class Choice extends BaseTimeEntity {
         this.label = label;
         this.sortOrder = sortOrder;
     }
+
+    /** 문구: 공개 뒤에도 바꿀 수 있음 */
+    public void changeLabel(String label) {
+        this.label = label;
+    }
+
+    public void changeTarget(Scene toScene) {
+        this.toScene = toScene;
+    }
+
+    /** 순서가 바뀌면 버튼 글자(A, B)도 순서대로 다시 매김 */
+    public void reorder(String choiceKey, int sortOrder) {
+        this.choiceKey = choiceKey;
+        this.sortOrder = sortOrder;
+    }
 }
