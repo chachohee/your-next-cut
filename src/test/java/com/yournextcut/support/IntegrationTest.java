@@ -20,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest(properties = {
         "spring.jpa.properties.hibernate.generate_statistics=true",
         "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=WARN",
-        "app.stat.scheduler.enabled=false"
+        "app.stat.scheduler.enabled=false",
+        "app.admin.username=" + AdminTestAccount.USERNAME,
+        "app.admin.password-hash=" + AdminTestAccount.PASSWORD_HASH
 })
 @AutoConfigureMockMvc
 @Transactional

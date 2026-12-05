@@ -5,7 +5,7 @@
 ## 프로젝트
 - **다음 컷은 네가 (your-next-cut)**: 인스타 릴스로 선택지 직전까지 보고, 웹(PWA)에서 직접 골라 진행하는 1인칭 선택형 애니 서비스
 - 풀스택 **포트폴리오** 프로젝트입니다. 기획·설계·구현·운영 데이터·개선 과정을 모두 문서로 남깁니다.
-- 현재 단계: MVP 사용자 API 완료 (방문자·이벤트·장르·작품·플레이·선택·비율 집계·엔딩 도감). 다음은 관리자 API
+- 현재 단계: MVP 사용자 API 완료, 관리자 API 구현 중 (로그인 완료, 다음은 작품 편집)
 
 ## 스택
 | 영역 | 기술 |
@@ -26,11 +26,13 @@
 - DB 스키마는 `src/main/resources/db/migration`의 Flyway 파일로만 바꿉니다. 적용된 파일은 고치지 않고 새 버전(`V3__...sql`)을 추가합니다. JPA는 `ddl-auto: validate`
 
 ## 코드 구조 (`com.yournextcut`)
-- 기능(도메인)별 패키지: `genre`, `story`(작품·회차·장면·선택지), `visitor`, `play`(세션·선택 로그), `event`
+- 기능(도메인)별 패키지: `genre`, `story`(작품·회차·장면·선택지), `visitor`, `play`(세션·선택 로그), `event`, `stat`(선택 비율 집계), `ending`(엔딩 도감), `admin`(관리자 로그인)
 - `global`: 설정, `BaseTimeEntity`(created_at·updated_at Auditing), 에러 처리
 - 에러는 `throw new BusinessException(ErrorCode.XXX)`로 던지면 `GlobalExceptionHandler`가 ProblemDetail + `code`로 응답. 새 code는 `ErrorCode`와 [api.md](docs/02-design/api.md) 에러 표에 같이 추가
 - 방문자가 필요한 API는 컨트롤러 파라미터에 `@CurrentVisitor UUID visitorId`. `X-Visitor-Id` 헤더를 읽고 등록된 방문자인지 확인함 (없으면 401 `VISITOR_NOT_FOUND`, `required = false`면 null)
 - `choice_stat`, `stat_checkpoint`는 직접 SQL로만 다뤄 엔티티가 없음 (T-05)
+- `global/config/SecurityConfig`: `/api/admin/**`만 관리자 세션 + CSRF로 보호, 나머지는 통과. 관리자 API 테스트는 로그인 세션 또는 `with(csrf())`가 필요하고, `AdminLoginGuard.reset()`으로 잠금 상태를 테스트마다 초기화
+- 관리자 계정은 DB에 없고 환경 변수(`ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`). 테스트 계정은 `support/AdminTestAccount`
 
 ## 작업 규칙
 

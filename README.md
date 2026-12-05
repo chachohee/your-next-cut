@@ -35,6 +35,13 @@ JDK 25와 Docker가 필요합니다.
 ./gradlew test      # Testcontainers로 MySQL을 띄워 테스트
 ```
 
+관리자 로그인을 쓰려면 아이디와 비밀번호의 BCrypt 해시를 환경 변수로 넣습니다. (비어 있으면 관리자 로그인이 막힘)
+
+```bash
+htpasswd -bnBC 10 "" '비밀번호' | tr -d ':\n'    # BCrypt 해시 만들기
+ADMIN_USERNAME=admin ADMIN_PASSWORD_HASH='$2y$10$...' ./gradlew bootRun   # $가 있어 작은따옴표로
+```
+
 ## 주요 기능
 
 - 선택지에 따라 갈라지는 1인칭 스토리 플레이 (로그인 없이 바로 시작)
