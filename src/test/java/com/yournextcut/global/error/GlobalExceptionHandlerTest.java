@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import com.yournextcut.visitor.VisitorRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,6 +24,10 @@ class GlobalExceptionHandlerTest {
 
     @Autowired
     MockMvcTester mvc;
+
+    /** @WebMvcTest가 불러오는 CurrentVisitorArgumentResolver의 의존성 */
+    @MockitoBean
+    VisitorRepository visitorRepository;
 
     @Test
     void 비즈니스_예외는_ErrorCode의_상태와_code로_응답한다() {

@@ -19,13 +19,14 @@
 
 ```json
 {
-  "type": "about:blank",
   "title": "Bad Request",
   "status": 400,
   "detail": "이 선택지는 현재 장면에서 고를 수 없습니다.",
   "code": "CHOICE_NOT_IN_CURRENT_SCENE"
 }
 ```
+
+`type`은 기본값(`about:blank`)이라 Spring 7이 응답에서 생략합니다.
 
 | code | status | 상황 |
 |---|---|---|

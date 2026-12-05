@@ -5,7 +5,7 @@
 ## 프로젝트
 - **다음 컷은 네가 (your-next-cut)**: 인스타 릴스로 선택지 직전까지 보고, 웹(PWA)에서 직접 골라 진행하는 1인칭 선택형 애니 서비스
 - 풀스택 **포트폴리오** 프로젝트입니다. 기획·설계·구현·운영 데이터·개선 과정을 모두 문서로 남깁니다.
-- 현재 단계: 백엔드 공통 기반(에러 응답·Auditing·엔티티) 완료, API 기능 구현 전
+- 현재 단계: MVP 사용자 API 구현 중 (방문자 발급·방문 이벤트 완료)
 
 ## 스택
 | 영역 | 기술 |
@@ -26,6 +26,7 @@
 - 기능(도메인)별 패키지: `genre`, `story`(작품·회차·장면·선택지), `visitor`, `play`(세션·선택 로그), `event`
 - `global`: 설정, `BaseTimeEntity`(created_at·updated_at Auditing), 에러 처리
 - 에러는 `throw new BusinessException(ErrorCode.XXX)`로 던지면 `GlobalExceptionHandler`가 ProblemDetail + `code`로 응답. 새 code는 `ErrorCode`와 [api.md](docs/02-design/api.md) 에러 표에 같이 추가
+- 방문자가 필요한 API는 컨트롤러 파라미터에 `@CurrentVisitor UUID visitorId`. `X-Visitor-Id` 헤더를 읽고 등록된 방문자인지 확인함 (없으면 401 `VISITOR_NOT_FOUND`, `required = false`면 null)
 - `choice_stat`, `stat_checkpoint`는 직접 SQL로만 다뤄 엔티티가 없음 (T-05)
 
 ## 작업 규칙
