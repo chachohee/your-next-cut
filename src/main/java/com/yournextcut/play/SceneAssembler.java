@@ -7,6 +7,7 @@ import com.yournextcut.play.dto.SceneResponse.Ending;
 import com.yournextcut.stat.Percentages;
 import com.yournextcut.story.ChoiceRepository;
 import com.yournextcut.story.Scene;
+import com.yournextcut.story.SceneRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ class SceneAssembler {
 
     private final ChoiceRepository choiceRepository;
     private final PlaySessionRepository playSessionRepository;
+    private final SceneRepository sceneRepository;
     private final MediaUrlResolver mediaUrlResolver;
 
     SceneResponse toResponse(PlaySession session, Scene scene) {
@@ -45,7 +47,8 @@ class SceneAssembler {
         int reachedPercent = Percentages.of(
                 playSessionRepository.countByEpisodeIdAndEndingSceneId(episodeId, scene.getId()),
                 playSessionRepository.countByEpisodeIdAndEndingSceneIsNotNull(episodeId));
-        return new Ending(scene.getCode(), scene.getEndingTitle(), scene.getEndingResult(), !seenBefore,
-                reachedPercent);
+        int endingNo = (int) sceneRepository.countEndingsBefore(episodeId, scene.getCode()) + 1;
+        return new Ending(scene.getCode(), endingNo, session.getEpisode().getEndingCount(), scene.getEndingTitle(),
+                scene.getEndingResult(), !seenBefore, reachedPercent);
     }
 }

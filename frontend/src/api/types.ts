@@ -57,6 +57,10 @@ export type Choice = {
 
 export type Ending = {
   code: string
+  /** 회차의 엔딩 중 몇 번째인지 (엔딩 도감과 같은 순서) */
+  endingNo: number
+  /** 회차의 엔딩 수 */
+  totalEndings: number
   title: string
   /** 추리물 판정. 정답이 없는 장르는 null */
   result?: 'CORRECT' | 'PARTIAL' | 'WRONG' | null

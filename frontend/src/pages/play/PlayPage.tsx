@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { advance, choose, fetchSession } from '../../api/play'
-import type { Choice, ChooseResponse, PlayEpisode, PlayResponse, Progress, Scene } from '../../api/types'
+import type { Choice, ChooseResponse, PlayResponse, Progress, Scene } from '../../api/types'
 import { SceneFrame } from '../../components/SceneFrame'
 import { useApi } from '../../hooks/useApi'
 import { themeOf } from '../../theme'
@@ -10,20 +10,17 @@ import { NotFoundPage } from '../NotFoundPage'
 import { ChoicePanel } from './ChoicePanel'
 import { CutBar } from './CutBar'
 import { DialogueCard } from './DialogueCard'
+import { EndingView } from './EndingView'
 import { ResultPanel } from './ResultPanel'
 import './PlayPage.css'
 
-/** 화면 단계: 03 대사 → 04 선택 → 05 결과 → (다음 장면의 03) … → 06 엔딩 */
-type Phase =
-  | { kind: 'dialogue'; index: number }
-  | { kind: 'choice' }
-  | { kind: 'result'; response: ChooseResponse }
-  | { kind: 'ending' }
+/** 화면 단계: 03 대사 → 04 선택 → 05 결과 → (다음 장면의 03) … → 엔딩 장면이면 바로 06 엔딩 */
+type Phase = { kind: 'dialogue'; index: number } | { kind: 'choice' } | { kind: 'result'; response: ChooseResponse }
 
 type Current = { scene: Scene; progress: Progress }
 
-/** 장면의 대사를 다 본 뒤에 올 것. 선택지도 엔딩도 없으면 자동 진행(합류 장면 등) */
-const afterDialogue = (scene: Scene) => (scene.ending ? 'ending' : scene.choices.length > 0 ? 'choice' : 'advance')
+/** 장면의 대사를 다 본 뒤에 올 것. 선택지가 없으면 자동 진행(합류 장면 등). 엔딩 장면은 대사 대신 엔딩 화면 */
+const afterDialogue = (scene: Scene) => (scene.choices.length > 0 ? 'choice' : 'advance')
 
 /** 서버 상태와 화면이 어긋난 경우: 다른 탭에서 진행됨, 이미 끝난 세션 등 → 세션을 다시 받아 맞춤 */
 const OUT_OF_SYNC = new Set(['CONCURRENT_CHOICE', 'SESSION_FINISHED', 'CHOICE_NOT_IN_CURRENT_SCENE', 'SCENE_NOT_AUTO_ADVANCE'])
@@ -72,9 +69,7 @@ function PlayView({ initial }: { initial: PlayResponse }) {
       setPhase({ kind: 'dialogue', index: phase.index + 1 })
       return
     }
-    const after = afterDialogue(scene)
-    if (after === 'choice') setPhase({ kind: 'choice' })
-    else if (after === 'ending') setPhase({ kind: 'ending' })
+    if (afterDialogue(scene) === 'choice') setPhase({ kind: 'choice' })
     else
       run(async () => {
         const moved = await advance(sessionId)
@@ -112,8 +107,9 @@ function PlayView({ initial }: { initial: PlayResponse }) {
     )
   }
 
-  if (phase.kind === 'ending') {
-    return <EndingPreview episode={episode} scene={scene} />
+  // 엔딩 장면: 결과에서 "결말 보기"를 눌렀거나, 끝난 세션을 새로고침·이어보기로 열었을 때
+  if (scene.ending) {
+    return <EndingView episode={episode} scene={scene} ending={scene.ending} />
   }
 
   const line = phase.kind === 'dialogue' ? dialogue[phase.index] : undefined
@@ -173,21 +169,6 @@ function PlayView({ initial }: { initial: PlayResponse }) {
           {notice}
         </p>
       )}
-    </div>
-  )
-}
-
-/** 엔딩 화면(06)은 다음 PR. 지금은 결말 제목과 돌아가기만 */
-function EndingPreview({ episode, scene }: { episode: PlayEpisode; scene: Scene }) {
-  return (
-    <div className="screen" data-theme={themeOf(episode.primaryGenre)}>
-      <main className="page-message page-message--full">
-        <p className="t-label-sm muted">THE END · {scene.code}</p>
-        <h1 className="t-display-lg">{scene.ending?.title}</h1>
-        <Link to={`/stories/${episode.storyId}`} className="t-caption page-message__link">
-          작품으로 돌아가기
-        </Link>
-      </main>
     </div>
   )
 }
