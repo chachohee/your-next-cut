@@ -65,6 +65,20 @@ public class Story extends BaseTimeEntity {
         genres.add(genre);
     }
 
+    /** 문구는 공개 뒤에도 고칠 수 있음 */
+    public void changeInfo(String title, String logline) {
+        this.title = title;
+        this.logline = logline;
+    }
+
+    /** 장르 태그를 통째로 바꿈. 대표 장르는 항상 태그에도 들어 있게 */
+    public void changeGenres(Genre primaryGenre, Set<Genre> genres) {
+        this.primaryGenre = primaryGenre;
+        this.genres.clear();
+        this.genres.addAll(genres);
+        this.genres.add(primaryGenre);
+    }
+
     public void changeCoverKey(String coverKey) {
         this.coverKey = coverKey;
     }

@@ -36,7 +36,8 @@
 | `ADMIN_LOGIN_FAILED` | 401 | 아이디 또는 비밀번호가 틀림 (어느 쪽인지 알려주지 않음) |
 | `CSRF_TOKEN_INVALID` | 403 | 관리자 API의 POST·PATCH·DELETE에 CSRF 토큰이 없거나 틀림 → `GET /api/admin/csrf`로 다시 받음 |
 | `ACCESS_DENIED` | 403 | 권한 없음 |
-| `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT) |
+| `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
+| `GENRE_NOT_FOUND` | 404 | 관리자: 없는 장르 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
 | `SESSION_NOT_FOUND` | 404 | 없는 세션 |
 | `SESSION_FINISHED` | 409 | 이미 엔딩에 도달한 세션에 선택 |
@@ -44,6 +45,9 @@
 | `SCENE_NOT_AUTO_ADVANCE` | 400 | 선택지가 있는 장면에서 자동 진행(3.9-1)을 요청함 |
 | `GRAPH_INVALID` | 409 | 검증을 통과하지 못한 회차를 공개하려 함 |
 | `EPISODE_PUBLISHED` | 409 | 공개된 회차의 구조(장면·선택지 추가/삭제, 연결 변경)를 바꾸려 함 |
+| `GENRE_CODE_DUPLICATE` | 409 | 관리자: 이미 있는 장르 code |
+| `GENRE_IN_USE` | 409 | 관리자: 작품이 쓰는 장르 삭제 |
+| `CONCURRENT_EDIT` | 409 | 관리자: 같은 작품에 회차를 동시에 만들어 번호가 겹침 → 다시 시도 |
 | `CONCURRENT_CHOICE` | 409 | 같은 세션에 선택이 동시에 들어옴 (낙관적 락 실패) → 프론트는 세션을 다시 조회 |
 | `ADMIN_LOGIN_LOCKED` | 429 | 관리자 로그인 5번 연속 실패 → 15분 잠금 |
 | `INTERNAL_ERROR` | 500 | 예상하지 못한 서버 오류. 내부 내용은 응답하지 않고 서버 로그에만 남김 |
@@ -273,10 +277,11 @@
 | POST | `/login`, `/logout` | 세션 로그인·로그아웃, 성공 시 204 (4.0) |
 | GET | `/me` | 로그인한 관리자 (`{"username": "admin"}`) |
 | GET / POST | `/genres` | 장르 목록·추가 |
-| PATCH / DELETE | `/genres/{id}` | 이름·순서 수정, 삭제 (작품이 있으면 409) |
+| PATCH / DELETE | `/genres/{id}` | 이름·순서 수정, 삭제 (작품이 있으면 409) (4.0-1) |
 | GET / POST | `/stories` | 작품 목록(DRAFT 포함)·생성 |
-| GET / PATCH | `/stories/{id}` | 작품 조회·수정 (장르 태그, 대표 장르 포함) |
-| POST | `/stories/{id}/episodes` | 회차 생성 |
+| GET / PATCH | `/stories/{id}` | 작품 조회·수정 (장르 태그, 대표 장르 포함) (4.0-2) |
+| POST | `/stories/{id}/episodes` | 회차 생성 (4.0-2) |
+| PATCH | `/episodes/{id}` | 회차 제목 수정 (공개 뒤에도 가능) |
 | GET | `/episodes/{id}/graph` | 에디터 화면 전체: 장면(노드) + 선택지(간선) |
 | POST | `/episodes/{id}/scenes` | 장면 추가 |
 | PATCH / DELETE | `/scenes/{id}` | 장면 수정(대사·미디어·엔딩 정보)·삭제 |
@@ -300,6 +305,32 @@ POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 - CSRF 토큰을 쿠키가 아니라 응답 본문으로 줌: 토큰은 서버 세션에만 두고 쿠키를 하나 더 만들지 않음. 배포 구조가 바뀌어도(도메인이 나뉘어도) 그대로 동작
 - 사용자 API는 세션 쿠키를 쓰지 않아 CSRF 확인을 하지 않음
 - 세션 쿠키는 `SameSite=Strict`라 관리자 화면과 API가 같은 사이트여야 전송됨 → CloudFront에서 `/api/*`를 EC2로 보내 **도메인 하나로 배포** ([architecture.md](architecture.md), T-13). 로컬은 Vite 프록시
+
+### 4.0-1 장르 관리
+```
+GET    /api/admin/genres        → [{"id": 1, "code": "ROMANCE", "name": "로맨스", "sortOrder": 1, "storyCount": 1}]
+POST   /api/admin/genres        {"code": "SPORTS", "name": "스포츠", "sortOrder": 9} → 201
+PATCH  /api/admin/genres/{id}   {"name": "...", "sortOrder": 0} → 204
+DELETE /api/admin/genres/{id}   → 204, 작품이 쓰면 409 GENRE_IN_USE
+```
+- `storyCount`는 DRAFT 작품까지 셈 (0이어야 삭제 가능). 사용자 장르 목록(3.1)은 공개 작품만 셈
+- `code`는 영문 대문자와 `_` 2~30자, **만든 뒤 바꿀 수 없음**: 사용자 API 필터(`?genre=ROMANCE`)와 화면 테마가 code 기준
+- 같은 code는 409 `GENRE_CODE_DUPLICATE` (동시에 만들어도 DB 유니크 제약이 막음)
+
+### 4.0-2 작품·회차 관리
+```
+GET   /api/admin/stories        → [{"id", "title", "status", "primaryGenreCode", "genreCodes", "episodeCount", "publishedEpisodeCount", "updatedAt"}]
+POST  /api/admin/stories        {"title", "logline", "primaryGenreCode": "MYSTERY", "genreCodes": ["COMEDY"]} → 201 상세
+GET   /api/admin/stories/{id}   → {"id", "title", "logline", "status", "primaryGenreCode", "genreCodes", "episodes": [{"id", "episodeNo", "title", "status", "publishedAt"}]}
+PATCH /api/admin/stories/{id}   POST와 같은 본문 (화면 값을 통째로) → 204
+POST  /api/admin/stories/{id}/episodes  {"title": "2화"} → 201 {"id", "episodeNo": 2, "title", "status": "DRAFT", "publishedAt": null}
+PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
+```
+- 새 작품·회차는 `DRAFT` (사용자에게 404). 공개는 그래프 검증을 통과한 회차의 공개 API로만 (4.2)
+- 대표 장르는 `genreCodes`에 없어도 태그에 자동으로 들어감. 없는 장르는 400 `"없는 장르: NOPE, ZZZ"`
+- **회차 번호는 요청으로 받지 않음**: 서버가 마지막 번호 + 1. 동시에 만들어 번호가 겹치면 DB 유니크 제약이 막고 409 `CONCURRENT_EDIT`
+- 목록은 DRAFT 포함, 쿼리 2번 (작품 + 회차 수 GROUP BY)
+- 작품 표지(`coverKey`)는 미디어 업로드(4.3)와 같이 추가
 
 ### 4.1 그래프 조회 — `GET /api/admin/episodes/{id}/graph`
 
