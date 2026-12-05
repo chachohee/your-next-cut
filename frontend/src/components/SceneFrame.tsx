@@ -5,8 +5,8 @@ type Props = {
   imageUrl?: string | null
   /** 이미지가 아직 없을 때(미디어 업로드 전) 가운데에 보이는 장면 표시 */
   placeholder: string
-  /** 네 귀퉁이 모두(작은 썸네일) 또는 오른쪽 위만(큰 카드) */
-  corners?: 'all' | 'top-right'
+  /** 네 귀퉁이 모두(작은 썸네일), 위쪽 둘(아래가 그라데이션으로 이어지는 커버), 오른쪽 위만(큰 카드) */
+  corners?: 'all' | 'top' | 'top-right'
 }
 
 /**

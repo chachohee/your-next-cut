@@ -5,7 +5,7 @@
 ## 프로젝트
 - **다음 컷은 네가 (your-next-cut)**: 인스타 릴스로 선택지 직전까지 보고, 웹(PWA)에서 직접 골라 진행하는 1인칭 선택형 애니 서비스
 - 풀스택 **포트폴리오** 프로젝트입니다. 기획·설계·구현·운영 데이터·개선 과정을 모두 문서로 남깁니다.
-- 현재 단계: MVP 사용자 API·관리자 API(로그인·편집·검증·공개) 완료. 프론트 사용자 화면 진행 중(홈 완료, 다음은 작품 상세·플레이). 미디어 업로드 URL 발급은 배포 준비 때, KPI 지표는 운영 데이터가 생긴 뒤
+- 현재 단계: MVP 사용자 API·관리자 API(로그인·편집·검증·공개) 완료. 프론트 사용자 화면 진행 중(홈·작품 상세 완료, 다음은 플레이). 미디어 업로드 URL 발급은 배포 준비 때, KPI 지표는 운영 데이터가 생긴 뒤
 
 ## 스택
 | 영역 | 기술 |
@@ -33,7 +33,7 @@
 - 방문자가 필요한 API는 컨트롤러 파라미터에 `@CurrentVisitor UUID visitorId`. `X-Visitor-Id` 헤더를 읽고 등록된 방문자인지 확인함 (없으면 401 `VISITOR_NOT_FOUND`, `required = false`면 null)
 - `choice_stat`, `stat_checkpoint`는 직접 SQL로만 다뤄 엔티티가 없음 (T-05)
 - `global/config/SecurityConfig`: `/api/admin/**`만 관리자 세션 + CSRF로 보호, 나머지는 통과. 관리자 기능 테스트는 `with(AdminRequests.admin())`(인증 + CSRF), `AdminLoginGuard.reset()`으로 잠금 상태를 테스트마다 초기화
-- 프론트 `frontend/src`: `api/`(fetch 래퍼 `api()`·방문자 UUID·응답 타입), `pages/`(화면 하나에 파일 하나), `components/`, `styles/tokens.css`(Figma 토큰, `data-theme`으로 테마 전환). 상태 관리·CSS 라이브러리 없이 React 기본 기능과 CSS 변수만 씀
+- 프론트 `frontend/src`: `api/`(fetch 래퍼 `api()`·방문자 UUID·응답 타입), `pages/`(화면 하나에 파일 하나), `components/`, `hooks/useApi`(불러오기·실패·다시 시도), `styles/tokens.css`(Figma 토큰, `data-theme`으로 테마 전환). 상태 관리·CSS 라이브러리 없이 React 기본 기능과 CSS 변수만 씀
 - 관리자 계정은 DB에 없고 환경 변수(`ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`). 테스트 계정은 `support/AdminTestAccount`
 
 ## 작업 규칙
