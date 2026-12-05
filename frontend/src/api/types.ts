@@ -115,3 +115,26 @@ export type ChooseResponse = {
   nextScene: Scene
   progress: Progress
 }
+
+export type EndingEntry = {
+  episodeNo: number
+  code: string
+  found: boolean
+  /** 본 엔딩만 옴 (못 본 엔딩의 제목·썸네일·판정은 서버가 보내지 않음) */
+  title?: string
+  thumbnailUrl?: string
+  result?: 'CORRECT' | 'PARTIAL' | 'WRONG'
+  /** 못 본 엔딩만 옴 */
+  hint?: string
+  hidden: boolean
+  reachedPercent: number
+}
+
+export type EndingCollection = {
+  storyId: number
+  found: number
+  total: number
+  /** 엔딩에 도달한 세션 수 */
+  totalPlays: number
+  endings: EndingEntry[]
+}

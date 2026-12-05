@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router'
 import { recordVisit } from './api/events'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { EndingCollectionPage } from './pages/EndingCollectionPage'
 import { StoryDetailPage } from './pages/StoryDetailPage'
 import { PlayPage } from './pages/play/PlayPage'
 
@@ -23,8 +24,9 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/stories/:storyId" element={<StoryDetailPage />} />
       <Route path="/sessions/:sessionId" element={<PlayPage />} />
+      <Route path="/endings" element={<EndingCollectionPage />} />
       {/* 다음 PR에서 채울 화면 */}
-      {['/endings', '/privacy', '/terms', '/me/records', '/ai-notice'].map((path) => (
+      {['/privacy', '/terms', '/me/records', '/ai-notice'].map((path) => (
         <Route key={path} path={path} element={<NotFoundPage label="COMING SOON" message="아직 준비 중인 화면이에요" />} />
       ))}
       <Route path="*" element={<NotFoundPage message="없는 페이지예요." />} />
