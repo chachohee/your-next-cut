@@ -29,6 +29,7 @@
 
 | code | status | 상황 |
 |---|---|---|
+| `INVALID_REQUEST` | 400 등 | 요청 값 검증 실패(`detail`에 필드별 이유), 잘못된 JSON. 없는 경로(404)·지원하지 않는 메서드(405) 같은 Spring MVC 기본 예외도 이 code |
 | `VISITOR_NOT_FOUND` | 401 | `X-Visitor-Id`가 없거나 등록되지 않음 → 프론트가 재발급 |
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT) |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
@@ -37,6 +38,7 @@
 | `GRAPH_INVALID` | 409 | 검증을 통과하지 못한 회차를 공개하려 함 |
 | `EPISODE_PUBLISHED` | 409 | 공개된 회차의 구조(장면·선택지 추가/삭제, 연결 변경)를 바꾸려 함 |
 | `CONCURRENT_CHOICE` | 409 | 같은 세션에 선택이 동시에 들어옴 (낙관적 락 실패) → 프론트는 세션을 다시 조회 |
+| `INTERNAL_ERROR` | 500 | 예상하지 못한 서버 오류. 내부 내용은 응답하지 않고 서버 로그에만 남김 |
 
 ## 2. 화면별 API 한눈에 보기
 
