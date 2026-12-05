@@ -47,7 +47,7 @@ class AdminStoryApiTest {
                 .bodyJson()
                 .hasPathSatisfying("$.status", v -> assertThat(v).isEqualTo("DRAFT"))
                 .hasPathSatisfying("$.primaryGenreCode", v -> assertThat(v).isEqualTo("MYSTERY"))
-                .hasPathSatisfying("$.genreCodes", v -> assertThat(v).asList().containsExactly("COMEDY", "MYSTERY"));
+                .hasPathSatisfying("$.genreCodes", v -> assertThat(v).asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).containsExactly("COMEDY", "MYSTERY"));
 
         // DRAFT라 사용자에게는 보이지 않음
         Integer id = JsonPath.read(result.getResponse().getContentAsString(StandardCharsets.UTF_8), "$.id");

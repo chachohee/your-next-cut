@@ -334,7 +334,8 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 - 대표 장르는 `genreCodes`에 없어도 태그에 자동으로 들어감. 없는 장르는 400 `"없는 장르: NOPE, ZZZ"`
 - **회차 번호는 요청으로 받지 않음**: 서버가 마지막 번호 + 1. 동시에 만들어 번호가 겹치면 DB 유니크 제약이 막고 409 `CONCURRENT_EDIT`
 - 목록은 DRAFT 포함, 쿼리 2번 (작품 + 회차 수 GROUP BY)
-- 작품 표지(`coverKey`)는 미디어 업로드(4.3)와 같이 추가
+- 작품 표지: 본문에 `coverKey` (`covers/이름.webp|png|jpg`, 4.3 key 형식). 상세 응답에 `coverKey`, `coverUrl`
+- 작품은 첫 회차가 공개될 때 같이 공개됨 (4.2)
 
 ### 4.1 그래프 조회 — `GET /api/admin/episodes/{id}/graph`
 
@@ -368,7 +369,7 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 - `code`: 영문 대문자·숫자·`-` 20자까지, 회차 안에서 중복이면 409 `SCENE_CODE_DUPLICATE`
 - `nextSceneId`: 선택지 없이 자동으로 넘어갈 장면. **같은 회차의 장면만** (다른 회차면 400 `SCENE_NOT_IN_EPISODE`, 선택지 연결·시작 장면도 같음)
 - 대사는 50줄, 한 줄 500자까지. 서버는 받은 글자를 그대로 저장하고 JSON으로만 돌려줌 (HTML 이스케이프는 화면에서, security.md 11번)
-- 미디어(`mediaKey`)는 업로드 API(4.3)와 같이 추가
+- `mediaKey`: `scenes/이름.webp|png|jpg|mp4` 형식만 (4.3). 이미지·영상 종류는 확장자로 서버가 정함 (`.mp4` → VIDEO). 미디어는 문구처럼 공개 뒤에도 바꿀 수 있음
 - 장면을 지우면 연결된 선택지(나가는 것·들어오는 것), 이 장면으로 자동 진행하던 연결, 시작 장면 지정을 같이 정리
 
 **선택지 글자·순서는 서버가 매김**: 추가하면 다음 글자(A → B → C)와 맨 뒤 순서. 지우거나 순서를 바꾸면 남은 선택지를 A, 1부터 다시 매김. 순서 변경은 장면의 선택지 id를 빠짐없이 원하는 순서로 보냄
@@ -386,7 +387,7 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 구조를 바꾸는 편집은 회차 행을 잠그고(`SELECT … FOR UPDATE`) 합니다. 공개(4.2)도 같은 행을 잠가서, 공개 검증 중에 다른 탭에서 그래프를 바꿔 검증한 그래프와 공개된 그래프가 달라지는 일을 막습니다.
 
 ### 4.2 그래프 검증 — `GET /api/admin/episodes/{id}/validation`
-저장할 때마다 에디터가 호출해 하단 패널에 보여줍니다.
+저장할 때마다 에디터가 호출해 하단 패널에 보여줍니다. 쿼리는 회차 + 3번(장면 정보, 도달 가능 장면, 경로 요약).
 
 ```json
 {
@@ -407,6 +408,25 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 | `CHOICE_COUNT_EQUAL` | 어느 경로든 선택 횟수가 같다 (기획 규칙: 1화 3회) | 재귀 CTE로 경로별 깊이 계산 |
 | `MEDIA_PRESENT` | 모든 장면에 이미지·영상이 있다 | `media_key IS NULL` 조회 |
 
+- 간선은 선택지와 자동 진행(`next_scene_id`) 두 종류. 선택 횟수는 선택지만 셈
+- 도달 가능: 재귀 CTE를 `UNION`(중복 제거)으로 → 순환이 있어도 끝남
+- 경로: 재귀 CTE를 `UNION ALL`로 펼쳐 엔딩까지의 선택 횟수를 셈. 순환이 없으면 경로 길이는 장면 수 − 1을 넘지 못하므로 **깊이가 장면 수에 닿으면 순환**으로 판단하고 멈춤 (MySQL 재귀 깊이 제한 1000에 걸려 쿼리가 실패하지 않게)
+- 경로 수는 선택지 수의 거듭제곱(선택 3회 × 2개 = 8)이라, 기획 규모에서는 펼쳐도 부담이 없음
+- 실패 `detail` 예: `도달할 수 없는 장면: S9`, `막다른 장면 S9 / 순환이 있음`, `플레이어당 선택 min 1 · max 2`, `미디어 없는 장면: E4`
+
+### 4.2-1 공개 — `POST /api/admin/episodes/{id}/publish`
+```json
+// 200 OK
+{ "episodeId": 2, "status": "PUBLISHED", "publishedAt": "2026-12-05T15:00:00", "choiceCount": 3, "endingCount": 4 }
+
+// 409: 검증 실패. checks는 4.2와 같은 형식
+{ "status": 409, "code": "GRAPH_INVALID", "detail": "그래프 검증을 통과하지 못해 공개할 수 없습니다.",
+  "checks": [{ "rule": "MEDIA_PRESENT", "passed": false, "detail": "미디어 없는 장면: E4" }, …] }
+```
+- 회차 행을 잠그고(`FOR UPDATE`, 구조 편집과 같은 잠금) 검증 → 공개. 잠금을 잡은 채 검증하므로 검증한 그래프가 그대로 공개됨 ([구현 노트](../03-implementation/publish-lock.md))
+- 검증 결과의 선택 횟수·엔딩 수를 회차에 저장 (`choice_count`, `ending_count`, V3)
+- 첫 회차가 공개되면 작품도 공개. 이미 공개된 회차는 409 `EPISODE_PUBLISHED`
+
 ### 4.3 미디어 업로드 — `POST /api/admin/media/presigned-url`
 브라우저가 S3에 직접 올리고, 서버는 URL만 발급합니다. → 큰 영상 파일이 EC2를 거치지 않습니다.
 
@@ -419,6 +439,14 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 ```
 
 업로드가 끝나면 `PATCH /scenes/{id}`에 `mediaKey`를 저장합니다.
+
+**key 형식** (서버가 만들고, 저장할 때도 이 형식만 받음. 사용자가 보낸 파일 이름을 경로로 쓰지 않음 → security.md 12번)
+| 용도 | 형식 |
+|---|---|
+| 장면 이미지·영상 | `scenes/[a-z0-9-]+.(webp\|png\|jpg\|mp4)` |
+| 작품 표지 | `covers/[a-z0-9-]+.(webp\|png\|jpg)` |
+
+Presigned URL 발급은 S3가 필요해 배포 준비 때 만듭니다. 그 전에는 같은 형식의 key로 로컬 파일을 연결합니다.
 
 ## 5. 이 명세로 바뀐 ERD 컬럼
 

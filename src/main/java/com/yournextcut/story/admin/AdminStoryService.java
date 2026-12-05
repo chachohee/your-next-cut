@@ -34,6 +34,7 @@ public class AdminStoryService {
     private final StoryRepository storyRepository;
     private final EpisodeRepository episodeRepository;
     private final GenreRepository genreRepository;
+    private final com.yournextcut.global.media.MediaUrlResolver mediaUrlResolver;
 
     /** 작품 목록 + 회차 수: 쿼리 2번 (작품마다 회차를 세지 않음) */
     @Transactional(readOnly = true)
@@ -51,15 +52,17 @@ public class AdminStoryService {
     @Transactional(readOnly = true)
     public AdminStoryDetailResponse get(Long id) {
         Story story = find(id);
-        return AdminStoryDetailResponse.of(story, episodeRepository.findByStoryIdOrderByEpisodeNo(id));
+        return AdminStoryDetailResponse.of(story, episodeRepository.findByStoryIdOrderByEpisodeNo(id),
+                mediaUrlResolver.toUrl(story.getCoverKey()));
     }
 
     public AdminStoryDetailResponse create(StoryRequest request) {
         Genres genres = resolveGenres(request);
         Story story = new Story(request.title(), request.logline(), genres.primary());
         story.changeGenres(genres.primary(), genres.all());
+        story.changeCoverKey(request.coverKey());
         storyRepository.save(story);
-        return AdminStoryDetailResponse.of(story, List.of());
+        return AdminStoryDetailResponse.of(story, List.of(), mediaUrlResolver.toUrl(story.getCoverKey()));
     }
 
     public void update(Long id, StoryRequest request) {
@@ -67,6 +70,7 @@ public class AdminStoryService {
         Genres genres = resolveGenres(request);
         story.changeInfo(request.title(), request.logline());
         story.changeGenres(genres.primary(), genres.all());
+        story.changeCoverKey(request.coverKey());
     }
 
     /**

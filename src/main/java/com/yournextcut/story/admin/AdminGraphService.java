@@ -2,6 +2,7 @@ package com.yournextcut.story.admin;
 
 import com.yournextcut.global.error.BusinessException;
 import com.yournextcut.global.error.ErrorCode;
+import com.yournextcut.global.media.MediaKeys;
 import com.yournextcut.global.media.MediaUrlResolver;
 import com.yournextcut.story.Choice;
 import com.yournextcut.story.ChoiceRepository;
@@ -228,10 +229,12 @@ public class AdminGraphService {
         }
     }
 
+    /** 문구와 미디어: 공개 뒤에도 바꿀 수 있는 것 */
     private void applyText(Scene scene, SceneRequest request) {
         EndingRequest ending = request.ending();
         scene.changeText(request.summary(), lines(request.dialogue()),
                 ending == null ? null : ending.title(), ending == null ? null : ending.hint());
+        scene.changeMedia(request.mediaKey(), MediaKeys.typeOf(request.mediaKey()));
     }
 
     private boolean structureChanged(Scene scene, SceneRequest request) {

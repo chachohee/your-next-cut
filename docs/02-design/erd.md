@@ -169,4 +169,5 @@ erDiagram
 | `event_log` | `(event_type, created_at)` | KPI 집계 |
 
 ### 그래프 검증
-- 재귀 CTE로 `start_scene_id`에서 도달 가능한 장면 탐색 (T-04). 규칙은 [api.md](api.md) 4.2
+- 재귀 CTE로 `start_scene_id`에서 도달 가능한 장면 탐색과 경로별 선택 횟수 계산 (T-04). 간선은 `choice` + `scene.next_scene_id`. 규칙은 [api.md](api.md) 4.2
+- 공개와 구조 편집은 `episode` 행을 `FOR UPDATE`로 잠가 순서대로 처리

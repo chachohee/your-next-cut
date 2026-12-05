@@ -79,6 +79,12 @@ public class Scene extends BaseTimeEntity {
         }
     }
 
+    /** 미디어: 공개 뒤에도 바꿀 수 있음. 종류는 key의 확장자로 서버가 정함 */
+    public void changeMedia(String mediaKey, MediaType mediaType) {
+        this.mediaKey = mediaKey;
+        this.mediaType = mediaType;
+    }
+
     public void changeCode(String code) {
         this.code = code;
     }

@@ -27,6 +27,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ErrorCode errorCode = e.getErrorCode();
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.getStatus(), e.getMessage());
         problem.setProperty(CODE, errorCode.name());
+        e.getProperties().forEach(problem::setProperty);
         return problem;
     }
 
