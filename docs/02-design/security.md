@@ -107,6 +107,7 @@
   - Presigned URL을 발급할 때 Content-Type을 허용 목록(`image/webp`, `image/png`, `image/jpeg`, `video/mp4`)으로 제한하고 서명에 포함
   - 파일 크기 제한: Presigned POST의 `content-length-range` 조건
   - 저장 key는 서버가 UUID로 만들고 확장자는 허용 목록에서 붙임 (사용자가 보낸 파일 이름을 경로로 쓰지 않음)
+  - ✅ 장면·표지에 key를 저장할 때도 형식(`scenes/…`, `covers/…`, 허용 확장자)만 받음: `../../etc/passwd`, `.svg`, 외부 URL → 400 (`AdminPublishApiTest`)
   - S3 버킷은 비공개, CloudFront로만 읽기. 실행될 수 있는 파일(html, svg, js)은 허용하지 않음
 - **검증**: 허용하지 않은 Content-Type으로 URL 요청 → 400
 

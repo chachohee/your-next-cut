@@ -11,13 +11,16 @@ public record AdminStoryDetailResponse(
         Long id,
         String title,
         String logline,
+        @Nullable String coverKey,
+        @Nullable String coverUrl,
         PublishStatus status,
         String primaryGenreCode,
         List<String> genreCodes,
         List<EpisodeItem> episodes) {
 
-    public static AdminStoryDetailResponse of(Story story, List<Episode> episodes) {
-        return new AdminStoryDetailResponse(story.getId(), story.getTitle(), story.getLogline(), story.getStatus(),
+    public static AdminStoryDetailResponse of(Story story, List<Episode> episodes, @Nullable String coverUrl) {
+        return new AdminStoryDetailResponse(story.getId(), story.getTitle(), story.getLogline(),
+                story.getCoverKey(), coverUrl, story.getStatus(),
                 story.getPrimaryGenre().getCode(), AdminStorySummaryResponse.genreCodes(story),
                 episodes.stream().map(EpisodeItem::from).toList());
     }
