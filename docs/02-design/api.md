@@ -13,7 +13,7 @@
 | 에러 | RFC 9457 `ProblemDetail` 형식 (Spring 6부터 기본 지원) + `code` 필드 |
 | 목록 | 1차 출시 작품이 2개라 페이지네이션 없음. 작품이 늘면 `?page=&size=` 추가 |
 
-**방문자 식별을 쿠키가 아니라 헤더로 한 이유**: 프론트(CloudFront)와 API(EC2)의 도메인이 달라서 쿠키를 쓰면 CORS `credentials` 설정과 `SameSite` 처리가 필요합니다. 로그인이 없는 익명 UUID라 탈취돼도 피해가 없으므로 헤더가 더 단순합니다.
+**방문자 식별을 쿠키가 아니라 헤더로 한 이유**: 쿠키는 브라우저가 자동으로 보내므로, 쿠키로 식별하면 다른 사이트가 몰래 보낸 요청에도 방문자가 붙어 CSRF 방어가 필요합니다. 헤더는 우리 프론트 코드만 넣을 수 있어 그럴 일이 없습니다. 로그인이 없는 익명 UUID라 헤더로 충분합니다. (처음에는 프론트와 API의 도메인이 달라서였지만, 배포를 도메인 하나로 정한 뒤에도(T-13) 이 이유로 유지)
 
 ### 에러 응답 예시
 
@@ -297,9 +297,9 @@ POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 - `/api/admin/csrf`, `/api/admin/login` 말고는 로그인하지 않으면 모두 401 (없는 주소도 404가 아니라 401: 관리자 API 주소 목록을 알려주지 않음)
 - 세션 쿠키 `HttpOnly; Secure; SameSite=Strict`, 30분 동안 요청이 없으면 만료
 - 로그인하면 세션 id와 CSRF 토큰을 새로 만듦 (세션 고정 공격 방지)
-- CSRF 토큰을 쿠키가 아니라 응답 본문으로 주는 이유: 프론트와 API의 도메인이 다르면 프론트 JS가 API 도메인 쿠키를 읽을 수 없음
+- CSRF 토큰을 쿠키가 아니라 응답 본문으로 줌: 토큰은 서버 세션에만 두고 쿠키를 하나 더 만들지 않음. 배포 구조가 바뀌어도(도메인이 나뉘어도) 그대로 동작
 - 사용자 API는 세션 쿠키를 쓰지 않아 CSRF 확인을 하지 않음
-- 배포 때 정할 것: 세션 쿠키는 `SameSite=Strict`라 관리자 화면과 API가 같은 사이트여야 전송됨. CloudFront에서 `/api/*`를 EC2로 보내 같은 도메인으로 쓸지, 다른 도메인(`SameSite=None` + CORS credentials)으로 쓸지 [ ]
+- 세션 쿠키는 `SameSite=Strict`라 관리자 화면과 API가 같은 사이트여야 전송됨 → CloudFront에서 `/api/*`를 EC2로 보내 **도메인 하나로 배포** ([architecture.md](architecture.md), T-13). 로컬은 Vite 프록시
 
 ### 4.1 그래프 조회 — `GET /api/admin/episodes/{id}/graph`
 
