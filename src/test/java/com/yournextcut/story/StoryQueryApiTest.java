@@ -136,6 +136,15 @@ class StoryQueryApiTest {
     }
 
     @Test
+    void 장르_필터에_SQL을_넣어도_값으로만_쓰인다() {
+        // 파라미터 바인딩이라 SQL로 해석되지 않고 "이런 이름의 장르"로 찾음 → 전체 작품이 새어 나오지 않음
+        assertThat(mvc.get().uri("/api/stories").param("genre", "' OR '1'='1"))
+                .hasStatusOk()
+                .bodyJson()
+                .hasPathSatisfying("$.length()", v -> assertThat(v).isEqualTo(0));
+    }
+
+    @Test
     void 작품_목록은_작품_수와_관계없이_쿼리_2번() {
         queryCounter.reset();
 
