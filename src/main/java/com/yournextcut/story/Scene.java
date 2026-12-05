@@ -69,6 +69,28 @@ public class Scene extends BaseTimeEntity {
         this.dialogue = new ArrayList<>(dialogue);
     }
 
+    /** 문구: 공개 뒤에도 바꿀 수 있음 */
+    public void changeText(String summary, List<DialogueLine> dialogue, String endingTitle, String endingHint) {
+        this.summary = summary;
+        this.dialogue = new ArrayList<>(dialogue);
+        if (isEnding) {
+            this.endingTitle = endingTitle;
+            this.endingHint = endingHint;
+        }
+    }
+
+    public void changeCode(String code) {
+        this.code = code;
+    }
+
+    public void unmarkEnding() {
+        this.isEnding = false;
+        this.endingTitle = null;
+        this.endingHint = null;
+        this.endingResult = null;
+        this.isHiddenEnding = false;
+    }
+
     public void changeNextScene(Scene nextScene) {
         this.nextScene = nextScene;
     }

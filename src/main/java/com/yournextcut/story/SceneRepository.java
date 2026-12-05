@@ -7,6 +7,12 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface SceneRepository extends JpaRepository<Scene, Long> {
 
+    List<Scene> findByEpisodeIdOrderById(Long episodeId);
+
+    List<Scene> findByNextSceneId(Long nextSceneId);
+
+    boolean existsByEpisodeIdAndCode(Long episodeId, String code);
+
     /** 회차들의 엔딩 장면을 회차 순서·장면 코드 순서로 */
     @Query("""
             SELECT s FROM Scene s

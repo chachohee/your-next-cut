@@ -4,7 +4,9 @@ import com.yournextcut.story.dto.StoryEpisodeStats;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface EpisodeRepository extends JpaRepository<Episode, Long> {
@@ -21,6 +23,14 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     List<Episode> findByStoryIdAndStatusOrderByEpisodeNo(Long storyId, PublishStatus status);
 
     List<Episode> findByStoryIdOrderByEpisodeNo(Long storyId);
+
+    /**
+     * 구조를 바꾸는 편집과 공개는 회차 행을 잠그고 함 (SELECT … FOR UPDATE).
+     * 공개 검증 중에 다른 탭에서 장면을 바꿔, 검증한 그래프와 공개된 그래프가 달라지는 일을 막음
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM Episode e WHERE e.id = :id")
+    Optional<Episode> findByIdForUpdate(Long id);
 
     @Query("SELECT COALESCE(MAX(e.episodeNo), 0) FROM Episode e WHERE e.story.id = :storyId")
     int findMaxEpisodeNo(Long storyId);

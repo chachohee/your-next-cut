@@ -31,13 +31,14 @@
 | code | status | 상황 |
 |---|---|---|
 | `INVALID_REQUEST` | 400 등 | 요청 값 검증 실패(`detail`에 필드별 이유), 잘못된 JSON. 없는 경로(404)·지원하지 않는 메서드(405) 같은 Spring MVC 기본 예외도 이 code |
+| `SCENE_NOT_IN_EPISODE` | 400 | 관리자: 다른 회차의 장면을 연결하려 함 |
 | `VISITOR_NOT_FOUND` | 401 | `X-Visitor-Id`가 없거나 등록되지 않음 → 프론트가 재발급 |
 | `ADMIN_UNAUTHORIZED` | 401 | 관리자 로그인 없이 `/api/admin/**` 호출 |
 | `ADMIN_LOGIN_FAILED` | 401 | 아이디 또는 비밀번호가 틀림 (어느 쪽인지 알려주지 않음) |
 | `CSRF_TOKEN_INVALID` | 403 | 관리자 API의 POST·PATCH·DELETE에 CSRF 토큰이 없거나 틀림 → `GET /api/admin/csrf`로 다시 받음 |
 | `ACCESS_DENIED` | 403 | 권한 없음 |
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
-| `GENRE_NOT_FOUND` | 404 | 관리자: 없는 장르 |
+| `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
 | `SESSION_NOT_FOUND` | 404 | 없는 세션 |
 | `SESSION_FINISHED` | 409 | 이미 엔딩에 도달한 세션에 선택 |
@@ -45,6 +46,7 @@
 | `SCENE_NOT_AUTO_ADVANCE` | 400 | 선택지가 있는 장면에서 자동 진행(3.9-1)을 요청함 |
 | `GRAPH_INVALID` | 409 | 검증을 통과하지 못한 회차를 공개하려 함 |
 | `EPISODE_PUBLISHED` | 409 | 공개된 회차의 구조(장면·선택지 추가/삭제, 연결 변경)를 바꾸려 함 |
+| `SCENE_CODE_DUPLICATE` | 409 | 관리자: 같은 회차에 이미 있는 장면 번호 |
 | `GENRE_CODE_DUPLICATE` | 409 | 관리자: 이미 있는 장르 code |
 | `GENRE_IN_USE` | 409 | 관리자: 작품이 쓰는 장르 삭제 |
 | `CONCURRENT_EDIT` | 409 | 관리자: 같은 작품에 회차를 동시에 만들어 번호가 겹침 → 다시 시도 |
@@ -283,10 +285,12 @@
 | POST | `/stories/{id}/episodes` | 회차 생성 (4.0-2) |
 | PATCH | `/episodes/{id}` | 회차 제목 수정 (공개 뒤에도 가능) |
 | GET | `/episodes/{id}/graph` | 에디터 화면 전체: 장면(노드) + 선택지(간선) |
+| PUT | `/episodes/{id}/start-scene` | 시작 장면 지정 (`sceneId`) |
 | POST | `/episodes/{id}/scenes` | 장면 추가 |
-| PATCH / DELETE | `/scenes/{id}` | 장면 수정(대사·미디어·엔딩 정보)·삭제 |
+| PATCH / DELETE | `/scenes/{id}` | 장면 수정(대사·자동 진행·엔딩 정보)·삭제 |
 | POST | `/scenes/{id}/choices` | 선택지 추가 (`label`, `toSceneId`) |
-| PATCH / DELETE | `/choices/{id}` | 선택지 수정·순서 변경·삭제 |
+| PUT | `/scenes/{id}/choice-order` | 선택지 순서 변경 (`choiceIds`) |
+| PATCH / DELETE | `/choices/{id}` | 선택지 수정(`label`, `toSceneId`)·삭제 |
 | POST | `/media/presigned-url` | S3 업로드용 Presigned URL 발급 |
 | GET | `/episodes/{id}/validation` | 그래프 검증 결과 |
 | POST | `/episodes/{id}/publish` | 검증 통과 시 공개, 실패 시 409 `GRAPH_INVALID` |
@@ -337,21 +341,49 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 ```json
 {
   "episodeId": 2,
+  "title": "1화",
   "status": "DRAFT",
   "startSceneId": 301,
   "scenes": [
-    { "id": 301, "code": "S1", "summary": "정전 3분, 사라진 노트북", "mediaUrl": "…", "isEnding": false },
-    { "id": 310, "code": "E4", "summary": "노트북은 처음부터", "mediaUrl": null, "isEnding": true }
+    { "id": 301, "code": "S1", "summary": "정전 3분, 사라진 노트북", "dialogue": [{"speaker": "민지", "text": "…"}],
+      "mediaKey": "…", "mediaUrl": "…", "mediaType": "IMAGE", "nextSceneId": null,
+      "isEnding": false, "endingTitle": null, "endingHint": null, "endingResult": null, "isHiddenEnding": false },
+    { "id": 310, "code": "E4", "summary": "노트북은 처음부터", "dialogue": [], "mediaKey": null, "mediaUrl": null,
+      "mediaType": null, "nextSceneId": null, "isEnding": true, "endingTitle": "…", "endingHint": "…",
+      "endingResult": "CORRECT", "isHiddenEnding": true }
   ],
   "choices": [
-    { "id": 401, "fromSceneId": 301, "toSceneId": 302, "label": "거실", "sortOrder": 1 }
+    { "id": 401, "fromSceneId": 301, "toSceneId": 302, "choiceKey": "A", "label": "거실", "sortOrder": 1 }
   ]
 }
 ```
+쿼리 3번(회차, 장면, 선택지).
+
+**장면 추가·수정** (`POST /episodes/{id}/scenes`, `PATCH /scenes/{id}`): 에디터 화면 값을 통째로 보냅니다.
+```json
+{ "code": "S2-A", "summary": "…", "dialogue": [{"speaker": "민지", "text": "…"}], "nextSceneId": 303,
+  "ending": null }
+// 엔딩 장면: "ending": {"title": "…", "hint": "…", "result": "CORRECT", "hidden": false}
+```
+- `code`: 영문 대문자·숫자·`-` 20자까지, 회차 안에서 중복이면 409 `SCENE_CODE_DUPLICATE`
+- `nextSceneId`: 선택지 없이 자동으로 넘어갈 장면. **같은 회차의 장면만** (다른 회차면 400 `SCENE_NOT_IN_EPISODE`, 선택지 연결·시작 장면도 같음)
+- 대사는 50줄, 한 줄 500자까지. 서버는 받은 글자를 그대로 저장하고 JSON으로만 돌려줌 (HTML 이스케이프는 화면에서, security.md 11번)
+- 미디어(`mediaKey`)는 업로드 API(4.3)와 같이 추가
+- 장면을 지우면 연결된 선택지(나가는 것·들어오는 것), 이 장면으로 자동 진행하던 연결, 시작 장면 지정을 같이 정리
+
+**선택지 글자·순서는 서버가 매김**: 추가하면 다음 글자(A → B → C)와 맨 뒤 순서. 지우거나 순서를 바꾸면 남은 선택지를 A, 1부터 다시 매김. 순서 변경은 장면의 선택지 id를 빠짐없이 원하는 순서로 보냄
 
 노드 좌표는 저장하지 않고 프론트가 자동 배치합니다. (장면이 10개 안팎이라 충분)
 
-**공개된 회차는 문구와 미디어만 수정할 수 있습니다.** 장면·선택지 추가/삭제와 연결 대상 변경은 409 `EPISODE_PUBLISHED`. 이미 쌓인 선택 기록과 통계가 실제 그래프와 어긋나지 않게 하려는 규칙입니다. ([ERD](erd.md) 설계 메모)
+**공개된 회차는 문구와 미디어만 수정할 수 있습니다.** 이미 쌓인 선택 기록과 통계가 실제 그래프와 어긋나지 않게 하려는 규칙입니다. ([ERD](erd.md) 설계 메모)
+
+| 공개 뒤에도 가능 (문구) | 409 `EPISODE_PUBLISHED` (구조) |
+|---|---|
+| 대사, 장면 요약, 엔딩 제목·힌트, 선택지 문구 | 장면·선택지 추가/삭제, 장면 번호, 자동 진행 대상, 엔딩 여부·판정·숨김, 선택지 연결 대상·순서, 시작 장면 |
+
+장면 수정은 화면 값을 통째로 받으므로, 서버가 지금 값과 비교해 구조가 그대로면 문구만 반영합니다. 에디터는 공개 여부와 관계없이 같은 방식으로 저장하면 됩니다.
+
+구조를 바꾸는 편집은 회차 행을 잠그고(`SELECT … FOR UPDATE`) 합니다. 공개(4.2)도 같은 행을 잠가서, 공개 검증 중에 다른 탭에서 그래프를 바꿔 검증한 그래프와 공개된 그래프가 달라지는 일을 막습니다.
 
 ### 4.2 그래프 검증 — `GET /api/admin/episodes/{id}/validation`
 저장할 때마다 에디터가 호출해 하단 패널에 보여줍니다.
