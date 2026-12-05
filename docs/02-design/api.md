@@ -34,8 +34,10 @@
 | `VISITOR_NOT_FOUND` | 401 | `X-Visitor-Id`가 없거나 등록되지 않음 → 프론트가 재발급 |
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT) |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
+| `SESSION_NOT_FOUND` | 404 | 없는 세션 |
 | `SESSION_FINISHED` | 409 | 이미 엔딩에 도달한 세션에 선택 |
 | `CHOICE_NOT_IN_CURRENT_SCENE` | 400 | 현재 장면의 선택지가 아님 (건너뛰기·중복 요청 방지) |
+| `SCENE_NOT_AUTO_ADVANCE` | 400 | 선택지가 있는 장면에서 자동 진행(3.9-1)을 요청함 |
 | `GRAPH_INVALID` | 409 | 검증을 통과하지 못한 회차를 공개하려 함 |
 | `EPISODE_PUBLISHED` | 409 | 공개된 회차의 구조(장면·선택지 추가/삭제, 연결 변경)를 바꾸려 함 |
 | `CONCURRENT_CHOICE` | 409 | 같은 세션에 선택이 동시에 들어옴 (낙관적 락 실패) → 프론트는 세션을 다시 조회 |
@@ -47,7 +49,7 @@
 |---|---|
 | 01 홈 | `GET /genres`, `GET /stories?genre=` |
 | 02 작품 상세 | `GET /stories/{storyId}`, `GET /episodes/{episodeId}/sessions/current` (이어보기) |
-| 03 플레이 | `POST /episodes/{episodeId}/sessions`, `GET /sessions/{sessionId}` |
+| 03 플레이 | `POST /episodes/{episodeId}/sessions`, `GET /sessions/{sessionId}`, `POST /sessions/{sessionId}/advance` (자동 진행) |
 | 04 선택 | (03 응답에 선택지 포함) |
 | 05 선택 결과 | `POST /sessions/{sessionId}/choices` |
 | 06 엔딩 | (05 응답의 다음 장면이 엔딩이면 엔딩 정보 포함) |
@@ -168,11 +170,12 @@
 }
 ```
 
-- `choices`가 비어 있으면 다음 장면으로 자동 진행하는 장면, `ending`이 있으면 엔딩 장면입니다.
+- `choices`가 비어 있고 `ending`이 null이면 **자동 진행 장면**(합류 등)입니다. 대사를 다 보면 프론트가 `POST /sessions/{id}/advance`(3.9-1)를 호출합니다. `ending`이 있으면 엔딩 장면입니다.
+- 회차와 작품이 모두 공개(PUBLISHED)여야 시작할 수 있습니다. 아니면 404 `EPISODE_NOT_FOUND`.
 - `dialogue`는 대사 여러 줄을 탭으로 넘기기 위해 배열로 내립니다. DB에는 JSON 문자열로 저장합니다.
 
 ### 3.8 세션 조회 — `GET /api/sessions/{sessionId}`
-이어보기·새로고침할 때 현재 장면을 다시 받습니다. 응답은 3.7과 같습니다.
+이어보기·새로고침할 때 현재 장면을 다시 받습니다. 응답은 3.7과 같습니다. 다른 방문자의 세션이면 403 `SESSION_NOT_OWNED`, 없으면 404 `SESSION_NOT_FOUND`.
 
 ### 3.9 선택하기 — `POST /api/sessions/{sessionId}/choices`
 선택을 기록하고 **선택 비율 + 내 경로 + 다음 장면**을 한 번에 돌려줍니다. 화면 04 → 05 → 03(또는 06)이 이 한 번의 호출로 이어집니다.
@@ -197,10 +200,15 @@
 ```
 
 서버에서 하는 일 (한 트랜잭션):
-1. 세션이 내 것인지, 끝나지 않았는지, `choiceId`가 **현재 장면의 선택지**인지 확인
-2. `choice_log` 추가, 세션의 `current_scene_id`를 다음 장면으로 변경, `CHOICE` 이벤트 기록
-3. 다음 장면이 엔딩이면 `finished_at`, `ending_scene_id` 기록 + `ENDING` 이벤트
-4. 비율은 `choice_stat`(1분마다 스케줄러 집계)에서 읽음 → **최대 1분 늦게 반영될 수 있음**. 매 요청마다 `choice_log`를 `COUNT` 하지 않으려는 선택 (T-05)
+1. 세션이 내 것인지(403), 끝나지 않았는지(409 `SESSION_FINISHED`), `choiceId`가 **현재 장면의 선택지**인지(400) 확인
+2. 세션의 `current_scene_id`를 다음 장면으로 변경하고 **이 UPDATE를 먼저 DB에 보냄**(버전 확인). 같은 세션에 동시에 두 번 오면 두 번째는 409 `CONCURRENT_CHOICE`
+3. `choice_log` 추가, `CHOICE` 이벤트 기록
+4. 다음 장면이 엔딩이면 `finished_at`, `ending_scene_id` 기록 + `ENDING` 이벤트
+5. 비율은 `choice_stat`(1분마다 스케줄러 집계)에서 읽음 → **최대 1분 늦게 반영될 수 있음**. 매 요청마다 `choice_log`를 `COUNT` 하지 않으려는 선택 (T-05)
+   - 방금 고른 선택은 아직 집계 전이라 **내 선택 1표를 더해서** 계산. 첫 플레이어도 0%가 아니라 100%를 봄
+   - %는 합이 100이 되게 최대 나머지 방식으로 나눔 (그냥 반올림하면 51+50=101이 될 수 있음)
+
+`path`는 지나온 장면 코드입니다. 시작 장면 → 고른 선택지의 앞뒤 장면(자동 진행 장면 포함) → 현재 장면 순서입니다. 예: `["S1", "S2-B", "S3", "E1"]`
 
 엔딩일 때 `nextScene.ending`:
 
@@ -215,6 +223,16 @@
 ```
 
 `result`는 추리물의 판정(`CORRECT`, `PARTIAL`, `WRONG`)이고, 로맨스처럼 정답이 없는 장르는 `null`입니다.
+
+- `isNew`: 이 세션보다 먼저 같은 엔딩을 본 적이 없으면 true
+- `reachedPercent`: 이 회차를 끝까지 플레이한 세션 중 이 엔딩에 도달한 비율. 집계 테이블 없이 `play_session`을 바로 셈
+
+### 3.9-1 자동 진행 — `POST /api/sessions/{sessionId}/advance`
+선택지 없이 다음 장면으로 넘어가는 장면(예: S2-A·S2-B → 합류 S3)에서 호출합니다. 장면의 `next_scene_id`로 이동하고 응답은 3.7과 같습니다.
+
+- 선택이 아니라서 `choice_log`·선택 비율·`choicesMade`에 들어가지 않습니다.
+- 선택지가 있는 장면이면 400 `SCENE_NOT_AUTO_ADVANCE`. 소유자·종료·동시 요청 규칙은 3.9와 같습니다.
+- 처음 명세에는 "자동 진행"만 있고 다음 장면을 저장할 곳과 이동 방법이 없어서 추가했습니다 (ERD `scene.next_scene_id`, V4).
 
 ### 3.10 엔딩 도감 — `GET /api/me/endings?storyId=2`
 본 엔딩은 내용을, 못 본 엔딩은 힌트만 내립니다. 분포(`reachedPercent`)는 모두 공개합니다.
@@ -294,7 +312,7 @@
 | 규칙 | 확인 내용 | 방법 |
 |---|---|---|
 | `ALL_REACHABLE` | 시작 장면에서 모든 장면에 갈 수 있다 | MySQL 재귀 CTE (T-04) |
-| `ALL_PATHS_END` | 막다른 장면 없이 모든 경로가 엔딩에서 끝나고, 순환이 없다 | 선택지 없는 비엔딩 장면 조회 + 재귀 CTE 깊이 제한 |
+| `ALL_PATHS_END` | 막다른 장면 없이 모든 경로가 엔딩에서 끝나고, 순환이 없다. 비엔딩 장면은 선택지 또는 `next_scene_id` 중 하나만 있다 | 선택지·다음 장면 없는 비엔딩 장면 조회 + 재귀 CTE 깊이 제한 |
 | `CHOICE_COUNT_EQUAL` | 어느 경로든 선택 횟수가 같다 (기획 규칙: 1화 3회) | 재귀 CTE로 경로별 깊이 계산 |
 | `MEDIA_PRESENT` | 모든 장면에 이미지·영상이 있다 | `media_key IS NULL` 조회 |
 

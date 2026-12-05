@@ -55,6 +55,7 @@ erDiagram
     SCENE {
         bigint id PK
         bigint episode_id FK
+        bigint next_scene_id FK "선택지 없이 자동 진행할 장면 (V4)"
         varchar code "S1, S2-A, E2 (회차 안에서 UK)"
         varchar summary "에디터용 한 줄 요약"
         varchar media_key "S3 key"
@@ -133,6 +134,7 @@ erDiagram
 - `episode.choice_count`, `ending_count`: 작품 목록·상세의 "선택 N회 · 엔딩 N개". 선택 횟수는 그래프를 따라가야 나오는 값이라 조회 때마다 계산하지 않고, **공개할 때 그래프 검증 결과로 한 번 저장**함. 공개된 회차는 구조를 바꿀 수 없어서(공개 후 수정 규칙) 값이 어긋나지 않음 (V3)
 
 ### 플레이
+- `scene.next_scene_id`: 선택지 없이 넘어가는 장면(합류 등)의 다음 장면. 플레이어가 고른 게 아니라서 `choice`에 넣지 않음 → 선택 비율·선택 횟수 검증에 섞이지 않음. 이동은 `POST /sessions/{id}/advance` (V4)
 - `play_session.current_scene_id`: 선택 API에서 "현재 장면의 선택지인지" 바로 확인하려고 둠. 없으면 매번 `choice_log` 마지막 줄을 따라가야 함. 끝나지 않은 세션을 `current_scene_id`로 묶으면 KPI "선택지별 이탈률"도 바로 나옴
 - 같은 세션에 선택 요청이 동시에 두 번 오면(더블 클릭) 둘 다 확인을 통과할 수 있음 → `play_session.version` + JPA `@Version`(낙관적 락)으로 두 번째 요청을 실패시킴
 - 엔딩 도감은 `play_session.ending_scene_id`를 `visitor_id`로 묶어 조회
