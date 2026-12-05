@@ -32,6 +32,11 @@ public class Scene extends BaseTimeEntity {
     @JoinColumn(name = "episode_id")
     private Episode episode;
 
+    /** 선택지 없이 자동으로 넘어갈 장면 (합류 등). 선택지가 있는 장면·엔딩 장면은 null */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "next_scene_id")
+    private Scene nextScene;
+
     /** 화면·에디터에 표시하는 장면 번호 (S1, S2-A, E2) */
     private String code;
 
@@ -62,6 +67,10 @@ public class Scene extends BaseTimeEntity {
         this.episode = episode;
         this.code = code;
         this.dialogue = new ArrayList<>(dialogue);
+    }
+
+    public void changeNextScene(Scene nextScene) {
+        this.nextScene = nextScene;
     }
 
     public void markAsEnding(String endingTitle, String endingHint, EndingResult endingResult, boolean hidden) {
