@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
 import { fetchGenres, fetchStories } from '../api/catalog'
+import { fetchAllMyEndings } from '../api/endings'
 import type { StorySummary } from '../api/types'
 import { SceneFrame } from '../components/SceneFrame'
 import { SiteFooter } from '../components/SiteFooter'
@@ -58,6 +59,15 @@ export function HomePage() {
 
   const genres = useApi(fetchGenres, 'genres').state
   const { state: stories, reload } = useApi(() => fetchStories(selected), selected ?? '')
+  // 헤더의 "엔딩 도감 2/8": 모든 작품의 내가 본 엔딩 / 전체 엔딩 (실패하면 숫자 없이 링크만)
+  const endings = useApi(fetchAllMyEndings, 'my-endings').state
+  const dex =
+    endings.status === 'done'
+      ? endings.data.reduce(
+          (sum, { collection }) => ({ found: sum.found + collection.found, total: sum.total + collection.total }),
+          { found: 0, total: 0 },
+        )
+      : null
 
   const select = (code?: string) => setParams(code ? { genre: code } : {}, { replace: true })
   const genreList = genres.status === 'done' ? genres.data : []
@@ -72,6 +82,13 @@ export function HomePage() {
         </div>
         <Link to="/endings" className="t-caption home-header__dex">
           엔딩 도감
+          {dex && dex.total > 0 && (
+            <span className="t-label home-header__count">
+              {' '}
+              {dex.found}/{dex.total}
+              <span className="visually-hidden"> 발견</span>
+            </span>
+          )}
         </Link>
       </header>
 
