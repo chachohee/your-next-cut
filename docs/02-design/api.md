@@ -32,6 +32,10 @@
 |---|---|---|
 | `INVALID_REQUEST` | 400 등 | 요청 값 검증 실패(`detail`에 필드별 이유), 잘못된 JSON. 없는 경로(404)·지원하지 않는 메서드(405) 같은 Spring MVC 기본 예외도 이 code |
 | `VISITOR_NOT_FOUND` | 401 | `X-Visitor-Id`가 없거나 등록되지 않음 → 프론트가 재발급 |
+| `ADMIN_UNAUTHORIZED` | 401 | 관리자 로그인 없이 `/api/admin/**` 호출 |
+| `ADMIN_LOGIN_FAILED` | 401 | 아이디 또는 비밀번호가 틀림 (어느 쪽인지 알려주지 않음) |
+| `CSRF_TOKEN_INVALID` | 403 | 관리자 API의 POST·PATCH·DELETE에 CSRF 토큰이 없거나 틀림 → `GET /api/admin/csrf`로 다시 받음 |
+| `ACCESS_DENIED` | 403 | 권한 없음 |
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT) |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
 | `SESSION_NOT_FOUND` | 404 | 없는 세션 |
@@ -41,6 +45,7 @@
 | `GRAPH_INVALID` | 409 | 검증을 통과하지 못한 회차를 공개하려 함 |
 | `EPISODE_PUBLISHED` | 409 | 공개된 회차의 구조(장면·선택지 추가/삭제, 연결 변경)를 바꾸려 함 |
 | `CONCURRENT_CHOICE` | 409 | 같은 세션에 선택이 동시에 들어옴 (낙관적 락 실패) → 프론트는 세션을 다시 조회 |
+| `ADMIN_LOGIN_LOCKED` | 429 | 관리자 로그인 5번 연속 실패 → 15분 잠금 |
 | `INTERNAL_ERROR` | 500 | 예상하지 못한 서버 오류. 내부 내용은 응답하지 않고 서버 로그에만 남김 |
 
 ## 2. 화면별 API 한눈에 보기
@@ -264,7 +269,9 @@
 
 | Method | Path | 설명 |
 |---|---|---|
-| POST | `/login`, `/logout` | 세션 로그인 |
+| GET | `/csrf` | CSRF 토큰 받기 (4.0) |
+| POST | `/login`, `/logout` | 세션 로그인·로그아웃, 성공 시 204 (4.0) |
+| GET | `/me` | 로그인한 관리자 (`{"username": "admin"}`) |
 | GET / POST | `/genres` | 장르 목록·추가 |
 | PATCH / DELETE | `/genres/{id}` | 이름·순서 수정, 삭제 (작품이 있으면 409) |
 | GET / POST | `/stories` | 작품 목록(DRAFT 포함)·생성 |
@@ -279,6 +286,20 @@
 | GET | `/episodes/{id}/validation` | 그래프 검증 결과 |
 | POST | `/episodes/{id}/publish` | 검증 통과 시 공개, 실패 시 409 `GRAPH_INVALID` |
 | GET | `/metrics?storyId=&from=&to=` | KPI 지표 ([kpi.md](../01-planning/kpi.md)) |
+
+### 4.0 관리자 로그인
+```
+GET  /api/admin/csrf   → {"headerName": "X-CSRF-TOKEN", "token": "..."}
+POST /api/admin/login  (헤더 X-CSRF-TOKEN) {"username": "...", "password": "..."} → 204 + 세션 쿠키
+GET  /api/admin/csrf   → 로그인하면 토큰이 바뀌므로 다시 받음
+POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
+```
+- `/api/admin/csrf`, `/api/admin/login` 말고는 로그인하지 않으면 모두 401 (없는 주소도 404가 아니라 401: 관리자 API 주소 목록을 알려주지 않음)
+- 세션 쿠키 `HttpOnly; Secure; SameSite=Strict`, 30분 동안 요청이 없으면 만료
+- 로그인하면 세션 id와 CSRF 토큰을 새로 만듦 (세션 고정 공격 방지)
+- CSRF 토큰을 쿠키가 아니라 응답 본문으로 주는 이유: 프론트와 API의 도메인이 다르면 프론트 JS가 API 도메인 쿠키를 읽을 수 없음
+- 사용자 API는 세션 쿠키를 쓰지 않아 CSRF 확인을 하지 않음
+- 배포 때 정할 것: 세션 쿠키는 `SameSite=Strict`라 관리자 화면과 API가 같은 사이트여야 전송됨. CloudFront에서 `/api/*`를 EC2로 보내 같은 도메인으로 쓸지, 다른 도메인(`SameSite=None` + CORS credentials)으로 쓸지 [ ]
 
 ### 4.1 그래프 조회 — `GET /api/admin/episodes/{id}/graph`
 

@@ -7,3 +7,4 @@
 ## 기록
 - [같은 세션에 선택이 동시에 들어올 때 (낙관적 락과 데드락)](choice-concurrency.md)
 - [선택 비율 집계: 서버가 두 대일 때 두 번 세지 않기](choice-stat-aggregation.md)
+- [관리자 로그인 잠금: 동시에 몰아 보내면 5번 제한이 무너짐](admin-login-lockout.md)
