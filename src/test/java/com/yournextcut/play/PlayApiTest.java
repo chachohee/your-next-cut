@@ -169,6 +169,8 @@ class PlayApiTest {
                 .bodyJson()
                 .hasPathSatisfying("$.scene.code", v -> assertThat(v).isEqualTo("E1"))
                 .hasPathSatisfying("$.scene.ending.title", v -> assertThat(v).isEqualTo("우산 하나 거리"))
+                .hasPathSatisfying("$.scene.ending.endingNo", v -> assertThat(v).isEqualTo(1))
+                .hasPathSatisfying("$.scene.ending.totalEndings", v -> assertThat(v).isEqualTo(2))
                 .hasPathSatisfying("$.scene.ending.isNew", v -> assertThat(v).isEqualTo(true))
                 .hasPathSatisfying("$.scene.ending.reachedPercent", v -> assertThat(v).isEqualTo(100))
                 .hasPathSatisfying("$.progress.choicesMade", v -> assertThat(v).isEqualTo(2));
@@ -193,6 +195,20 @@ class PlayApiTest {
                 .hasPathSatisfying("$.path", v -> assertThat(v).isEqualTo(List.of("S1", "S2-B", "S3", "E1")))
                 .hasPathSatisfying("$.nextScene.ending.code", v -> assertThat(v).isEqualTo("E1"))
                 .hasPathSatisfying("$.nextScene.choices.length()", v -> assertThat(v).isEqualTo(0));
+    }
+
+    @Test
+    void 엔딩_번호는_회차_엔딩을_장면_코드_순으로_센_순서() {
+        long sessionId = sessionId(start(me));
+        choose(me, sessionId, f.s1A.getId());
+        advance(me, sessionId);
+
+        assertThat(choose(me, sessionId, f.s3B.getId()))
+                .hasStatusOk()
+                .bodyJson()
+                .hasPathSatisfying("$.nextScene.ending.code", v -> assertThat(v).isEqualTo("E2"))
+                .hasPathSatisfying("$.nextScene.ending.endingNo", v -> assertThat(v).isEqualTo(2))
+                .hasPathSatisfying("$.nextScene.ending.totalEndings", v -> assertThat(v).isEqualTo(2));
     }
 
     @Test

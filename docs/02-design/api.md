@@ -230,6 +230,8 @@
 ```json
 {
   "code": "E2",
+  "endingNo": 2,
+  "totalEndings": 4,
   "title": "억울한 누명",
   "result": "WRONG",
   "isNew": true,
@@ -239,6 +241,7 @@
 
 `result`는 추리물의 판정(`CORRECT`, `PARTIAL`, `WRONG`)이고, 로맨스처럼 정답이 없는 장르는 `null`입니다.
 
+- `endingNo` / `totalEndings`: 회차의 엔딩 중 몇 번째인지 / 회차의 엔딩 수. 순서는 장면 코드 순으로 엔딩 도감(3.10)과 같음 (`E10`처럼 두 자리가 되면 문자열 순서라 `E2`보다 앞에 옴 → 엔딩은 9개까지로 운영)
 - `isNew`: 이 세션보다 먼저 같은 엔딩을 본 적이 없으면 true
 - `reachedPercent`: 이 회차를 끝까지 플레이한 세션 중 이 엔딩에 도달한 비율. 집계 테이블 없이 `play_session`을 바로 셈
 

@@ -24,8 +24,11 @@ public record SceneResponse(
     public record ChoiceOption(Long id, String key, String label) {
     }
 
-    /** isNew: 이 방문자가 처음 본 엔딩인지, reachedPercent: 끝까지 플레이한 사람 중 이 엔딩에 도달한 비율 */
-    public record Ending(String code, String title, @Nullable EndingResult result, boolean isNew,
-            int reachedPercent) {
+    /**
+     * endingNo / totalEndings: 회차의 엔딩 중 몇 번째인지(장면 코드 순서, 엔딩 도감과 같음) / 회차의 엔딩 수.
+     * isNew: 이 방문자가 처음 본 엔딩인지, reachedPercent: 끝까지 플레이한 사람 중 이 엔딩에 도달한 비율
+     */
+    public record Ending(String code, int endingNo, int totalEndings, String title, @Nullable EndingResult result,
+            boolean isNew, int reachedPercent) {
     }
 }
