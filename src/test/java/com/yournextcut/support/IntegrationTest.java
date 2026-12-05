@@ -1,0 +1,28 @@
+package com.yournextcut.support;
+
+import com.yournextcut.TestcontainersConfiguration;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * API 통합 테스트 공통 설정. 모든 테스트 클래스가 같은 설정을 써야 Spring 컨텍스트와 MySQL 컨테이너를 하나로 재사용함.
+ * 각 테스트는 트랜잭션 안에서 돌고 끝나면 롤백.
+ * Hibernate 통계를 켜서 API 한 번에 SQL이 몇 번 나가는지 확인 (N+1 검사)
+ */
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+@SpringBootTest(properties = {
+        "spring.jpa.properties.hibernate.generate_statistics=true",
+        "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=WARN"
+})
+@AutoConfigureMockMvc
+@Transactional
+@Import({TestcontainersConfiguration.class, QueryCounter.class})
+public @interface IntegrationTest {
+}

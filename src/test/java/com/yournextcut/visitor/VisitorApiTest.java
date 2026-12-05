@@ -2,24 +2,17 @@ package com.yournextcut.visitor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.yournextcut.TestcontainersConfiguration;
+import com.yournextcut.support.IntegrationTest;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
-import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class VisitorApiTest {
 
     @Autowired
