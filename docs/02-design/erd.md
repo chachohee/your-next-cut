@@ -45,6 +45,8 @@ erDiagram
         int episode_no "작품 안에서 UK"
         varchar title
         bigint start_scene_id FK "NULL 허용, 공개 시 필수"
+        int choice_count "공개 시 채움 (V3)"
+        int ending_count "공개 시 채움 (V3)"
         varchar status "DRAFT, PUBLISHED"
         datetime published_at
         datetime created_at
@@ -128,6 +130,7 @@ erDiagram
 - 미디어는 URL이 아니라 S3 key(`media_key`)만 저장하고, 응답할 때 CloudFront 주소를 붙임 → CDN 도메인이 바뀌어도 데이터는 그대로
 - `episode.start_scene_id`와 `scene.episode_id`가 서로를 가리킴 → 회차를 먼저 만들고 장면을 추가한 뒤 시작 장면을 지정하므로 `start_scene_id`는 NULL 허용, 공개 검증에서 필수로 확인
 - `created_at`, `updated_at`은 JPA Auditing으로 채움
+- `episode.choice_count`, `ending_count`: 작품 목록·상세의 "선택 N회 · 엔딩 N개". 선택 횟수는 그래프를 따라가야 나오는 값이라 조회 때마다 계산하지 않고, **공개할 때 그래프 검증 결과로 한 번 저장**함. 공개된 회차는 구조를 바꿀 수 없어서(공개 후 수정 규칙) 값이 어긋나지 않음 (V3)
 
 ### 플레이
 - `play_session.current_scene_id`: 선택 API에서 "현재 장면의 선택지인지" 바로 확인하려고 둠. 없으면 매번 `choice_log` 마지막 줄을 따라가야 함. 끝나지 않은 세션을 `current_scene_id`로 묶으면 KPI "선택지별 이탈률"도 바로 나옴

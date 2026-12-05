@@ -5,3 +5,8 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # 스키마는 Flyway가 만들고, JPA는 엔티티와 맞는지만 확인
+
+app:
+  media:
+    # S3 key 앞에 붙일 CloudFront 주소. 배포 환경에서는 MEDIA_BASE_URL로 주입
+    base-url: ${MEDIA_BASE_URL:http://localhost:8080/media}
