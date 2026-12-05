@@ -7,6 +7,7 @@ import com.yournextcut.event.EventLogRepository;
 import com.yournextcut.event.EventType;
 import com.yournextcut.support.IntegrationTest;
 import com.yournextcut.support.PlayFixture;
+import com.yournextcut.support.QueryCounter;
 import com.yournextcut.visitor.Visitor;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
@@ -35,6 +36,9 @@ class PlayApiTest {
     @Autowired
     EventLogRepository eventLogRepository;
 
+    @Autowired
+    QueryCounter queryCounter;
+
     PlayFixture f;
     Visitor me;
     Visitor other;
@@ -56,6 +60,7 @@ class PlayApiTest {
                 .hasStatus(HttpStatus.CREATED)
                 .bodyJson()
                 .hasPathSatisfying("$.scene.code", v -> assertThat(v).isEqualTo("S1"))
+                .hasPathSatisfying("$.scene.summary", v -> assertThat(v).isEqualTo("S1 요약"))
                 .hasPathSatisfying("$.scene.dialogue[0].text", v -> assertThat(v).isEqualTo("S1 대사"))
                 .hasPathSatisfying("$.scene.choices.length()", v -> assertThat(v).isEqualTo(2))
                 .hasPathSatisfying("$.scene.choices[0].key", v -> assertThat(v).isEqualTo("A"))
@@ -63,6 +68,29 @@ class PlayApiTest {
                 .hasPathSatisfying("$.progress.choicesMade", v -> assertThat(v).isEqualTo(0))
                 .hasPathSatisfying("$.progress.totalChoices", v -> assertThat(v).isEqualTo(2));
         assertThat(eventLogRepository.findAll()).extracting(EventLog::getEventType).containsExactly(EventType.START);
+    }
+
+    @Test
+    void 시작과_세션_조회_응답에_작품_정보가_있어_새로고침해도_테마와_나가기_링크를_알_수_있다() {
+        long sessionId = sessionId(start(me));
+        em.clear();
+
+        queryCounter.reset();
+        MvcTestResult get = mvc.get().uri("/api/sessions/{id}", sessionId)
+                .header("X-Visitor-Id", me.getId().toString())
+                .exchange();
+        long queries = queryCounter.count();
+
+        assertThat(get)
+                .hasStatusOk()
+                .bodyJson()
+                .hasPathSatisfying("$.episode.episodeId", v -> assertThat(v).isEqualTo(f.episode.getId().intValue()))
+                .hasPathSatisfying("$.episode.storyId", v -> assertThat(v).isEqualTo(f.story.getId().intValue()))
+                .hasPathSatisfying("$.episode.storyTitle", v -> assertThat(v).isEqualTo("우산 하나 거리"))
+                .hasPathSatisfying("$.episode.primaryGenre", v -> assertThat(v).isEqualTo("ROMANCE"))
+                .hasPathSatisfying("$.episode.episodeNo", v -> assertThat(v).isEqualTo(1));
+        // 방문자 확인 + 세션(장면·회차·작품·장르 fetch join) + 선택지 + 선택 수. 작품·장르를 따로 조회하지 않음
+        assertThat(queries).isEqualTo(4);
     }
 
     @Test

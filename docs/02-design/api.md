@@ -162,9 +162,11 @@
 // 201 Created
 {
   "sessionId": 32,
+  "episode": { "episodeId": 1, "episodeNo": 1, "storyId": 1, "storyTitle": "우산 하나 거리", "primaryGenre": "ROMANCE" },
   "scene": {
     "id": 101,
     "code": "S1",
+    "summary": "비 오는 도서관 앞, 우산 없는 그 사람",
     "mediaUrl": "https://cdn.example.com/episodes/1/s1.webp",
     "mediaType": "IMAGE",
     "dialogue": [
@@ -184,6 +186,8 @@
 - `choices`가 비어 있고 `ending`이 null이면 **자동 진행 장면**(합류 등)입니다. 대사를 다 보면 프론트가 `POST /sessions/{id}/advance`(3.9-1)를 호출합니다. `ending`이 있으면 엔딩 장면입니다.
 - 회차와 작품이 모두 공개(PUBLISHED)여야 시작할 수 있습니다. 아니면 404 `EPISODE_NOT_FOUND`.
 - `dialogue`는 대사 여러 줄을 탭으로 넘기기 위해 배열로 내립니다. DB에는 JSON 문자열로 저장합니다.
+- `episode`: 새로고침·이어보기로 플레이 화면에 바로 들어와도 테마 색(대표 장르)·나가기 링크(작품)·상단 표시(제목·회차)·처음부터 다시(회차)를 알 수 있게 내립니다. 세션 조회는 세션·장면·회차·작품·장르를 한 번에 가져와 쿼리 4번 (`PlayApiTest`)
+- `summary`: 장면 한 줄 요약. 장면 이미지의 대체 텍스트로 씁니다 ([compliance.md](../01-planning/compliance.md) 13)
 
 ### 3.8 세션 조회 — `GET /api/sessions/{sessionId}`
 이어보기·새로고침할 때 현재 장면을 다시 받습니다. 응답은 3.7과 같습니다. 다른 방문자의 세션이면 403 `SESSION_NOT_OWNED`, 없으면 404 `SESSION_NOT_FOUND`.

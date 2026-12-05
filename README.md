@@ -40,7 +40,7 @@ JDK 25와 Docker가 필요합니다.
 ```bash
 cd frontend
 npm install
-npm run dev     # http://localhost:5173
+npm run dev     # http://localhost:5173 (백엔드가 다른 포트면 API_TARGET=http://localhost:8081 npm run dev)
 npm run build   # 타입 검사 + 빌드 (dist/)
 npm run lint
 ```

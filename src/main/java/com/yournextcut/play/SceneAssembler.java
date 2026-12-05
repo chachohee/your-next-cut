@@ -29,6 +29,7 @@ class SceneAssembler {
         return new SceneResponse(
                 scene.getId(),
                 scene.getCode(),
+                scene.getSummary(),
                 mediaUrlResolver.toUrl(scene.getMediaKey()),
                 scene.getMediaType(),
                 scene.getDialogue() == null ? List.of() : scene.getDialogue(),

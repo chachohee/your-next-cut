@@ -10,9 +10,11 @@ import org.jspecify.annotations.Nullable;
  * 플레이 화면의 장면 (api.md 3.7).
  * choices가 비어 있고 ending이 null이면 자동 진행 장면 → 프론트가 advance 호출
  */
+/** summary: 장면 요약. 장면 이미지의 대체 텍스트로 씀 (compliance.md 13) */
 public record SceneResponse(
         Long id,
         String code,
+        @Nullable String summary,
         @Nullable String mediaUrl,
         @Nullable MediaType mediaType,
         List<DialogueLine> dialogue,
