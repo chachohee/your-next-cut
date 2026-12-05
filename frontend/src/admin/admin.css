@@ -1,0 +1,356 @@
+/* 관리자 화면 (Figma 08, 1440 데스크톱 기준). 색은 base 테마 토큰 */
+.admin {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.admin h1,
+.admin h2,
+.admin p {
+  margin: 0;
+}
+
+.admin input,
+.admin select {
+  font: inherit;
+  color: inherit;
+  height: 40px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.admin input:focus-visible,
+.admin select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.admin input:disabled {
+  opacity: 0.6;
+}
+
+.admin-mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.admin-number {
+  width: 80px;
+}
+
+/* ---------- 위쪽 바 ---------- */
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 var(--space-20);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.admin-badge {
+  padding: 2px 6px;
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.admin-topbar__user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+/* ---------- 본문: 왼쪽 메뉴 + 내용 ---------- */
+.admin-body {
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  min-height: calc(100dvh - 56px);
+}
+
+.admin-sidebar {
+  padding: var(--space-20) var(--space-12);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.admin-sidebar h2 {
+  padding: 0 2px var(--space-8);
+}
+
+.admin-sidebar h2:not(:first-child) {
+  margin-top: var(--space-32);
+}
+
+.admin-sidebar ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 2px;
+}
+
+.admin-nav-item:hover {
+  background: var(--bg);
+}
+
+.admin-nav-item.active {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.admin-nav-item > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-nav-item__meta {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.admin-nav-item.active .admin-nav-item__meta {
+  color: var(--accent);
+}
+
+.admin-main {
+  padding: var(--space-32) 40px 64px;
+  max-width: 960px;
+}
+
+/* ---------- 공통 조각 ---------- */
+.admin-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-20);
+}
+
+.admin-stack > .chip {
+  align-self: flex-start;
+}
+
+.admin-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-page-header h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-20) var(--space-24);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  max-width: 880px;
+}
+
+.admin-card__title {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-field legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.admin-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+}
+
+.admin-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.admin .admin-tag input {
+  height: auto;
+}
+
+.admin-form__actions,
+.admin-inline-form,
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-12);
+}
+
+.admin-row-actions {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.admin-button {
+  height: 40px;
+  padding: 0 var(--space-16);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-button--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.admin-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-error {
+  color: var(--accent);
+}
+
+.admin-status {
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.admin-status.is-draft {
+  color: var(--ink-muted);
+}
+
+.admin-status.is-published {
+  color: var(--ink);
+}
+
+/* ---------- 회차 목록 ---------- */
+.admin-episodes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-episode {
+  display: grid;
+  grid-template-columns: 56px 1fr auto auto;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-12) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-episode__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.admin-episode__title input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- 장르 표 ---------- */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table th {
+  padding: 0 var(--space-8) var(--space-8);
+  text-align: left;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.admin-table td {
+  padding: var(--space-8);
+  border-top: 1px solid var(--line);
+}
+
+.admin-table td input:not(.admin-number) {
+  width: 100%;
+}
+
+/* ---------- 로그인 ---------- */
+.admin-login {
+  display: grid;
+  place-items: center;
+  padding: var(--space-24);
+}
+
+.admin-login__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  width: 100%;
+  max-width: 360px;
+  padding: var(--space-32);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.admin-login__form .admin-button {
+  margin-top: var(--space-8);
+}

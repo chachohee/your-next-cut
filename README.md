@@ -52,6 +52,8 @@ htpasswd -bnBC 10 "" '비밀번호' | tr -d ':\n'    # BCrypt 해시 만들기
 ADMIN_USERNAME=admin ADMIN_PASSWORD_HASH='$2y$10$...' ./gradlew bootRun   # $가 있어 작은따옴표로
 ```
 
+관리자 화면은 `npm run dev` 뒤 http://localhost:5173/admin 에서 로그인합니다.
+
 ## 주요 기능
 
 - 선택지에 따라 갈라지는 1인칭 스토리 플레이 (로그인 없이 바로 시작)

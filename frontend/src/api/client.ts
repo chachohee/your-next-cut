@@ -17,10 +17,12 @@ type RequestOptions = {
   body?: unknown
   /** X-Visitor-Id 헤더를 붙일지. 방문자가 필요한 API만 true */
   visitor?: boolean
+  /** 그 밖의 헤더 (관리자 API의 CSRF 토큰) */
+  headers?: Record<string, string>
 }
 
 async function send(path: string, options: RequestOptions): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (options.visitor) headers['X-Visitor-Id'] = await ensureVisitor()
 
