@@ -55,6 +55,10 @@ public class Episode extends BaseTimeEntity {
         this.status = PublishStatus.DRAFT;
     }
 
+    public void changeTitle(String title) {
+        this.title = title;
+    }
+
     public void changeStartScene(Scene startScene) {
         this.startScene = startScene;
     }

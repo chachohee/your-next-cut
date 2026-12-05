@@ -20,6 +20,22 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
 
     List<Episode> findByStoryIdAndStatusOrderByEpisodeNo(Long storyId, PublishStatus status);
 
+    List<Episode> findByStoryIdOrderByEpisodeNo(Long storyId);
+
+    @Query("SELECT COALESCE(MAX(e.episodeNo), 0) FROM Episode e WHERE e.story.id = :storyId")
+    int findMaxEpisodeNo(Long storyId);
+
+    /** 관리자 작품 목록: 전체 회차 수와 공개 회차 수를 한 번에 */
+    @Query("""
+            SELECT new com.yournextcut.story.admin.dto.AdminEpisodeCount(
+                e.story.id, COUNT(e), SUM(CASE WHEN e.status = :published THEN 1 ELSE 0 END))
+            FROM Episode e
+            WHERE e.story.id IN :storyIds
+            GROUP BY e.story.id
+            """)
+    List<com.yournextcut.story.admin.dto.AdminEpisodeCount> countForAdmin(
+            Collection<Long> storyIds, PublishStatus published);
+
     /** 작품 목록의 회차 수·선택 수·엔딩 수를 작품마다 따로 조회하지 않고 한 번에 (N+1 방지) */
     @Query("""
             SELECT new com.yournextcut.story.dto.StoryEpisodeStats(

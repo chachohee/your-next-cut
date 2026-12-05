@@ -29,4 +29,10 @@ public class Genre {
         this.name = name;
         this.sortOrder = sortOrder;
     }
+
+    /** code는 바꾸지 않음: 사용자 API 필터(?genre=ROMANCE)와 프론트 테마가 code를 기준으로 함 */
+    public void change(String name, int sortOrder) {
+        this.name = name;
+        this.sortOrder = sortOrder;
+    }
 }

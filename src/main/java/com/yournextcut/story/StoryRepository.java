@@ -25,6 +25,26 @@ public interface StoryRepository extends JpaRepository<Story, Long> {
 
     boolean existsByIdAndStatus(Long id, PublishStatus status);
 
+    /** 관리자: DRAFT 포함 전체 */
+    @Query("""
+            SELECT DISTINCT s FROM Story s
+            JOIN FETCH s.primaryGenre
+            JOIN FETCH s.genres
+            ORDER BY s.id DESC
+            """)
+    List<Story> findAllForAdmin();
+
+    @Query("""
+            SELECT s FROM Story s
+            JOIN FETCH s.primaryGenre
+            JOIN FETCH s.genres
+            WHERE s.id = :id
+            """)
+    Optional<Story> findForAdmin(Long id);
+
+    /** 장르 삭제 전 확인 (대표 장르는 태그에도 항상 들어 있음) */
+    boolean existsByGenres_Id(Long genreId);
+
     @Query("""
             SELECT s FROM Story s
             JOIN FETCH s.primaryGenre

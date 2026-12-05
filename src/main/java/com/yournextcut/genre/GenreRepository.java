@@ -17,6 +17,34 @@ public interface GenreRepository extends JpaRepository<Genre, Long> {
             """)
     List<GenreStoryCount> findAllWithPublishedStoryCount();
 
+    /** 관리자 장르 목록: DRAFT 포함 모든 작품 수 (삭제할 수 있는지 판단) */
+    @Query(nativeQuery = true, value = """
+            SELECT g.id AS id, g.code AS code, g.name AS name, g.sort_order AS sortOrder, COUNT(sg.story_id) AS storyCount
+            FROM genre g
+            LEFT JOIN story_genre sg ON sg.genre_id = g.id
+            GROUP BY g.id, g.code, g.name, g.sort_order
+            ORDER BY g.sort_order, g.id
+            """)
+    List<AdminGenreRow> findAllForAdmin();
+
+    boolean existsByCode(String code);
+
+    List<Genre> findByCodeIn(java.util.Collection<String> codes);
+
+    java.util.Optional<Genre> findByCode(String code);
+
+    interface AdminGenreRow {
+        Long getId();
+
+        String getCode();
+
+        String getName();
+
+        int getSortOrder();
+
+        long getStoryCount();
+    }
+
     interface GenreStoryCount {
         String getCode();
 
