@@ -9,3 +9,9 @@ dist/
 .env
 HELP.md
 .vscode/
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+application-local.yml
