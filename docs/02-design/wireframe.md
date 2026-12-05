@@ -1,6 +1,6 @@
 # 화면 설계
 
-- Figma: [your-next-cut — Wireframe v0.1](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI)
+- Figma: [your-next-cut — Wireframe v0.2](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI) (2026-12-05)
 - 테마: 화면 뼈대는 공통, 색만 작품의 대표 장르를 따름 (홈·관리자 = base, 로맨스 = romance, 미스터리 = mystery)
 - 글꼴: 제목 Hahmlet, 본문 IBM Plex Sans KR, 라벨 IBM Plex Mono
 
@@ -14,3 +14,15 @@
 | 엔딩 | 엔딩 컷, 정답/오답 판정(추리), 이 엔딩을 본 비율, 도감 이동·다시 하기 |
 | 엔딩 도감 | 본 엔딩 / 실루엣+힌트, 전체 플레이어의 엔딩 분포 |
 | 관리자 에디터 | 장면 목록, 선택지 연결, 그래프 검증 결과 |
+| 내 기록 지우기 | 홈 하단 링크 → 확인 시트. 플레이 기록·엔딩 도감 삭제, 집계된 선택 비율은 남음 ([compliance.md](../01-planning/compliance.md) 20번) |
+
+## v0.2 변경 (2026-12-05)
+| 화면 | 변경 | 이유 |
+|---|---|---|
+| 엔딩 | "선택 3부터 다시" → "처음부터 다시" | 다시 하기는 처음부터만 ([api.md](api.md) 6장) |
+| 플레이 | 선택지 없는 장면(합류)도 "탭해서 계속"으로 다음 장면 | 자동 진행 API(`POST /sessions/{id}/advance`) |
+| 플레이 | 장면 이미지 대체 텍스트 = 장면 요약, 탭·Enter·Space로 진행 | 접근성 (compliance.md) |
+| 홈 | 하단에 개인정보처리방침·이용약관·내 기록 지우기·AI 이미지 안내 | 법적 고지, AI 생성 표기 |
+| 내 기록 지우기 (신규) | 확인 시트 | 개인정보 삭제 요청 |
+| 토큰 보드 | 소제목 "타이포그래피 (모든 테마 공통)" | 글꼴은 테마와 관계없이 같음 |
+
