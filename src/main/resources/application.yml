@@ -6,7 +6,19 @@ spring:
     hibernate:
       ddl-auto: validate # 스키마는 Flyway가 만들고, JPA는 엔티티와 맞는지만 확인
 
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true                       # JS에서 세션 쿠키를 읽지 못하게 (XSS로 탈취 방지)
+        secure: ${SESSION_COOKIE_SECURE:true} # HTTPS에서만 전송 (localhost는 브라우저가 예외로 허용)
+        same-site: ${SESSION_COOKIE_SAME_SITE:strict}
 app:
+  admin:
+    # 관리자 계정 1개 (security.md 1번). 비밀번호는 평문이 아니라 BCrypt 해시를 넣음. 비어 있으면 아무도 로그인 못 함
+    username: ${ADMIN_USERNAME:}
+    password-hash: ${ADMIN_PASSWORD_HASH:}
   media:
     # S3 key 앞에 붙일 CloudFront 주소. 배포 환경에서는 MEDIA_BASE_URL로 주입
     base-url: ${MEDIA_BASE_URL:http://localhost:8080/media}
