@@ -57,4 +57,11 @@ public class PlaySession {
         this.currentScene = startScene;
         this.startedAt = startedAt;
     }
+
+    /** 엔딩 장면에 도달 */
+    public void finish(Scene endingScene, LocalDateTime now) {
+        this.currentScene = endingScene;
+        this.endingScene = endingScene;
+        this.finishedAt = now;
+    }
 }

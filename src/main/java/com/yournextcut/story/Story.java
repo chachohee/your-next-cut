@@ -64,4 +64,12 @@ public class Story extends BaseTimeEntity {
     public void addGenre(Genre genre) {
         genres.add(genre);
     }
+
+    public void changeCoverKey(String coverKey) {
+        this.coverKey = coverKey;
+    }
+
+    public void publish() {
+        this.status = PublishStatus.PUBLISHED;
+    }
 }

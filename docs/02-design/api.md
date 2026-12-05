@@ -91,7 +91,13 @@
 ```
 
 ### 3.4 작품 목록 — `GET /api/stories?genre=ROMANCE`
-`genre`를 빼면 전체. 공개(PUBLISHED)된 작품만 내려갑니다. 카드 색은 `primaryGenre`로 정합니다.
+`genre`를 빼면 전체. 공개(PUBLISHED)된 작품만 최신순으로 내려갑니다. 카드 색은 `primaryGenre`로 정합니다.
+
+- 없는 장르 코드면 빈 목록
+- `genres`는 장르 정렬 순서(`genre.sort_order`)대로
+- `episodeCount`는 공개 회차 수, `choiceCount`·`endingCount`는 공개 회차의 값을 모두 더한 값
+- `thumbnailUrl`은 지금은 `story.cover_key`와 같은 이미지. 썸네일을 따로 둘지는 [ ]
+- 쿼리 2번: 작품+장르(fetch join), 회차 집계(IN + GROUP BY)
 
 ```json
 // 200 OK
@@ -111,7 +117,7 @@
 ```
 
 ### 3.5 작품 상세 — `GET /api/stories/{storyId}`
-헤더에 방문자가 있으면 내가 발견한 엔딩 수(`myEndingCount`)를 같이 내립니다.
+헤더에 방문자가 있으면 내가 발견한 엔딩 수(`myEndingCount`, 같은 엔딩을 여러 번 봐도 1개)를 같이 내립니다. 헤더가 없거나 등록되지 않은 방문자면 401이 아니라 `myEndingCount: null`로 조회합니다. 공개되지 않았거나 없는 작품은 404 `STORY_NOT_FOUND`, 회차는 공개된 것만 `episodeNo` 순서로 내립니다.
 
 ```json
 // 200 OK
