@@ -1,0 +1,89 @@
+import { api, ApiError } from '../api/client'
+import type { AdminEpisodeItem, AdminGenre, AdminStoryDetail, AdminStorySummary, StoryRequest } from './types'
+
+/**
+ * 관리자 API (api.md 4장): 세션 쿠키 + CSRF 토큰.
+ * 토큰은 쿠키가 아니라 GET /admin/csrf 응답 본문으로 받아 메모리에만 둠 (새로고침하면 다시 받음)
+ */
+type CsrfToken = { headerName: string; token: string }
+
+let csrfCache: Promise<CsrfToken> | null = null
+
+function csrfToken(): Promise<CsrfToken> {
+  csrfCache ??= api<CsrfToken>('/admin/csrf').catch((error: unknown) => {
+    csrfCache = null
+    throw error
+  })
+  return csrfCache
+}
+
+/** 로그인이 풀렸을 때(세션 만료) 할 일. 관리자 화면 틀이 로그인 화면으로 보내도록 등록 */
+let onUnauthorized: (() => void) | null = null
+export const setUnauthorizedHandler = (handler: (() => void) | null) => {
+  onUnauthorized = handler
+}
+
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+
+async function send<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const headers = method === 'GET' ? undefined : await csrfToken().then((t) => ({ [t.headerName]: t.token }))
+  return api<T>(`/admin${path}`, { method, body, headers })
+}
+
+const isApiError = (error: unknown, code: string) => error instanceof ApiError && error.code === code
+
+/** CSRF 토큰이 틀리면 한 번만 다시 받아 재시도. 로그인이 풀렸으면(재시도 결과 포함) 로그인 화면으로 */
+async function adminApi<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  try {
+    try {
+      return await send<T>(method, path, body)
+    } catch (error) {
+      if (!isApiError(error, 'CSRF_TOKEN_INVALID')) throw error
+      csrfCache = null // 세션이 새로 만들어지면(만료 등) 토큰도 바뀜
+      return await send<T>(method, path, body)
+    }
+  } catch (error) {
+    if (isApiError(error, 'ADMIN_UNAUTHORIZED')) onUnauthorized?.()
+    throw error
+  }
+}
+
+// ---------- 로그인 ----------
+export const fetchMe = () => adminApi<{ username: string }>('GET', '/me')
+
+export async function login(username: string, password: string) {
+  csrfCache = null // 로그인 전 세션의 토큰
+  await send<void>('POST', '/login', { username, password })
+  csrfCache = null // 로그인하면 서버가 토큰을 새로 만듦
+}
+
+export async function logout() {
+  try {
+    await send<void>('POST', '/logout')
+  } finally {
+    csrfCache = null
+  }
+}
+
+// ---------- 장르 (4.0-1) ----------
+export const fetchAdminGenres = () => adminApi<AdminGenre[]>('GET', '/genres')
+export const createGenre = (body: { code: string; name: string; sortOrder: number }) =>
+  adminApi<AdminGenre>('POST', '/genres', body)
+export const updateGenre = (id: number, body: { name: string; sortOrder: number }) =>
+  adminApi<void>('PATCH', `/genres/${id}`, body)
+export const deleteGenre = (id: number) => adminApi<void>('DELETE', `/genres/${id}`)
+
+// ---------- 작품·회차 (4.0-2) ----------
+export const fetchAdminStories = () => adminApi<AdminStorySummary[]>('GET', '/stories')
+export const fetchAdminStory = (id: string) => adminApi<AdminStoryDetail>('GET', `/stories/${encodeURIComponent(id)}`)
+export const createStory = (body: StoryRequest) => adminApi<AdminStoryDetail>('POST', '/stories', body)
+export const updateStory = (id: number, body: StoryRequest) => adminApi<void>('PATCH', `/stories/${id}`, body)
+export const createEpisode = (storyId: number, title: string) =>
+  adminApi<AdminEpisodeItem>('POST', `/stories/${storyId}/episodes`, { title })
+export const updateEpisode = (id: number, title: string) => adminApi<void>('PATCH', `/episodes/${id}`, { title })
+
+/** 화면에 보여줄 에러 문구. 서버 detail은 필드별 이유가 들어 있어 그대로 씀 (api.md 1장) */
+export function errorMessage(error: unknown, fallback = '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.') {
+  if (error instanceof ApiError && error.status < 500 && error.message) return error.message
+  return fallback
+}

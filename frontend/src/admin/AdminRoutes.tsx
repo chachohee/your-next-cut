@@ -1,0 +1,23 @@
+import { Route, Routes } from 'react-router'
+import { AdminLayout } from './AdminLayout'
+import { AdminHome, EpisodeEditorPlaceholder } from './AdminPlaceholders'
+import { GenresPage } from './GenresPage'
+import { LoginPage } from './LoginPage'
+import { StoryEditRoute } from './StoryEditPage'
+
+/** /admin/* 화면. 사용자 화면과 따로 불러옴 (App.tsx의 lazy) */
+export default function AdminRoutes() {
+  return (
+    <Routes>
+      <Route path="login" element={<LoginPage />} />
+      <Route element={<AdminLayout />}>
+        <Route index element={<AdminHome />} />
+        <Route path="stories/new" element={<StoryEditRoute />} />
+        <Route path="stories/:storyId" element={<StoryEditRoute />} />
+        <Route path="genres" element={<GenresPage />} />
+        <Route path="episodes/:episodeId" element={<EpisodeEditorPlaceholder />} />
+        <Route path="*" element={<p className="t-caption muted">없는 관리자 화면이에요.</p>} />
+      </Route>
+    </Routes>
+  )
+}
