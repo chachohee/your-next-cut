@@ -23,6 +23,8 @@ public interface StoryRepository extends JpaRepository<Story, Long> {
             """)
     List<Story> findAllWithGenres(PublishStatus status, @Nullable String genreCode);
 
+    boolean existsByIdAndStatus(Long id, PublishStatus status);
+
     @Query("""
             SELECT s FROM Story s
             JOIN FETCH s.primaryGenre
