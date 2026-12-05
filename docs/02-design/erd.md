@@ -143,10 +143,13 @@ erDiagram
 ### 선택 비율 집계 (T-05)
 - `choice_log`는 추가만 하는 원본, `choice_stat`은 1분마다(`@Scheduled`) 갱신하는 집계
 - 매번 전체를 다시 세지 않고 **새로 쌓인 로그만 더함**. `stat_checkpoint.last_log_id`에 어디까지 셌는지 기록
+  0. `stat_checkpoint` 행을 `SELECT … FOR UPDATE`로 잠금 → 서버가 여러 대여도 집계가 한 번에 하나씩만 돎
   1. `last_log_id` 다음부터, **5초 이전에 쌓인 로그까지만** 읽어 `choice_id`별로 셈
-  2. `INSERT … ON DUPLICATE KEY UPDATE pick_count = pick_count + ?`로 더함
-  3. 읽은 마지막 id로 `last_log_id` 갱신 (1~3을 한 트랜잭션으로)
+  2. `INSERT … SELECT … ON DUPLICATE KEY UPDATE pick_count = pick_count + n.picks`로 더함
+  3. 읽은 마지막 id로 `last_log_id` 갱신 (0~3을 한 트랜잭션으로)
 - 5초 여유를 두는 이유: AUTO_INCREMENT id는 커밋 순서와 다를 수 있음. 늦게 커밋된 작은 id를 이미 지나쳐서 빠뜨리지 않게 함
+- "5초 전"은 DB의 `NOW()`가 아니라 애플리케이션 시간으로 계산: `created_at`을 애플리케이션이 넣으므로 같은 기준으로 비교해야 DB 서버 시간대가 달라도 어긋나지 않음
+- `FOR UPDATE`가 없으면 두 서버가 같은 `last_log_id`를 읽고 같은 로그를 각자 더함 → 실측 6만 5천 건이 정확히 두 배로 집계됨 ([구현 노트](../03-implementation/choice-stat-aggregation.md))
 
 ### 공개 후 수정 규칙
 - 회차가 공개(PUBLISHED)되면 **문구와 미디어만 수정** 가능: 대사, 선택지 문구, 장면 요약, 엔딩 제목·힌트, 미디어
