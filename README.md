@@ -35,6 +35,16 @@ JDK 25와 Docker가 필요합니다.
 ./gradlew test      # Testcontainers로 MySQL을 띄워 테스트
 ```
 
+프론트는 Node 20.19 이상이 필요합니다. 개발 서버가 `/api` 요청을 `localhost:8080`으로 넘겨서, 백엔드를 먼저 띄운 뒤 실행합니다.
+
+```bash
+cd frontend
+npm install
+npm run dev     # http://localhost:5173
+npm run build   # 타입 검사 + 빌드 (dist/)
+npm run lint
+```
+
 관리자 로그인을 쓰려면 아이디와 비밀번호의 BCrypt 해시를 환경 변수로 넣습니다. (비어 있으면 관리자 로그인이 막힘)
 
 ```bash
