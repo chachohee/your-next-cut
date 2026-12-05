@@ -1,16 +1,12 @@
-import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { fetchGenres, fetchStories } from '../api/catalog'
-import type { Genre, StorySummary } from '../api/types'
+import type { StorySummary } from '../api/types'
 import { SceneFrame } from '../components/SceneFrame'
 import { SiteFooter } from '../components/SiteFooter'
+import { genreLabel, pad } from '../format'
+import { useApi } from '../hooks/useApi'
 import { themeOf } from '../theme'
 import './HomePage.css'
-
-type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'done'; data: T }
-
-const genreLabel = (code: string) => code.replaceAll('_', ' ')
-const pad = (n: number) => String(n).padStart(2, '0')
 
 function StoryMeta({ story }: { story: StorySummary }) {
   return (
@@ -60,34 +56,8 @@ export function HomePage() {
   const [params, setParams] = useSearchParams()
   const selected = params.get('genre') ?? undefined
 
-  const [genres, setGenres] = useState<Load<Genre[]>>({ status: 'loading' })
-  const [retry, setRetry] = useState(0)
-
-  // 결과에 어떤 요청(장르·재시도)의 결과인지 표시 → 요청이 바뀌면 렌더 중에 '불러오는 중'으로 판단
-  const storiesKey = `${selected ?? ''}|${retry}`
-  const [storiesResult, setStoriesResult] = useState<{ key: string; load: Load<StorySummary[]> } | null>(null)
-  const stories: Load<StorySummary[]> =
-    storiesResult?.key === storiesKey ? storiesResult.load : { status: 'loading' }
-
-  useEffect(() => {
-    let ignore = false
-    fetchGenres()
-      .then((data) => !ignore && setGenres({ status: 'done', data }))
-      .catch(() => !ignore && setGenres({ status: 'error' }))
-    return () => {
-      ignore = true
-    }
-  }, [retry])
-
-  useEffect(() => {
-    let ignore = false
-    fetchStories(selected)
-      .then((data) => !ignore && setStoriesResult({ key: storiesKey, load: { status: 'done', data } }))
-      .catch(() => !ignore && setStoriesResult({ key: storiesKey, load: { status: 'error' } }))
-    return () => {
-      ignore = true
-    }
-  }, [selected, storiesKey])
+  const genres = useApi(fetchGenres, 'genres').state
+  const { state: stories, reload } = useApi(() => fetchStories(selected), selected ?? '')
 
   const select = (code?: string) => setParams(code ? { genre: code } : {}, { replace: true })
   const genreList = genres.status === 'done' ? genres.data : []
@@ -135,7 +105,7 @@ export function HomePage() {
           {stories.status === 'error' && (
             <div className="home-message" role="alert">
               <p className="t-caption muted">작품을 불러오지 못했어요.</p>
-              <button type="button" className="chip" onClick={() => setRetry((n) => n + 1)}>
+              <button type="button" className="chip" onClick={reload}>
                 다시 시도
               </button>
             </div>

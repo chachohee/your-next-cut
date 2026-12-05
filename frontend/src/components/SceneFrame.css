@@ -47,3 +47,12 @@
     linear-gradient(var(--on-scene), var(--on-scene)) right bottom / var(--weight) var(--corner);
   background-repeat: no-repeat;
 }
+
+.scene-frame__corners--top {
+  background:
+    linear-gradient(var(--on-scene), var(--on-scene)) left top / var(--corner) var(--weight),
+    linear-gradient(var(--on-scene), var(--on-scene)) left top / var(--weight) var(--corner),
+    linear-gradient(var(--on-scene), var(--on-scene)) right top / var(--corner) var(--weight),
+    linear-gradient(var(--on-scene), var(--on-scene)) right top / var(--weight) var(--corner);
+  background-repeat: no-repeat;
+}

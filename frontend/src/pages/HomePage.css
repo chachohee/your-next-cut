@@ -24,24 +24,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-.chip {
-  flex: none;
-  padding: var(--space-8) 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  font-size: 13px;
-  line-height: 1.45;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.chip[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--bg);
-}
-
 .home-content {
   display: flex;
   flex-direction: column;
