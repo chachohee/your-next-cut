@@ -37,6 +37,12 @@ public class Episode extends BaseTimeEntity {
     @JoinColumn(name = "start_scene_id")
     private Scene startScene;
 
+    /** 플레이어당 선택 횟수. 공개할 때 그래프 검증 결과로 채움 (공개 후에는 구조가 바뀌지 않음) */
+    private Integer choiceCount;
+
+    /** 엔딩 수. 공개할 때 채움 */
+    private Integer endingCount;
+
     @Enumerated(EnumType.STRING)
     private PublishStatus status;
 
@@ -51,5 +57,13 @@ public class Episode extends BaseTimeEntity {
 
     public void changeStartScene(Scene startScene) {
         this.startScene = startScene;
+    }
+
+    /** 그래프 검증을 통과한 뒤 호출. 검증 결과의 선택 횟수·엔딩 수를 같이 저장 */
+    public void publish(int choiceCount, int endingCount, LocalDateTime now) {
+        this.choiceCount = choiceCount;
+        this.endingCount = endingCount;
+        this.status = PublishStatus.PUBLISHED;
+        this.publishedAt = now;
     }
 }
