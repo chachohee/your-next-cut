@@ -9,7 +9,7 @@
 | Base URL | `/api` (사용자), `/api/admin` (관리자) |
 | 형식 | JSON, UTF-8, 날짜는 ISO-8601 (`2026-12-01T10:00:00+09:00`) |
 | 방문자 식별 | 헤더 `X-Visitor-Id: <UUID>`. 처음 접속할 때 `POST /api/visitors`로 발급받아 브라우저 `localStorage`에 저장 |
-| 관리자 인증 | Spring Security 세션 로그인, 관리자 계정 1개 (환경 변수로 주입) |
+| 관리자 인증 | Spring Security 세션 로그인. 루트는 환경 변수, 그 아래 관리자는 DB 계정 + 권한 (4.0-3) |
 | 에러 | RFC 9457 `ProblemDetail` 형식 (Spring 6부터 기본 지원) + `code` 필드 |
 | 목록 | 1차 출시 작품이 2개라 페이지네이션 없음. 작품이 늘면 `?page=&size=` 추가 |
 
@@ -36,9 +36,11 @@
 | `ADMIN_UNAUTHORIZED` | 401 | 관리자 로그인 없이 `/api/admin/**` 호출 |
 | `ADMIN_LOGIN_FAILED` | 401 | 아이디 또는 비밀번호가 틀림 (어느 쪽인지 알려주지 않음) |
 | `CSRF_TOKEN_INVALID` | 403 | 관리자 API의 POST·PATCH·DELETE에 CSRF 토큰이 없거나 틀림 → `GET /api/admin/csrf`로 다시 받음 |
-| `ACCESS_DENIED` | 403 | 권한 없음 |
+| `ACCESS_DENIED` | 403 | 권한 없음. 관리자: 그 기능의 권한이 없거나 루트 전용 API (4.0-3) |
+| `PASSWORD_CHANGE_REQUIRED` | 403 | 관리자: 임시 비밀번호로 로그인함 → 비밀번호를 바꾸기 전에는 `/me`, `/me/password`, `/csrf`, `/logout`만 됨 |
+| `ADMIN_PASSWORD_INVALID` | 400 | 관리자: 현재 비밀번호가 틀림, 새 비밀번호가 규칙에 맞지 않음 |
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
-| `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지 |
+| `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` / `ADMIN_ACCOUNT_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지·관리자 계정 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
 | `SESSION_NOT_FOUND` | 404 | 없는 세션 |
 | `SESSION_FINISHED` | 409 | 이미 엔딩에 도달한 세션에 선택 |
@@ -49,9 +51,10 @@
 | `SCENE_CODE_DUPLICATE` | 409 | 관리자: 같은 회차에 이미 있는 장면 번호 |
 | `GENRE_CODE_DUPLICATE` | 409 | 관리자: 이미 있는 장르 code |
 | `GENRE_IN_USE` | 409 | 관리자: 작품이 쓰는 장르 삭제 |
+| `ADMIN_USERNAME_DUPLICATE` | 409 | 관리자: 이미 있는 아이디 (루트 아이디 포함) |
 | `CONCURRENT_EDIT` | 409 | 관리자: 같은 작품에 회차를 동시에 만들어 번호가 겹침 → 다시 시도 |
 | `CONCURRENT_CHOICE` | 409 | 같은 세션에 선택이 동시에 들어옴 (낙관적 락 실패) → 프론트는 세션을 다시 조회 |
-| `ADMIN_LOGIN_LOCKED` | 429 | 관리자 로그인 5번 연속 실패 → 15분 잠금 |
+| `ADMIN_LOGIN_LOCKED` | 429 | 관리자 로그인: 같은 아이디로 5번 연속 실패 → 그 아이디만 15분 잠금 |
 | `INTERNAL_ERROR` | 500 | 예상하지 못한 서버 오류. 내부 내용은 응답하지 않고 서버 로그에만 남김 |
 
 ## 2. 화면별 API 한눈에 보기
@@ -284,7 +287,13 @@
 |---|---|---|
 | GET | `/csrf` | CSRF 토큰 받기 (4.0) |
 | POST | `/login`, `/logout` | 세션 로그인·로그아웃, 성공 시 204 (4.0) |
-| GET | `/me` | 로그인한 관리자 (`{"username": "admin"}`) |
+| GET | `/me` | 로그인한 관리자와 권한 (4.0-3) |
+| PUT | `/me/password` | 내 비밀번호 바꾸기 (루트 제외) |
+| GET / POST | `/accounts` | 관리자 계정 목록·만들기 **(루트 전용)** (4.0-3) |
+| PATCH | `/accounts/{id}` | 활성·비활성 **(루트 전용)** |
+| PUT | `/accounts/{id}/permissions` | 권한 통째로 바꾸기 **(루트 전용)** |
+| POST | `/accounts/{id}/password-reset` | 임시 비밀번호 다시 발급 **(루트 전용)** |
+| GET | `/audit-logs` | 수정 이력 **(루트 전용)** (4.0-4) |
 | GET / POST | `/genres` | 장르 목록·추가 |
 | PATCH / DELETE | `/genres/{id}` | 이름·순서 수정, 삭제 (작품이 있으면 409) (4.0-1) |
 | GET / POST | `/stories` | 작품 목록(DRAFT 포함)·생성 |
@@ -310,12 +319,70 @@ POST /api/admin/login  (헤더 X-CSRF-TOKEN) {"username": "...", "password": "..
 GET  /api/admin/csrf   → 로그인하면 토큰이 바뀌므로 다시 받음
 POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 ```
+- 아이디는 루트(환경 변수) 먼저, 아니면 관리자 계정(DB)에서 찾음 (4.0-3). 비활성 계정은 비밀번호가 맞아도 401 `ADMIN_LOGIN_FAILED` (계정 상태를 알려주지 않음)
 - `/api/admin/csrf`, `/api/admin/login` 말고는 로그인하지 않으면 모두 401 (없는 주소도 404가 아니라 401: 관리자 API 주소 목록을 알려주지 않음)
 - 세션 쿠키 `HttpOnly; Secure; SameSite=Strict`, 30분 동안 요청이 없으면 만료
 - 로그인하면 세션 id와 CSRF 토큰을 새로 만듦 (세션 고정 공격 방지)
 - CSRF 토큰을 쿠키가 아니라 응답 본문으로 줌: 토큰은 서버 세션에만 두고 쿠키를 하나 더 만들지 않음. 배포 구조가 바뀌어도(도메인이 나뉘어도) 그대로 동작
 - 사용자 API는 세션 쿠키를 쓰지 않아 CSRF 확인을 하지 않음
 - 세션 쿠키는 `SameSite=Strict`라 관리자 화면과 API가 같은 사이트여야 전송됨 → CloudFront에서 `/api/*`를 EC2로 보내 **도메인 하나로 배포** ([architecture.md](architecture.md), T-13). 로컬은 Vite 프록시
+
+### 4.0-3 관리자 계정·권한 (Notion T-14)
+- **루트**: 환경 변수 계정(`ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`). 모든 권한 + 계정 관리. DB에 없음
+- **관리자**: `admin_account` 테이블. 루트가 만들고 권한을 주고 회수함. 지우지 않고 비활성화만 (이력의 "누가"가 남도록)
+- 권한 확인은 서버가 **요청마다 DB에서 다시 읽어서** 함. 회수·비활성화·비밀번호 초기화는 다음 요청부터 적용 (비활성화·초기화는 그 관리자의 세션을 끊음 → 401)
+
+| 권한 | 바꾸는 요청(POST·PUT·PATCH·DELETE)에 필요 |
+|---|---|
+| `STORY_EDIT` 작품 편집 | `/stories/**`, `/episodes/**`(공개 제외), `/scenes/**`, `/choices/**`, `/media/**` |
+| `EPISODE_PUBLISH` 회차 공개 | `POST /episodes/{id}/publish` |
+| `GENRE_MANAGE` 장르 관리 | `/genres/**` |
+| `METRICS_VIEW` 운영 지표 보기 | `GET /metrics` (조회지만 권한 필요) |
+| (루트만) | `/accounts/**`, `/audit-logs` (조회도 루트만) |
+
+- 위에 없는 조회(GET)는 로그인한 관리자 모두 가능 (작품 목록, 그래프, 검증 결과 등)
+- 권한이 없으면 403 `ACCESS_DENIED`. 프론트는 권한 없는 메뉴·버튼을 숨기지만, 막는 것은 서버
+
+```
+GET  /api/admin/me
+→ {"username": "kim", "root": false, "permissions": ["STORY_EDIT"], "passwordChangeRequired": false}
+
+GET  /api/admin/accounts
+→ [{"id": 1, "username": "kim", "enabled": true, "permissions": ["STORY_EDIT", "EPISODE_PUBLISH"],
+    "passwordChangeRequired": false, "lastLoginAt": "2026-12-06T10:00:00", "createdAt": "2026-12-06T09:00:00"}]
+
+POST /api/admin/accounts  {"username": "kim", "permissions": ["STORY_EDIT"]}
+→ 201 {"account": {...목록 한 줄과 같음}, "temporaryPassword": "x7Kp-..."}
+
+PATCH /api/admin/accounts/{id}              {"enabled": false} → 204
+PUT   /api/admin/accounts/{id}/permissions  {"permissions": ["STORY_EDIT", "GENRE_MANAGE"]} → 204
+POST  /api/admin/accounts/{id}/password-reset → 200 {"temporaryPassword": "..."}
+PUT   /api/admin/me/password  {"currentPassword": "...", "newPassword": "..."} → 204
+```
+- **임시 비밀번호**: 서버가 만들어(추측하기 어려운 랜덤 16자) 응답에 **한 번만** 보여줌. DB에는 해시만. 이 비밀번호로 로그인하면 `passwordChangeRequired: true`이고, 바꾸기 전에는 다른 API가 403 `PASSWORD_CHANGE_REQUIRED`
+- **새 비밀번호 규칙**: 12자 이상, 72바이트 이하(BCrypt 한도), 현재 비밀번호와 달라야 함. 바꾸면 그 관리자의 다른 세션은 끊기고 지금 세션은 유지
+- **아이디**: 영문 소문자·숫자·`.`·`_`·`-` 3~30자. 루트 아이디와 같을 수 없음 (409 `ADMIN_USERNAME_DUPLICATE`)
+- 루트는 비밀번호를 API로 바꿀 수 없음 (환경 변수를 바꿔 다시 배포)
+- **로그인 잠금**: 아이디별로 5번 연속 실패하면 그 아이디만 15분 잠금. 없는 아이디도 똑같이 세고 똑같이 잠금 (응답 차이로 아이디가 있는지 알 수 없게)
+
+### 4.0-4 수정 이력 — `GET /api/admin/audit-logs` (루트 전용)
+관리자 API의 **바꾸는 요청(POST·PUT·PATCH·DELETE)을 성공·실패 모두** 남깁니다. 로그인 성공·실패와 로그아웃도 남깁니다. 기능마다 넣지 않고 공통 필터 한 곳에서 남겨, API가 늘어나도 빠지지 않습니다.
+
+```
+GET /api/admin/audit-logs?actor=kim&beforeId=1200&size=50
+→ {
+  "items": [
+    {"id": 1199, "actor": "kim", "root": false, "method": "PATCH", "path": "/api/admin/scenes/301",
+     "status": 204, "requestBody": {"code": "S1", "dialogue": [...]}, "ip": "203.0.113.7", "createdAt": "2026-12-06T10:03:12"}
+  ],
+  "nextBeforeId": 1150
+}
+```
+- 최신순. `beforeId`보다 작은 id만 (다음 페이지는 `nextBeforeId`, 없으면 null). `size` 기본 50, 최대 100. `actor`로 거르기
+- 남기지 않는 것: 조회(GET), 로그인하지 않은 요청(로그인 시도는 남김). 로그인 시도의 `actor`는 입력한 아이디
+- `requestBody`의 비밀번호 필드(`password`, `currentPassword`, `newPassword`)는 `"***"`로 바꿔 저장. 응답의 임시 비밀번호는 저장하지 않음
+- 바꾸기 전 값은 남기지 않음: 같은 대상의 앞선 기록을 따라가면 알 수 있음 (Notion T-14)
+- 보관 기간 [ ]
 
 ### 4.0-1 장르 관리
 ```

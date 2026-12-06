@@ -18,6 +18,8 @@ erDiagram
     PLAY_SESSION ||--o{ CHOICE_LOG : records
     VISITOR ||--o{ PLAY_SESSION : starts
     VISITOR ||--o{ EVENT_LOG : emits
+    ADMIN_ACCOUNT ||--o{ ADMIN_PERMISSION : granted
+    ADMIN_ACCOUNT ||--o{ ADMIN_AUDIT_LOG : acts
 
     STORY {
         bigint id PK
@@ -120,6 +122,33 @@ erDiagram
         json payload
         datetime created_at
     }
+    ADMIN_ACCOUNT {
+        bigint id PK
+        varchar username UK "루트(환경 변수)는 DB에 없음"
+        varchar password_hash "BCrypt"
+        boolean enabled "지우지 않고 비활성화"
+        boolean password_change_required "임시 비밀번호면 true"
+        int session_version "비활성화·비밀번호 초기화·변경 때 +1 → 이전 세션 끊김"
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }
+    ADMIN_PERMISSION {
+        bigint admin_id PK,FK
+        varchar permission PK "STORY_EDIT, EPISODE_PUBLISH, GENRE_MANAGE, METRICS_VIEW"
+    }
+    ADMIN_AUDIT_LOG {
+        bigint id PK
+        bigint admin_id "루트·로그인 실패면 NULL"
+        varchar actor_username "그때의 아이디 (로그인 시도는 입력한 값)"
+        boolean root
+        varchar method
+        varchar path "대상 id 포함"
+        int status
+        json request_body "비밀번호는 ***"
+        varchar ip
+        datetime created_at
+    }
 ```
 
 ## 설계 메모
@@ -151,6 +180,10 @@ erDiagram
 - "5초 전"은 DB의 `NOW()`가 아니라 애플리케이션 시간으로 계산: `created_at`을 애플리케이션이 넣으므로 같은 기준으로 비교해야 DB 서버 시간대가 달라도 어긋나지 않음
 - `FOR UPDATE`가 없으면 두 서버가 같은 `last_log_id`를 읽고 같은 로그를 각자 더함 → 실측 6만 5천 건이 정확히 두 배로 집계됨 ([구현 노트](../03-implementation/choice-stat-aggregation.md))
 
+### 관리자 계정 (Notion T-14)
+- 루트는 환경 변수라 테이블에 없음. `admin_audit_log.admin_id`는 FK를 걸지 않음(루트·로그인 실패는 NULL, 계정은 지우지 않으므로 끊긴 참조가 생기지 않음). 아이디가 바뀌지 않아 `actor_username`으로도 찾을 수 있음
+- 이력은 추가만 하고 수정·삭제 API가 없음
+
 ### 공개 후 수정 규칙
 - 회차가 공개(PUBLISHED)되면 **문구와 미디어만 수정** 가능: 대사, 선택지 문구, 장면 요약, 엔딩 제목·힌트, 미디어
 - 장면·선택지 추가/삭제, 선택지 연결 대상(`to_scene_id`)·순서 변경, 시작 장면 변경, 장면 번호·자동 진행·엔딩 여부·판정·숨김 변경은 막음 (API 409 `EPISODE_PUBLISHED`, [api.md](api.md) 4.1 표)
@@ -167,6 +200,8 @@ erDiagram
 | `choice_log` | `(session_id)` | 내 경로(path) |
 | `choice_log` | `(choice_id, created_at)` | 기간별 선택 분석 |
 | `event_log` | `(event_type, created_at)` | KPI 집계 |
+| `admin_account` | UNIQUE `(username)` | 아이디 중복 방지 |
+| `admin_audit_log` | `(actor_username, id)` | 관리자별 이력 (최신순 페이지) |
 
 ### 그래프 검증
 - 재귀 CTE로 `start_scene_id`에서 도달 가능한 장면 탐색과 경로별 선택 횟수 계산 (T-04). 간선은 `choice` + `scene.next_scene_id`. 규칙은 [api.md](api.md) 4.2
