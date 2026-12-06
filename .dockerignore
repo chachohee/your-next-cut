@@ -1,0 +1,7 @@
+# 이미지에 필요한 것: gradlew, gradle/, build.gradle, settings.gradle, src/
+*
+!gradlew
+!gradle/
+!build.gradle
+!settings.gradle
+!src/

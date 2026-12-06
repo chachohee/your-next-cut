@@ -45,3 +45,13 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// Dockerfile이 이 이름으로 복사함
+tasks.named('bootJar') {
+	archiveFileName = 'app.jar'
+}
+
+// 실행 jar만 만들고 plain jar는 만들지 않음
+tasks.named('jar') {
+	enabled = false
+}
