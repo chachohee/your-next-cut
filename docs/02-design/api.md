@@ -325,7 +325,7 @@ POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 - 로그인하면 세션 id와 CSRF 토큰을 새로 만듦 (세션 고정 공격 방지)
 - CSRF 토큰을 쿠키가 아니라 응답 본문으로 줌: 토큰은 서버 세션에만 두고 쿠키를 하나 더 만들지 않음. 배포 구조가 바뀌어도(도메인이 나뉘어도) 그대로 동작
 - 사용자 API는 세션 쿠키를 쓰지 않아 CSRF 확인을 하지 않음
-- 세션 쿠키는 `SameSite=Strict`라 관리자 화면과 API가 같은 사이트여야 전송됨 → CloudFront에서 `/api/*`를 EC2로 보내 **도메인 하나로 배포** ([architecture.md](architecture.md), T-13). 로컬은 Vite 프록시
+- 세션 쿠키는 `SameSite=Strict`라 관리자 화면과 API가 같은 사이트여야 전송됨 → `/api/*`를 같은 도메인으로 받아 **도메인 하나로 배포** (1단계 nginx, 2단계 CloudFront, [architecture.md](architecture.md), T-13). 로컬은 Vite 프록시
 
 ### 4.0-3 관리자 계정·권한 (Notion T-14)
 - **루트**: 환경 변수 계정(`ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`). 모든 권한 + 계정 관리. DB에 없음
@@ -382,8 +382,8 @@ GET /api/admin/audit-logs?actor=kim&beforeId=1200&size=50
 - 남기지 않는 것: 조회(GET), 로그인하지 않은 요청(로그인 시도는 남김). 로그인 시도의 `actor`는 입력한 아이디
 - `requestBody`의 비밀번호 필드(`password`, `currentPassword`, `newPassword`)는 `"***"`로 바꿔 저장. 응답의 임시 비밀번호는 저장하지 않음
 - 바꾸기 전 값은 남기지 않음: 같은 대상의 앞선 기록을 따라가면 알 수 있음 (Notion T-14)
-- `ip`는 요청을 보낸 주소(`remoteAddr`). 배포하면 CloudFront를 거쳐 오므로 실제 관리자 IP를 남기려면 CloudFront가 붙이는 헤더를 믿도록 설정해야 함 (배포 때, `X-Forwarded-For`를 그대로 믿으면 위조 가능)
-- **보관 기간** (Notion T-14, 2026-12-06): DB에 쌓다가 **1년에 한 번** 지난해 이전 기록을 gzip으로 묶어 S3(보관 등급)에 옮기고 DB에서 지움 → DB에는 1~2년치, 이 화면에서 바로 조회. S3 파일은 올린 날부터 **5년 뒤 자동 삭제**(S3 수명 주기 규칙). IP가 개인정보라 끝없이 두지 않음
+- `ip`는 요청을 보낸 주소. 배포하면 nginx(2단계는 CloudFront)를 거쳐 오므로, 앞단이 덮어쓴 `X-Forwarded-For`만 믿음 ([architecture.md](architecture.md) 실제 IP, 브라우저가 보낸 값을 그대로 믿으면 위조 가능)
+- **보관 기간** (Notion T-14, 2026-12-06): DB에 쌓다가 **1년에 한 번** 지난해 이전 기록을 gzip으로 묶어 S3(보관 등급)에 옮기고 DB에서 지움 → DB에는 1~2년치, 이 화면에서 바로 조회. S3 파일은 올린 날부터 **5년 뒤 자동 삭제**(수명 주기 규칙, 1단계는 R2·2단계는 S3). IP가 개인정보라 끝없이 두지 않음
   - 옮기는 작업은 S3가 필요해 배포 준비 때 만듦 ⏳
 
 ### 4.0-1 장르 관리
@@ -507,7 +507,7 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 - 첫 회차가 공개되면 작품도 공개. 이미 공개된 회차는 409 `EPISODE_PUBLISHED`
 
 ### 4.3 미디어 업로드 — `POST /api/admin/media/presigned-url`
-브라우저가 S3에 직접 올리고, 서버는 URL만 발급합니다. → 큰 영상 파일이 EC2를 거치지 않습니다.
+브라우저가 S3(1단계는 S3 API를 따르는 R2)에 직접 올리고, 서버는 URL만 발급합니다. → 큰 영상 파일이 API 서버를 거치지 않습니다.
 
 ```json
 // Request

@@ -102,7 +102,7 @@
 - **막는 방법**
   - React는 `{text}`로 넣으면 자동으로 이스케이프 → **`dangerouslySetInnerHTML`을 쓰지 않음**
   - API는 JSON만 응답 (서버에서 HTML을 만들지 않음)
-  - CloudFront 응답 헤더에 CSP(`script-src 'self'`) 추가
+  - 응답 헤더에 CSP(`script-src 'self'`) 추가 (1단계 nginx, 2단계 CloudFront)
 - **검증**: `<script>` 들어간 대사를 저장·조회해도 화면에 글자로만 보이는지. 서버 쪽은 ✅ (`AdminGraphApiTest`: 받은 글자 그대로 저장하고 JSON으로만 응답), 화면 쪽은 프론트 구현 때
 
 ## 12. 사진 아닌 파일 업로드 ⏳
@@ -113,7 +113,7 @@
   - 파일 크기 제한: Presigned POST의 `content-length-range` 조건
   - 저장 key는 서버가 UUID로 만들고 확장자는 허용 목록에서 붙임 (사용자가 보낸 파일 이름을 경로로 쓰지 않음)
   - ✅ 장면·표지에 key를 저장할 때도 형식(`scenes/…`, `covers/…`, 허용 확장자)만 받음: `../../etc/passwd`, `.svg`, 외부 URL → 400 (`AdminPublishApiTest`)
-  - S3 버킷은 비공개, CloudFront로만 읽기. 실행될 수 있는 파일(html, svg, js)은 허용하지 않음
+  - S3 버킷은 비공개, CloudFront로만 읽기(1단계 R2는 연결한 도메인으로만 읽기). 실행될 수 있는 파일(html, svg, js)은 허용하지 않음
 - **검증**: 허용하지 않은 Content-Type으로 URL 요청 → 400
 
 ## 13. 깃허브 `.env` 노출 🔧
@@ -128,7 +128,7 @@
 - **노리는 곳**: ① 검색·필터 값으로 SQL 조작(SQL Injection) ② DB 포트에 직접 접속
 - **막는 방법**
   - SQL은 전부 **파라미터 바인딩**(JPA, `@Query`의 `:param`). 문자열을 이어 붙여 SQL을 만들지 않음. 정렬 기준처럼 바인딩이 안 되는 값은 허용 목록으로만
-  - 운영 DB는 외부에서 접속 불가: 보안 그룹으로 API 서버(EC2)에서만 3306 허용
+  - 운영 DB는 외부에서 접속 불가: 1단계는 MySQL 포트를 밖으로 열지 않고 같은 Docker 네트워크의 API 서버만 접속, 2단계는 보안 그룹으로 EC2에서만 3306 허용
   - 로컬 DB는 `127.0.0.1`에만 열림 (`compose.yaml`)
   - 에러 응답에 SQL·내부 메시지를 넣지 않음 (✅ 500은 `INTERNAL_ERROR`만, `GlobalExceptionHandlerTest`)
 - **검증**: `?genre=' OR '1'='1` 같은 값 → 빈 목록 (✅ 없는 장르로 처리)

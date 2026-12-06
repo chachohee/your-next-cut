@@ -1,5 +1,44 @@
 # 아키텍처
 
+비용 없이 먼저 배포하고, 운영 데이터가 생기거나 무료 조건이 바뀌면 AWS로 옮깁니다 (Notion T-15).
+**코드는 두 단계에서 같고, 설정값(주소·키)과 데이터만 바뀌도록** 만듭니다.
+
+## 1단계: 무료 (지금)
+
+```mermaid
+flowchart LR
+    IG[Instagram 릴스] -->|프로필 링크 + UTM| FE[React PWA / 관리자 에디터]
+    FE -->|모든 요청, 도메인 하나| NG[nginx]
+    subgraph VM[Oracle Cloud Always Free 서버 1대, Docker Compose]
+        NG -->|/api/*| API[Spring Boot]
+        NG -->|화면 파일| STATIC[(빌드된 프론트)]
+        API --> DB[(MySQL)]
+    end
+    FE -->|이미지·영상 읽기, Presigned URL 업로드| R2[(Cloudflare R2)]
+    API -->|수정 이력 1년마다 이관| R2
+    GH[GitHub Actions] -->|Docker 이미지 배포| VM
+```
+
+| 역할 | 1단계 (무료) | 2단계 (AWS) | 옮길 때 바꾸는 것 |
+|---|---|---|---|
+| API 서버 | Oracle Always Free ARM 서버, Docker | EC2, 같은 Docker 이미지 | 배포 대상 주소 |
+| DB | 같은 서버의 MySQL 컨테이너 (외부 포트 없음) | 같은 방식 또는 RDS [ ] | `mysqldump` → 복원 |
+| 화면 파일 | 같은 서버의 nginx | S3 + CloudFront | 빌드 결과 올리는 곳 |
+| 이미지·영상·이력 보관 | Cloudflare R2 (S3와 같은 API) | S3 | 엔드포인트·키 환경 변수, 파일 복사 |
+| HTTPS | 도메인 방식 [ ] (아래) | CloudFront + ACM | DNS |
+
+- **도메인 하나 구조는 그대로** (Notion T-13): nginx가 `/api/*`는 Spring으로, 나머지는 프론트 빌드 파일로 보냄 → CORS 없음, 관리자 세션 쿠키 `SameSite=Strict` 유지
+- **S3 코드는 AWS SDK로 한 번만**: R2가 S3 API를 따르므로 Presigned URL 발급·이력 업로드 코드는 엔드포인트만 설정으로 받음
+- **실제 IP**: Spring은 같은 Docker 네트워크의 nginx가 보낸 `X-Forwarded-For`만 믿음. nginx는 받은 헤더에 덧붙이지 않고 접속한 주소로 **덮어씀** (브라우저가 보낸 값으로 위조 방지)
+- DB 포트는 밖으로 열지 않음 (같은 Docker 네트워크의 Spring만 접속)
+
+### 정할 것: 도메인 [ ]
+R2의 이미지를 브라우저가 읽으려면 공개 주소가 필요함
+- **도메인 구입 (1년 1~2만 원)** → Cloudflare에 연결: R2를 내 도메인에 붙이고, Cloudflare가 서버 앞에서 HTTPS·캐시를 맡음(2단계의 CloudFront 역할)
+- **도메인 없음**: R2 기본 주소(`r2.dev`)는 Cloudflare가 "개발용, 요청 수 제한"이라고 안내 → 운영에 쓰기 어려움
+
+## 2단계: AWS (옮길 조건이 되면)
+
 ```mermaid
 flowchart LR
     IG[Instagram 릴스] -->|프로필 링크 + UTM| FE[React PWA / 관리자 에디터]
@@ -10,14 +49,15 @@ flowchart LR
     FE -->|Presigned URL 업로드| S3
     GH[GitHub Actions] -->|Docker 이미지 배포| API
 ```
+- CloudFront 하나가 경로로 나눠 보냄: `/api/*` → EC2(캐시 끔, 헤더·쿠키·쿼리 전달), 나머지 → S3 (T-13)
+- HTTPS는 CloudFront의 무료 인증서(ACM) → EC2 앞에 로드밸런서(ALB)를 두지 않음
+- EC2 보안 그룹은 CloudFront에서 오는 요청만 허용
+- 비용은 옮길 때 공식 가격표로 확인 [ ]
 
-## 도메인 하나로 묶기 (Notion T-13)
-CloudFront 하나가 경로로 나눠 보냄: `/api/*` → EC2, 나머지 → S3.
-- 프론트와 API가 같은 도메인 → CORS 설정 없음, 관리자 세션 쿠키 `SameSite=Strict` 그대로 동작
-- HTTPS는 CloudFront의 무료 인증서(ACM)로 처리 → EC2 앞에 로드밸런서(ALB)를 두지 않음
-- `/api/*` 동작: 캐시 끔, 헤더(`X-Visitor-Id`, `X-CSRF-TOKEN`)·쿠키·쿼리를 EC2까지 전달
-- EC2 보안 그룹은 CloudFront에서 오는 요청만 허용 (CloudFront를 거치지 않는 직접 접속 차단)
-- 비용: `/api/*` 경로 추가에 따로 붙는 요금 없음, API 요청도 CloudFront 요청 수에 포함. 요금제는 배포할 때 공식 가격표로 확인 [ ]
+### 옮길 조건 (Notion T-15)
+- Oracle 무료 조건이 바뀌어 지금 구성이 무료로 유지되지 않을 때 (2026년에 무료 ARM 사양이 공지 없이 절반으로 줄었다는 보도가 있음)
+- 트래픽이 서버 1대로 감당되지 않을 때 (응답 시간·CPU를 운영 리포트로 확인)
+- 월 비용 한도를 정했을 때 [ ]
 
 ## 로컬
-Vite 개발 서버가 CloudFront 역할: `/api` 요청을 `localhost:8080`으로 프록시 → 운영과 같은 "도메인 하나" 구조
+Vite 개발 서버가 nginx(1단계)·CloudFront(2단계) 역할: `/api` 요청을 `localhost:8080`으로 프록시 → 운영과 같은 "도메인 하나" 구조
