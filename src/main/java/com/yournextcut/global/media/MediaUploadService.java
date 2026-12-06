@@ -6,12 +6,10 @@ import com.yournextcut.global.media.dto.UploadUrlRequest;
 import com.yournextcut.global.media.dto.UploadUrlResponse;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
-import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -35,15 +33,7 @@ public class MediaUploadService {
 
     public MediaUploadService(StorageProperties properties) {
         this.properties = properties;
-        this.presigner = properties.isConfigured() ? createPresigner(properties) : null;
-    }
-
-    private static S3Presigner createPresigner(StorageProperties properties) {
-        S3Presigner.Builder builder = S3Presigner.builder().region(Region.of(properties.region()));
-        if (properties.endpoint() != null && !properties.endpoint().isBlank()) {
-            builder.endpointOverride(URI.create(properties.endpoint()));
-        }
-        return builder.build(); // 키는 기본 방식(환경 변수, 2단계 EC2는 서버 역할)으로 읽음
+        this.presigner = properties.isConfigured() ? StorageClients.presigner(properties) : null;
     }
 
     public UploadUrlResponse issue(UploadUrlRequest request) {

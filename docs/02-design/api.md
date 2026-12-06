@@ -386,6 +386,11 @@ GET /api/admin/audit-logs?actor=kim&beforeId=1200&size=50
 - 바꾸기 전 값은 남기지 않음: 같은 대상의 앞선 기록을 따라가면 알 수 있음 (Notion T-14)
 - `ip`는 요청을 보낸 주소. 배포하면 nginx(2단계는 CloudFront)를 거쳐 오므로, 앞단이 덮어쓴 `X-Forwarded-For`만 믿음 ([architecture.md](architecture.md) 실제 IP, 브라우저가 보낸 값을 그대로 믿으면 위조 가능)
 - **보관 기간** (Notion T-14, 2026-12-06): DB에 쌓다가 **1년에 한 번** 지난해 이전 기록을 gzip으로 묶어 S3(보관 등급)에 옮기고 DB에서 지움 → DB에는 1~2년치, 이 화면에서 바로 조회. S3 파일은 올린 날부터 **5년 뒤 자동 삭제**(수명 주기 규칙, 1단계는 R2·2단계는 S3). IP가 개인정보라 끝없이 두지 않음
+  - 구현 (`AuditLogArchiver`, `AuditLogArchiveScheduler`): **매년 1월 2일 04:00(한국 시간)**. 2027-01-02에 돌면 2025년까지를 옮기고 2026년은 DB에 남김
+  - 파일: `audit-logs/{연도}.jsonl.gz`, 한 줄에 기록 하나(JSON Lines: id, adminId, actor, root, method, path, status, requestBody, ip, createdAt). 1000건씩 읽어서 기록이 많아도 메모리를 적게 씀
+  - 순서는 **파일 만들기 → 올리기 → 성공하면 지우기**. 올리기가 실패하면 아무것도 지우지 않고 에러 로그만 남김. 지우기 전에 서버가 멈춰도 다음 실행이 같은 key에 다시 올리고(덮어씀) 지우므로 기록이 사라지지 않음
+  - 저장소가 설정되지 않은 서버(로컬 개발)는 건너뜀
+  - 5년 자동 삭제는 코드가 아니라 버킷의 수명 주기 규칙(`audit-logs/` 앞부분, 5년)으로 배포 때 설정 ⏳
   - 옮기는 작업은 S3가 필요해 배포 준비 때 만듦 ⏳
 
 ### 4.0-1 장르 관리
