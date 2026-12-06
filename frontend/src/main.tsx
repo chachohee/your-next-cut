@@ -18,3 +18,12 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+// 서비스 워커(public/sw.js)는 운영 빌드에서만. 개발 서버에서 켜면 저장본 때문에 수정이 바로 안 보임
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // 등록에 실패해도 앱은 그대로 동작 (홈 화면 추가·빠른 재방문만 안 됨)
+    })
+  })
+}

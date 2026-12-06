@@ -41,7 +41,14 @@ server {
         expires 1y;
     }
 
+    # PWA 설치 정보. nginx 기본 형식 목록에 webmanifest가 없어 직접 지정 (index.html처럼 캐시하지 않음)
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        expires -1;
+    }
+
     # 화면 주소(/admin/login 등)는 모두 index.html로 (React Router). index.html은 캐시하지 않아 배포하면 바로 새 화면
+    # sw.js(서비스 워커)도 여기서 캐시 없이 나감 → 배포하면 브라우저가 새 워커를 바로 받음
     location / {
         expires -1;
         try_files $uri /index.html;
