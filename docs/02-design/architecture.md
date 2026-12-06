@@ -27,7 +27,7 @@ flowchart LR
 | DB | 같은 서버의 MySQL 컨테이너 (외부 포트 없음) | 같은 방식 또는 RDS [ ] | `mysqldump` → 복원 |
 | 화면 파일 | 같은 서버의 nginx | S3 + CloudFront | 빌드 결과 올리는 곳 |
 | 이미지·영상·이력 보관 | Cloudflare R2 (S3와 같은 API) | S3 | 엔드포인트·키 환경 변수, 파일 복사 |
-| HTTPS | 도메인을 사면: Cloudflare(사용자 쪽) + 원본 인증서(Cloudflare → nginx, Full strict). 도메인 [ ] (아래) | CloudFront + ACM | DNS |
+| HTTPS | `yournextcut.com`(Cloudflare에서 구입): Cloudflare(사용자 쪽) + 원본 인증서(Cloudflare → nginx, Full strict) | CloudFront + ACM | DNS |
 
 - **도메인 하나 구조는 그대로** (Notion T-13): nginx가 `/api/*`는 Spring으로, 나머지는 프론트 빌드 파일로 보냄 → CORS 없음, 관리자 세션 쿠키 `SameSite=Strict` 유지
 - **S3 코드는 AWS SDK로 한 번만**: R2가 S3 API를 따르므로 Presigned URL 발급·이력 업로드 코드는 엔드포인트만 설정으로 받음
@@ -38,10 +38,14 @@ flowchart LR
 - **백업**: 매일 `mysqldump` → 서버 7일치 + R2 `backups/` 30일
 - DB 포트는 밖으로 열지 않음 (같은 Docker 네트워크의 Spring만 접속)
 
-### 정할 것: 도메인 [ ]
-R2의 이미지를 브라우저가 읽으려면 공개 주소가 필요함
-- **도메인 구입 (1년 1~2만 원)** → Cloudflare에 연결: R2를 내 도메인에 붙이고, Cloudflare가 서버 앞에서 HTTPS·캐시를 맡음(2단계의 CloudFront 역할)
-- **도메인 없음**: R2 기본 주소(`r2.dev`)는 Cloudflare가 "개발용, 요청 수 제한"이라고 안내 → 운영에 쓰기 어려움
+### 도메인: `yournextcut.com` (2026-12-06 구입, Notion T-15)
+| 주소 | 가리키는 곳 |
+|---|---|
+| `yournextcut.com` | 서버(nginx): 화면 + `/api` |
+| `media.yournextcut.com` | R2 버킷 (이미지·영상 읽기) |
+
+- Cloudflare Registrar에서 구입: 도매가 그대로(.com 1년 $11.17), 연장도 같은 가격, 자동 연장. DNS·HTTPS·캐시도 같은 계정에서 (2단계의 CloudFront 역할)
+- 사지 않으면: R2 기본 주소(`r2.dev`)는 Cloudflare가 "개발용, 요청 수 제한"이라고 안내 → 미디어를 서버 디스크에 두고 업로드 방식도 바꿔야 해서, 이미 만든 R2 코드를 그대로 쓰려고 구입
 
 ## 2단계: AWS (옮길 조건이 되면)
 

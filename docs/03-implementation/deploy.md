@@ -26,14 +26,15 @@
 
 ## 처음 한 번 (계정이 필요해서 직접)
 
-### 1. 도메인과 Cloudflare [ ]
-- Cloudflare에서 도메인 구입 → DNS에 서버 IP로 `A` 레코드, **프록시 켬**(주황 구름)
+### 1. 도메인과 Cloudflare
+- ✅ `yournextcut.com` 구입 (Cloudflare Registrar, 자동 연장)
+- DNS에 서버 IP로 `yournextcut.com` `A` 레코드, **프록시 켬**(주황 구름)
 - SSL/TLS 모드 **Full (strict)**, "Always Use HTTPS" 켬
 - SSL/TLS → Origin Server → 원본 인증서 만들기 → 서버의 `~/your-next-cut/certs/origin.pem`, `origin.key`로 저장 (`chmod 600 origin.key`). Cloudflare ↔ 서버 구간도 HTTPS
 
 ### 2. R2
-- 버킷 만들기 → 공개 접근: **사용자 도메인 연결** (예: `media.(도메인)`) → `.env`의 `MEDIA_BASE_URL`, `MEDIA_ORIGIN`
-- **CORS**: 관리자 화면에서 바로 올릴 수 있게 `AllowedOrigins: https://(도메인)`, `AllowedMethods: PUT`, `AllowedHeaders: content-type`
+- 버킷 만들기 → 공개 접근: **사용자 도메인 연결** `media.yournextcut.com` → `.env`의 `MEDIA_BASE_URL`, `MEDIA_ORIGIN`
+- **CORS**: 관리자 화면에서 바로 올릴 수 있게 `AllowedOrigins: https://yournextcut.com`, `AllowedMethods: PUT`, `AllowedHeaders: content-type`
 - **수명 주기 규칙**: `audit-logs/` 5년 뒤 삭제(api.md 4.0-4), `backups/` 30일 뒤 삭제
 - API 토큰: **이 버킷만, 객체 읽기·쓰기** → `.env`의 `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`
 
