@@ -2,6 +2,9 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { recordVisit } from './api/events'
 import { HomePage } from './pages/HomePage'
+import { AiNoticePage } from './pages/legal/AiNoticePage'
+import { PrivacyPage } from './pages/legal/PrivacyPage'
+import { TermsPage } from './pages/legal/TermsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { EndingCollectionPage } from './pages/EndingCollectionPage'
 import { EraseRecordsSheet } from './pages/EraseRecordsSheet'
@@ -47,10 +50,9 @@ export default function App() {
           </Suspense>
         }
       />
-      {/* 다음 PR에서 채울 화면 */}
-      {['/privacy', '/terms', '/ai-notice'].map((path) => (
-        <Route key={path} path={path} element={<NotFoundPage label="COMING SOON" message="아직 준비 중인 화면이에요" />} />
-      ))}
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/ai-notice" element={<AiNoticePage />} />
       <Route path="*" element={<NotFoundPage message="없는 페이지예요." />} />
     </Routes>
   )

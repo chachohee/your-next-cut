@@ -3,10 +3,19 @@
 # 이미지는 GitHub Actions(deploy.yml)가 만들어 서버에 넣음. 값은 모두 .env (레포에 넣지 않음, .env.example 참고)
 name: your-next-cut
 
+# 컨테이너 로그 크기 제한 (모든 서비스 공통). Docker 기본값은 제한이 없어 디스크를 다 채울 수 있음.
+# nginx 접속 로그에는 방문자 IP가 남으므로 무한히 쌓이지 않게 함 (개인정보처리방침 2번). 10MB × 3개를 넘으면 오래된 것부터 지움
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
 services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    logging: *logging
     environment:
       MYSQL_DATABASE: your_next_cut
       MYSQL_USER: ${DB_USERNAME:?}
@@ -26,6 +35,7 @@ services:
 
   api:
     image: your-next-cut-api:${IMAGE_TAG:?}
+    logging: *logging
     restart: unless-stopped
     # 컨테이너 메모리 상한. JVM은 이 값의 75%를 힙 최대로 씀(Dockerfile MaxRAMPercentage)
     # 상한이 없으면 서버 전체 메모리의 75%를 기준으로 잡아 MySQL과 메모리를 다툴 수 있음
@@ -50,6 +60,7 @@ services:
 
   web:
     image: your-next-cut-web:${IMAGE_TAG:?}
+    logging: *logging
     restart: unless-stopped
     depends_on:
       - api
@@ -65,6 +76,7 @@ services:
   # 백업 파일을 R2(2단계 S3)에 올릴 때만 잠깐 띄움 (backup.sh). 평소에는 뜨지 않음
   backup-upload:
     image: amazon/aws-cli:2.27.0
+    logging: *logging
     profiles: [tools]
     environment:
       AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}

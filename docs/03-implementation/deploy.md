@@ -47,6 +47,7 @@
   - 시간대 Asia/Seoul (백업 cron 시각), `~/your-next-cut/{certs,backups}` 폴더
   - 여러 번 돌려도 규칙이 겹치지 않음 (Ubuntu 24.04 컨테이너에서 두 번 돌려 확인)
 - `.env` 복사: `scp -i ~/.ssh/oracle_yournextcut ~/yournextcut-server.env ubuntu@(IP):your-next-cut/.env` → 서버에서 `chmod 600 ~/your-next-cut/.env` (예시는 `deploy/.env.example`)
+- 로그: 모든 컨테이너 로그 10MB × 3개까지 (넘으면 오래된 것부터 지움). nginx 접속 로그에 방문자 IP가 남아서 무한히 쌓이지 않게 (개인정보처리방침 2번)
 - 메모리: API 컨테이너 상한 2GB(힙 최대 1.5GB), MySQL 버퍼 풀 512MB → 6GB 서버에서도 여유. 12GB 서버면 `.env`의 `API_MEMORY_LIMIT`로 늘릴 수 있음
 
 ### 4. GitHub Actions
