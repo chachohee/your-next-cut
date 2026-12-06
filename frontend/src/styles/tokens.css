@@ -1,6 +1,7 @@
 /*
  * Figma 와이어프레임 v0.2 토큰 그대로.
  * 테마는 data-theme 속성으로 바꿈: 작품의 대표 장르 → base / romance / mystery
+ * 글자색(ink, ink-muted, accent)은 bg·surface·surface-2 어느 배경 위에서도 WCAG AA 4.5:1 이상 (compliance.md 14번)
  */
 :root,
 [data-theme='base'] {
@@ -8,9 +9,9 @@
   --surface: #ffffff;
   --surface-2: #e9e6df;
   --ink: #17161a;
-  --ink-muted: #6b6862;
+  --ink-muted: #6a6762;
   --line: #d8d4cb;
-  --accent: #d9432b;
+  --accent: #bd3722;
   --on-accent: #ffffff;
   --scene: #2a2826;
   --on-scene: #f3f1ec;
@@ -23,9 +24,9 @@
   --surface: #fffaf4;
   --surface-2: #efe3d8;
   --ink: #2b2124;
-  --ink-muted: #85767a;
+  --ink-muted: #706367;
   --line: #e3d4c8;
-  --accent: #c2566b;
+  --accent: #b03f55;
   --on-accent: #ffffff;
   --scene: #56626e;
   --on-scene: #f5eee6;
