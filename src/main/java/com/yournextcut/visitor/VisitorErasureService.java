@@ -2,6 +2,7 @@ package com.yournextcut.visitor;
 
 import com.yournextcut.global.error.BusinessException;
 import com.yournextcut.global.error.ErrorCode;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * "내 기록 지우기" (compliance.md 20번): 방문자의 플레이 세션·선택 기록·이벤트·방문자 자신을 지움.
+ * "내 기록 지우기" (compliance.md 20번)와 1년 동안 쓰지 않은 기록 지우기(개인정보처리방침 2번):
+ * 방문자의 플레이 세션·선택 기록·이벤트·방문자 자신을 지움.
  * 이미 집계된 선택 비율(choice_stat)은 누가 골랐는지 알 수 없는 합계라 남김.
  *
  * <p>동시에 들어오는 플레이 요청과 서로 기다리다 멈추지(데드락) 않게 잠금 순서를 맞춤:
@@ -31,18 +33,56 @@ public class VisitorErasureService {
 
     private final JdbcTemplate jdbc;
 
+    /** 내 기록 지우기: 방문자의 기록을 모두 지움. 없는 방문자면 401 VISITOR_NOT_FOUND */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void erase(UUID visitorId) {
-        String id = visitorId.toString();
-
-        // 1) 세션 → 2) 방문자 순서로 잠금. 진행 중인 선택·시작 요청이 있으면 끝날 때까지 기다림
-        jdbc.queryForList("SELECT id FROM play_session WHERE visitor_id = ? FOR UPDATE", Long.class, id);
-        List<String> visitor = jdbc.queryForList("SELECT id FROM visitor WHERE id = ? FOR UPDATE", String.class, id);
-        if (visitor.isEmpty()) {
+        if (!lock(visitorId.toString())) {
             throw new BusinessException(ErrorCode.VISITOR_NOT_FOUND);
         }
+        deleteAll(visitorId.toString());
+    }
 
-        // 자식 → 부모 순서로 지움 (FK)
+    /**
+     * cutoff 이후로 쓴 적이 없을 때만 지움 (InactiveVisitorCleaner). 대상을 고른 뒤 지우기 전에 그 사람이 돌아왔을 수 있어서
+     * 잠근 뒤 다시 확인함: 잠근 동안에는 새 세션·선택·이벤트가 들어오지 못하므로 확인한 결과가 지울 때까지 유지됨
+     *
+     * @return 지웠으면 true, 없거나 그사이 다시 쓴 방문자면 false
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public boolean eraseIfInactive(UUID visitorId, LocalDateTime cutoff) {
+        String id = visitorId.toString();
+        if (!lock(id) || Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT " + ACTIVE_SINCE + " FROM visitor v WHERE v.id = ?", Boolean.class,
+                cutoff, cutoff, cutoff, cutoff, cutoff, id))) {
+            return false;
+        }
+        deleteAll(id);
+        return true;
+    }
+
+    /**
+     * 방문자 v가 cutoff 이후로 쓴 적이 있는지 (파라미터 cutoff 5개). 화면을 열 때마다 VISIT 이벤트가 남으므로
+     * 방문·플레이 시작·끝·선택 중 하나라도 cutoff 이후면 "쓰는 중".
+     * 고정된 SQL 조각이라 쿼리에 이어 붙여도 입력값이 SQL에 섞이지 않음 (값은 모두 ? 바인딩)
+     */
+    static final String ACTIVE_SINCE = """
+            (v.first_seen_at >= ?
+             OR EXISTS (SELECT 1 FROM event_log e WHERE e.visitor_id = v.id AND e.created_at >= ?)
+             OR EXISTS (SELECT 1 FROM play_session ps WHERE ps.visitor_id = v.id
+                        AND (ps.started_at >= ? OR ps.finished_at >= ?))
+             OR EXISTS (SELECT 1 FROM choice_log cl JOIN play_session ps ON ps.id = cl.session_id
+                        WHERE ps.visitor_id = v.id AND cl.created_at >= ?))
+            """;
+
+    /** 1) 세션 → 2) 방문자 순서로 잠금. 진행 중인 선택·시작 요청이 있으면 끝날 때까지 기다림. 방문자가 없으면 false */
+    private boolean lock(String id) {
+        jdbc.queryForList("SELECT id FROM play_session WHERE visitor_id = ? FOR UPDATE", Long.class, id);
+        List<String> visitor = jdbc.queryForList("SELECT id FROM visitor WHERE id = ? FOR UPDATE", String.class, id);
+        return !visitor.isEmpty();
+    }
+
+    /** 자식 → 부모 순서로 지움 (FK) */
+    private void deleteAll(String id) {
         jdbc.update("""
                 DELETE cl FROM choice_log cl
                 JOIN play_session ps ON ps.id = cl.session_id
