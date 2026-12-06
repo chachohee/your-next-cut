@@ -3,6 +3,7 @@ import { AccountsPage } from './AccountsPage'
 import { AdminLayout } from './AdminLayout'
 import { AdminHome } from './AdminPlaceholders'
 import { EpisodeEditorPage } from './graph/EpisodeEditorPage'
+import { PreviewPage } from './graph/PreviewPage'
 import { AuditLogsPage } from './AuditLogsPage'
 import { GenresPage } from './GenresPage'
 import { LoginPage } from './LoginPage'
@@ -20,6 +21,7 @@ export default function AdminRoutes() {
         <Route path="stories/:storyId" element={<StoryEditRoute />} />
         <Route path="genres" element={<GenresPage />} />
         <Route path="episodes/:episodeId" element={<EpisodeEditorPage />} />
+        <Route path="episodes/:episodeId/preview" element={<PreviewPage />} />
         <Route path="password" element={<PasswordPage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="audit-logs" element={<AuditLogsPage />} />

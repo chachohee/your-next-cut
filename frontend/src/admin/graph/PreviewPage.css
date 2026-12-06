@@ -1,0 +1,74 @@
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.preview__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+  align-items: flex-start;
+}
+
+/* 사용자 플레이 화면(390 기준)을 휴대폰 크기 틀에 그대로 */
+.play-screen.preview__phone {
+  width: 390px;
+  max-width: 100%;
+  height: 760px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+}
+
+.preview__panel {
+  position: absolute;
+  inset: auto var(--space-16) 36px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-20);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.preview__panel > * {
+  margin: 0;
+}
+
+.preview__choice {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.preview__notice {
+  padding: var(--space-24);
+}
+
+.preview__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 220px;
+  max-width: 320px;
+}
+
+.preview__side > * {
+  margin: 0;
+}
+
+.preview__path {
+  font-family: var(--font-mono);
+}
+
+.preview__meta dt {
+  margin-top: var(--space-8);
+  font-weight: 600;
+}
+
+.preview__meta dd {
+  margin: 0;
+  word-break: break-all;
+}

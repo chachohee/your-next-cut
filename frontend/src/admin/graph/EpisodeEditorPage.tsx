@@ -116,6 +116,9 @@ function Editor({ initial }: { initial: EpisodeGraph }) {
           <span className={`t-label-sm graph-editor__status ${published ? 'is-published' : ''}`}>
             {published ? 'PUBLISHED' : 'DRAFT'}
           </span>
+          <Link to={`/admin/episodes/${graph.episodeId}/preview`} className="admin-button" title="저장된 내용으로 재생 (기록·통계에 남지 않음)">
+            미리보기
+          </Link>
           {!published && canPublish && (
             <button
               type="button"
