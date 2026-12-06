@@ -91,3 +91,62 @@ export type AuditLogEntry = {
 }
 
 export type AuditLogPage = { items: AuditLogEntry[]; nextBeforeId: number | null }
+
+// ---------- 그래프 에디터 (api.md 4.1, 4.2) ----------
+export type EndingResult = 'CORRECT' | 'PARTIAL' | 'WRONG'
+
+export type DialogueLine = { speaker: string | null; text: string }
+
+export type GraphScene = {
+  id: number
+  code: string
+  summary: string | null
+  dialogue: DialogueLine[]
+  mediaKey: string | null
+  mediaUrl: string | null
+  mediaType: 'IMAGE' | 'VIDEO' | null
+  nextSceneId: number | null
+  isEnding: boolean
+  endingTitle: string | null
+  endingHint: string | null
+  endingResult: EndingResult | null
+  isHiddenEnding: boolean
+}
+
+export type GraphChoice = {
+  id: number
+  fromSceneId: number
+  toSceneId: number
+  choiceKey: string
+  label: string
+  sortOrder: number
+}
+
+export type EpisodeGraph = {
+  episodeId: number
+  storyId: number
+  storyTitle: string
+  episodeNo: number
+  title: string
+  status: PublishStatus
+  startSceneId: number | null
+  scenes: GraphScene[]
+  choices: GraphChoice[]
+}
+
+/** 장면 추가·수정: 화면 값을 통째로 */
+export type SceneRequest = {
+  code: string
+  summary: string | null
+  dialogue: DialogueLine[]
+  mediaKey: string | null
+  nextSceneId: number | null
+  ending: { title: string; hint: string | null; result: EndingResult | null; hidden: boolean } | null
+}
+
+export type ValidationRule = 'ALL_REACHABLE' | 'ALL_PATHS_END' | 'CHOICE_COUNT_EQUAL' | 'MEDIA_PRESENT'
+
+export type GraphValidation = {
+  valid: boolean
+  checks: { rule: ValidationRule; passed: boolean; detail: string }[]
+}

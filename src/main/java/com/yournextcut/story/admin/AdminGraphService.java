@@ -52,7 +52,7 @@ public class AdminGraphService {
     /** 쿼리 3번: 회차, 장면, 선택지 */
     @Transactional(readOnly = true)
     public GraphResponse graph(Long episodeId) {
-        Episode episode = episodeRepository.findById(episodeId)
+        Episode episode = episodeRepository.findWithStory(episodeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EPISODE_NOT_FOUND));
         return GraphResponse.of(episode, sceneRepository.findByEpisodeIdOrderById(episodeId),
                 choiceRepository.findByEpisodeId(episodeId), mediaUrlResolver::toUrl);

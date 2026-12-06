@@ -1,7 +1,8 @@
 import { Route, Routes } from 'react-router'
 import { AccountsPage } from './AccountsPage'
 import { AdminLayout } from './AdminLayout'
-import { AdminHome, EpisodeEditorPlaceholder } from './AdminPlaceholders'
+import { AdminHome } from './AdminPlaceholders'
+import { EpisodeEditorPage } from './graph/EpisodeEditorPage'
 import { AuditLogsPage } from './AuditLogsPage'
 import { GenresPage } from './GenresPage'
 import { LoginPage } from './LoginPage'
@@ -18,7 +19,7 @@ export default function AdminRoutes() {
         <Route path="stories/new" element={<StoryEditRoute />} />
         <Route path="stories/:storyId" element={<StoryEditRoute />} />
         <Route path="genres" element={<GenresPage />} />
-        <Route path="episodes/:episodeId" element={<EpisodeEditorPlaceholder />} />
+        <Route path="episodes/:episodeId" element={<EpisodeEditorPage />} />
         <Route path="password" element={<PasswordPage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="audit-logs" element={<AuditLogsPage />} />

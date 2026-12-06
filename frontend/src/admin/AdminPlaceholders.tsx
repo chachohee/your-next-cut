@@ -34,14 +34,3 @@ export function AdminHome() {
 }
 
 /** /admin/episodes/:episodeId: 그래프 에디터는 다음 PR */
-export function EpisodeEditorPlaceholder() {
-  return (
-    <div className="admin-stack">
-      <header className="admin-page-header">
-        <p className="t-label-sm muted">COMING SOON</p>
-        <h1 className="t-display-md">그래프 에디터</h1>
-        <p className="t-caption muted">장면·선택지 편집, 그래프 검증, 공개는 다음 단계에서 만들어요.</p>
-      </header>
-    </div>
-  )
-}
