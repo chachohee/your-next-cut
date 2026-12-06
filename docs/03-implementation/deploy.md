@@ -59,6 +59,7 @@
 ```
 30 4 * * * $HOME/your-next-cut/backup.sh >> $HOME/your-next-cut/backup.log 2>&1
 ```
+- 기록 지우기: 매일 새벽 5시 API가 스스로 1년 쓰지 않은 방문자 기록을 지움 (cron 설정 없음, 백업 뒤라 지운 기록도 백업에는 최대 30일 남음 — 처리방침 2번)
 
 ### 6. 첫 배포 후 확인 ⏳
 - [ ] 사이트·관리자 로그인이 열림, 수정 이력의 IP가 내 IP (Cloudflare IP가 아님)
