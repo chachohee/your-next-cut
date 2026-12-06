@@ -4,6 +4,7 @@ import { recordVisit } from './api/events'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { EndingCollectionPage } from './pages/EndingCollectionPage'
+import { EraseRecordsSheet } from './pages/EraseRecordsSheet'
 import { StoryDetailPage } from './pages/StoryDetailPage'
 import { PlayPage } from './pages/play/PlayPage'
 
@@ -28,6 +29,16 @@ export default function App() {
       <Route path="/stories/:storyId" element={<StoryDetailPage />} />
       <Route path="/sessions/:sessionId" element={<PlayPage />} />
       <Route path="/endings" element={<EndingCollectionPage />} />
+      {/* 09 내 기록 지우기: 홈 위에 확인 시트 */}
+      <Route
+        path="/me/records"
+        element={
+          <>
+            <HomePage />
+            <EraseRecordsSheet />
+          </>
+        }
+      />
       <Route
         path="/admin/*"
         element={
@@ -37,7 +48,7 @@ export default function App() {
         }
       />
       {/* 다음 PR에서 채울 화면 */}
-      {['/privacy', '/terms', '/me/records', '/ai-notice'].map((path) => (
+      {['/privacy', '/terms', '/ai-notice'].map((path) => (
         <Route key={path} path={path} element={<NotFoundPage label="COMING SOON" message="아직 준비 중인 화면이에요" />} />
       ))}
       <Route path="*" element={<NotFoundPage message="없는 페이지예요." />} />
