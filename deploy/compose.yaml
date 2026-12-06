@@ -69,6 +69,8 @@ services:
     environment:
       MEDIA_ORIGIN: ${MEDIA_ORIGIN:?}
       UPLOAD_ORIGIN: ${UPLOAD_ORIGIN:?}
+      # 접속 로그 시간을 API·DB 로그와 같은 한국 시간으로 (없으면 UTC로 찍혀 9시간 어긋남)
+      TZ: Asia/Seoul
     volumes:
       # Cloudflare 원본 인증서 (deploy.md). 레포에 넣지 않음
       - ${CERTS_DIR:-./certs}:/etc/nginx/certs:ro
