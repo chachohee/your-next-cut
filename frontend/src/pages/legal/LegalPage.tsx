@@ -44,3 +44,8 @@ export function Undecided({ what }: { what: string }) {
     </mark>
   )
 }
+
+/** 정해졌으면 값, 아니면 [ 미정 ] */
+export function Value({ value, what }: { value: string | undefined; what: string }) {
+  return value ? <>{value}</> : <Undecided what={what} />
+}

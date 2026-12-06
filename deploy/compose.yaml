@@ -72,6 +72,8 @@ services:
     volumes:
       # Cloudflare 원본 인증서 (deploy.md). 레포에 넣지 않음
       - ${CERTS_DIR:-./certs}:/etc/nginx/certs:ro
+      # 접속·오류 로그 (방문자 IP 포함). 서버 logrotate가 90일 뒤 지움 (setup-server.sh)
+      - ${LOGS_DIR:-./logs/nginx}:/var/log/nginx/site
 
   # 백업 파일을 R2(2단계 S3)에 올릴 때만 잠깐 띄움 (backup.sh). 평소에는 뜨지 않음
   backup-upload:
