@@ -1,7 +1,9 @@
 package com.yournextcut.global.error;
 
 import lombok.extern.slf4j.Slf4j;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -56,6 +58,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                     : ErrorCode.INVALID_REQUEST.name());
         }
         return super.createResponseEntity(body, headers, status, request);
+    }
+
+    /** 방문자를 가리키는 FK. 이 FK가 실패했다면 방문자가 막 지워진 것 ("내 기록 지우기"와 동시에 온 요청) */
+    private static final Set<String> VISITOR_FOREIGN_KEYS = Set.of("fk_play_session_visitor", "fk_event_log_visitor");
+
+    /**
+     * DB 제약 위반. 방문자 FK면 401 VISITOR_NOT_FOUND(헤더 검사 때와 같은 응답 → 프론트가 새 방문자로 다시 시작),
+     * 그 밖은 예상하지 못한 오류로 처리
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrity(DataIntegrityViolationException e) {
+        String message = String.valueOf(e.getMostSpecificCause().getMessage());
+        if (VISITOR_FOREIGN_KEYS.stream().anyMatch(message::contains)) {
+            return handleBusiness(new BusinessException(ErrorCode.VISITOR_NOT_FOUND));
+        }
+        return handleUnexpected(e);
     }
 
     /** 예상하지 못한 예외: 내부 내용은 로그에만 남기고 응답에는 숨김 */

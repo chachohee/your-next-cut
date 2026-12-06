@@ -70,6 +70,7 @@
 | 05 선택 결과 | `POST /sessions/{sessionId}/choices` |
 | 06 엔딩 | (05 응답의 다음 장면이 엔딩이면 엔딩 정보 포함) |
 | 07 엔딩 도감 | `GET /me/endings?storyId=` |
+| 09 내 기록 지우기 | `DELETE /me` |
 | 08 관리자 에디터 | `/api/admin/**` (4장) |
 | 공통 | `POST /visitors`, `POST /events` |
 
@@ -281,6 +282,19 @@
     { "code": "E4", "found": false, "hint": "노트북은 처음부터…?", "hidden": true, "reachedPercent": 8 }
   ]
 }
+```
+
+### 3.11 내 기록 지우기 — `DELETE /api/me`
+이 방문자의 기록을 모두 지웁니다 ([compliance.md](../01-planning/compliance.md) 20번, 화면 09).
+
+- 지우는 것: 플레이 세션, 선택 기록(`choice_log`), 이벤트(`event_log`), 방문자(`visitor`, 첫 유입 경로 포함)
+- 남는 것: 이미 집계된 선택 비율(`choice_stat`). 누가 골랐는지 알 수 없는 합계
+- 방문자 헤더 필수. 이미 지운 ID면 401 `VISITOR_NOT_FOUND` → 프론트는 지울 게 없다는 뜻이라 성공으로 봄
+- 프론트는 성공하면 `localStorage`의 방문자 ID를 지우고 홈을 새로 엶. 다음 요청 때 새 방문자를 발급받음 (지운 기록과 이어지지 않음)
+- 지우는 순간 같은 방문자의 플레이 요청이 동시에 오면: 지우기보다 먼저 끝난 요청은 같이 지워지고, 늦은 요청은 401 `VISITOR_NOT_FOUND` 또는 409 `CONCURRENT_CHOICE` ([choice-concurrency.md](../03-implementation/choice-concurrency.md) "내 기록 지우기와 겹칠 때")
+
+```
+// 204 No Content
 ```
 
 ## 4. 관리자 API (`/api/admin`)
