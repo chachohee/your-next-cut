@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useApi } from '../hooks/useApi'
-import { useAdminContext } from './adminContext'
+import { useAdminContext, useCan } from './adminContext'
 import { createGenre, deleteGenre, errorMessage, fetchAdminGenres, updateGenre } from './api'
 import type { AdminGenre } from './types'
 
@@ -158,6 +158,7 @@ function AddGenreForm({ nextOrder, onAdded }: { nextOrder: number; onAdded: () =
 /** /admin/genres (api.md 4.0-1) */
 export function GenresPage() {
   const { reloadSidebar } = useAdminContext()
+  const canManage = useCan('GENRE_MANAGE')
   const [version, setVersion] = useState(0)
   const { state, reload } = useApi(fetchAdminGenres, `genres#${version}`)
   const changed = () => {
@@ -171,6 +172,11 @@ export function GenresPage() {
         <p className="t-label-sm muted">MANAGE</p>
         <h1 className="t-display-md">장르 관리</h1>
         <p className="t-caption muted">작품 수는 공개 전(DRAFT) 작품까지 세요. 작품이 하나도 없어야 삭제할 수 있어요.</p>
+        {!canManage && (
+          <p className="t-caption admin-error" role="status">
+            장르 관리 권한이 없어 읽기만 할 수 있어요. 권한은 루트 관리자가 줘요.
+          </p>
+        )}
       </header>
       {state.status === 'loading' && <p className="t-caption muted">불러오는 중…</p>}
       {state.status === 'error' && (
@@ -184,6 +190,8 @@ export function GenresPage() {
       {state.status === 'done' && (
         <>
           <div className="admin-card">
+            {/* 권한이 없으면 입력·버튼을 모두 끔 (서버도 403으로 막음) */}
+            <fieldset className="admin-plain-fieldset" disabled={!canManage}>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -202,12 +210,15 @@ export function GenresPage() {
                 ))}
               </tbody>
             </table>
+            </fieldset>
           </div>
+          {canManage && (
           <AddGenreForm
             key={state.data.length}
             nextOrder={Math.max(0, ...state.data.map((g) => g.sortOrder)) + 1}
             onAdded={changed}
           />
+          )}
         </>
       )}
     </div>

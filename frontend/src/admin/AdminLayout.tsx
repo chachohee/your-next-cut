@@ -4,12 +4,14 @@ import { ApiError } from '../api/client'
 import { useApi } from '../hooks/useApi'
 import { fetchAdminGenres, fetchAdminStories, fetchMe, logout, setUnauthorizedHandler } from './api'
 import type { AdminContext } from './adminContext'
+import type { AdminMe } from './types'
 import './admin.css'
-
 
 const loadSidebar = () => Promise.all([fetchAdminStories(), fetchAdminGenres()])
 
-function Sidebar({ reloadKey }: { reloadKey: number }) {
+const PASSWORD_PATH = '/admin/password'
+
+function Sidebar({ me, reloadKey }: { me: AdminMe; reloadKey: number }) {
   const { state } = useApi(loadSidebar, `sidebar-${reloadKey}`)
   const [stories, genres] = state.status === 'done' ? state.data : [[], []]
 
@@ -28,11 +30,13 @@ function Sidebar({ reloadKey }: { reloadKey: number }) {
             </NavLink>
           </li>
         ))}
-        <li>
-          <NavLink to="/admin/stories/new" className="admin-nav-item">
-            + 새 작품
-          </NavLink>
-        </li>
+        {me.permissions.includes('STORY_EDIT') && (
+          <li>
+            <NavLink to="/admin/stories/new" className="admin-nav-item">
+              + 새 작품
+            </NavLink>
+          </li>
+        )}
       </ul>
       {state.status === 'error' && <p className="t-caption muted">목록을 불러오지 못했어요.</p>}
 
@@ -45,6 +49,24 @@ function Sidebar({ reloadKey }: { reloadKey: number }) {
           </NavLink>
         </li>
       </ul>
+
+      {me.root && (
+        <>
+          <h2 className="t-label-sm muted">ROOT</h2>
+          <ul>
+            <li>
+              <NavLink to="/admin/accounts" className="admin-nav-item">
+                관리자 계정
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/admin/audit-logs" className="admin-nav-item">
+                수정 이력
+              </NavLink>
+            </li>
+          </ul>
+        </>
+      )}
     </nav>
   )
 }
@@ -53,10 +75,12 @@ function Sidebar({ reloadKey }: { reloadKey: number }) {
 export function AdminLayout() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { state: me, reload } = useApi(fetchMe, 'me')
+  const [meVersion, setMeVersion] = useState(0)
+  const { state: me, reload } = useApi(fetchMe, `me#${meVersion}`)
   const [sidebarVersion, setSidebarVersion] = useState(0)
 
-  // 쓰는 중에 로그인이 풀리면(30분 동안 요청 없음, 서버 재시작 등) 로그인 화면으로. 로그인하면 보던 화면으로 돌아옴
+  // 쓰는 중에 로그인이 풀리면(30분 동안 요청 없음, 서버 재시작, 루트가 비활성화 등) 로그인 화면으로.
+  // 로그인하면 보던 화면으로 돌아옴
   useEffect(() => {
     setUnauthorizedHandler(() =>
       navigate('/admin/login', { replace: true, state: { from: location.pathname, expired: true } }),
@@ -83,11 +107,21 @@ export function AdminLayout() {
     )
   }
 
+  // 임시 비밀번호로 들어왔으면 비밀번호부터 (서버도 다른 API를 403으로 막음)
+  const mustChangePassword = me.data.passwordChangeRequired
+  if (mustChangePassword && location.pathname !== PASSWORD_PATH) {
+    return <Navigate to={PASSWORD_PATH} replace />
+  }
+
   const signOut = async () => {
     await logout().catch(() => undefined) // 이미 만료됐어도 로그인 화면으로
     navigate('/admin/login', { replace: true })
   }
-  const reloadSidebar = () => setSidebarVersion((v) => v + 1)
+  const context: AdminContext = {
+    me: me.data,
+    reloadSidebar: () => setSidebarVersion((v) => v + 1),
+    reloadMe: () => setMeVersion((v) => v + 1),
+  }
 
   return (
     <div className="admin" data-theme="base">
@@ -96,16 +130,24 @@ export function AdminLayout() {
           다음 컷은 네가 <span className="t-label-sm admin-badge">ADMIN</span>
         </Link>
         <div className="admin-topbar__user">
-          <span className="t-caption muted">{me.data.username}</span>
+          <span className="t-caption muted">
+            {me.data.username}
+            {me.data.root && <span className="t-label-sm admin-root-badge">ROOT</span>}
+          </span>
+          {!me.data.root && !mustChangePassword && (
+            <Link to={PASSWORD_PATH} className="admin-button">
+              비밀번호 변경
+            </Link>
+          )}
           <button type="button" className="admin-button" onClick={signOut}>
             로그아웃
           </button>
         </div>
       </header>
-      <div className="admin-body">
-        <Sidebar reloadKey={sidebarVersion} />
+      <div className={mustChangePassword ? 'admin-body is-single' : 'admin-body'}>
+        {!mustChangePassword && <Sidebar me={me.data} reloadKey={sidebarVersion} />}
         <main className="admin-main">
-          <Outlet context={{ reloadSidebar } satisfies AdminContext} />
+          <Outlet context={context} />
         </main>
       </div>
     </div>
