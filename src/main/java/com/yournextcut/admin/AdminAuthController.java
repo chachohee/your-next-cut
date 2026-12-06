@@ -1,5 +1,13 @@
 package com.yournextcut.admin;
 
+import com.yournextcut.admin.account.AdminAccount;
+import com.yournextcut.admin.account.AdminAccountService;
+import com.yournextcut.admin.account.dto.AdminAccountRequests.ChangePasswordRequest;
+import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.web.bind.annotation.PutMapping;
+
 import com.yournextcut.admin.dto.AdminLoginRequest;
 import com.yournextcut.admin.dto.AdminMeResponse;
 import com.yournextcut.admin.dto.CsrfTokenResponse;
@@ -36,6 +44,7 @@ public class AdminAuthController {
 
     private final AdminAuthenticationProvider authenticationProvider;
     private final AdminLoginGuard loginGuard;
+    private final AdminAccountService accountService;
     private final SecurityContextRepository securityContextRepository;
     private final CsrfTokenRepository csrfTokenRepository;
 
@@ -48,15 +57,19 @@ public class AdminAuthController {
     @PostMapping("/login")
     public ResponseEntity<Void> login(@Valid @RequestBody AdminLoginRequest body,
                                       HttpServletRequest request, HttpServletResponse response) {
-        loginGuard.beginAttempt();
+        loginGuard.beginAttempt(body.username());
         Authentication authentication;
         try {
-            authentication = authenticationProvider.authenticate(
-                    UsernamePasswordAuthenticationToken.unauthenticated(body.username(), body.password()));
+            authentication = authenticationProvider.authenticate(body.username(), body.password());
         } catch (AuthenticationException e) {
             throw new BusinessException(ErrorCode.ADMIN_LOGIN_FAILED); // 아이디·비밀번호 중 무엇이 틀렸는지 알려주지 않음
         }
-        loginGuard.recordSuccess();
+        loginGuard.recordSuccess(body.username());
+        AdminPrincipal principal = (AdminPrincipal) authentication.getPrincipal();
+        if (principal.adminId() != null) {
+            accountService.recordLogin(principal.adminId());
+        }
+        request.setAttribute(AdminSessionFilter.ACTOR_ATTRIBUTE, principal); // 수정 이력의 "누가"
 
         // 세션 고정 공격 막기: 로그인 전 세션 id를 그대로 쓰지 않음
         if (request.getSession(false) != null) {
@@ -64,16 +77,37 @@ public class AdminAuthController {
         }
         // 로그인 전에 받은 CSRF 토큰은 버림 (다음 요청에서 새로 만들어짐)
         csrfTokenRepository.saveToken(null, request, response);
+        saveSession(authentication, request, response);
+        return ResponseEntity.noContent().build();
+    }
 
+    /** 내 아이디·루트 여부·권한. 프론트가 메뉴를 숨기는 데 씀 (막는 것은 서버) */
+    @GetMapping("/me")
+    public AdminMeResponse me(@AuthenticationPrincipal AdminPrincipal principal) {
+        if (principal.root()) {
+            return new AdminMeResponse(principal.username(), true, List.of(AdminPermission.values()), false);
+        }
+        AdminAccount account = accountService.findWithPermissions(principal.adminId());
+        return new AdminMeResponse(principal.username(), false, List.copyOf(account.permissionSet()),
+                account.isPasswordChangeRequired());
+    }
+
+    /** 다른 세션은 끊고(세션 버전 +1) 지금 세션은 새 버전으로 다시 저장해 유지 */
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal AdminPrincipal principal,
+                                               @Valid @RequestBody ChangePasswordRequest body,
+                                               HttpServletRequest request, HttpServletResponse response) {
+        int sessionVersion = accountService.changeMyPassword(principal, body.currentPassword(), body.newPassword());
+        AdminPrincipal renewed = AdminPrincipal.account(principal.adminId(), principal.username(), sessionVersion);
+        saveSession(UsernamePasswordAuthenticationToken.authenticated(renewed, null,
+                List.of(new SimpleGrantedAuthority(AdminAuthorities.ADMIN))), request, response);
+        return ResponseEntity.noContent().build();
+    }
+
+    private void saveSession(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
-        return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/me")
-    public AdminMeResponse me(Authentication authentication) {
-        return new AdminMeResponse(authentication.getName());
     }
 }
