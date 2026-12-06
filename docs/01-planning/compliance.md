@@ -18,6 +18,7 @@
 | 첫 유입 경로(UTM) | `visitor` | 어느 릴스에서 왔는지 |
 | 플레이 기록(세션·선택·엔딩), 방문 경로(path) | `play_session`, `choice_log`, `event_log` | UUID 기준 |
 | IP, User-Agent | **저장하지 않음** | 서버 접속 로그(EC2·로드밸런서)에 남는지는 배포 때 확인 [ ] |
+| 관리자 IP (운영자만) | `admin_audit_log` | 관리자 수정 이력. DB 1~2년 → S3 압축 보관 → 5년 뒤 삭제 (Notion T-14) |
 
 ---
 

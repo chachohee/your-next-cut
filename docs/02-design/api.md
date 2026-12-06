@@ -383,7 +383,8 @@ GET /api/admin/audit-logs?actor=kim&beforeId=1200&size=50
 - `requestBody`의 비밀번호 필드(`password`, `currentPassword`, `newPassword`)는 `"***"`로 바꿔 저장. 응답의 임시 비밀번호는 저장하지 않음
 - 바꾸기 전 값은 남기지 않음: 같은 대상의 앞선 기록을 따라가면 알 수 있음 (Notion T-14)
 - `ip`는 요청을 보낸 주소(`remoteAddr`). 배포하면 CloudFront를 거쳐 오므로 실제 관리자 IP를 남기려면 CloudFront가 붙이는 헤더를 믿도록 설정해야 함 (배포 때, `X-Forwarded-For`를 그대로 믿으면 위조 가능)
-- 보관 기간 [ ]
+- **보관 기간** (Notion T-14, 2026-12-06): DB에 쌓다가 **1년에 한 번** 지난해 이전 기록을 gzip으로 묶어 S3(보관 등급)에 옮기고 DB에서 지움 → DB에는 1~2년치, 이 화면에서 바로 조회. S3 파일은 올린 날부터 **5년 뒤 자동 삭제**(S3 수명 주기 규칙). IP가 개인정보라 끝없이 두지 않음
+  - 옮기는 작업은 S3가 필요해 배포 준비 때 만듦 ⏳
 
 ### 4.0-1 장르 관리
 ```
