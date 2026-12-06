@@ -120,6 +120,26 @@ export const deleteChoice = (id: number) => adminApi<void>('DELETE', `/choices/$
 export const reorderChoices = (sceneId: number, choiceIds: number[]) =>
   adminApi<void>('PUT', `/scenes/${sceneId}/choice-order`, { choiceIds })
 
+// ---------- 미디어 업로드 (4.3) ----------
+export type MediaPurpose = 'SCENE' | 'COVER'
+
+/**
+ * 서버에서 업로드 URL을 받아 브라우저가 저장소(R2·S3)에 직접 올림. 파일이 API 서버를 거치지 않음.
+ * 서명에 형식·크기가 들어 있어서 Content-Type은 요청 때 보낸 값 그대로, 크기는 브라우저가 파일 크기로 보냄
+ * @returns 장면·작품을 저장할 때 보낼 mediaKey
+ */
+export async function uploadMedia(purpose: MediaPurpose, file: File): Promise<string> {
+  const { uploadUrl, mediaKey } = await adminApi<{ uploadUrl: string; mediaKey: string; expiresIn: number }>(
+    'POST',
+    '/media/presigned-url',
+    { purpose, contentType: file.type, size: file.size },
+  )
+  // 저장소로 바로 보내는 요청이라 관리자 쿠키·CSRF 헤더를 붙이지 않음
+  const response = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file })
+  if (!response.ok) throw new Error(`upload failed: ${response.status}`)
+  return mediaKey
+}
+
 // ---------- 관리자 계정·수정 이력 (4.0-3, 4.0-4, 루트 전용) ----------
 export const fetchAccounts = () => adminApi<AdminAccount[]>('GET', '/accounts')
 /** 임시 비밀번호는 이 응답에만 (다시 볼 수 없음) */

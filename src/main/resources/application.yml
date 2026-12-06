@@ -20,5 +20,13 @@ app:
     username: ${ADMIN_USERNAME:}
     password-hash: ${ADMIN_PASSWORD_HASH:}
   media:
-    # S3 key 앞에 붙일 CloudFront 주소. 배포 환경에서는 MEDIA_BASE_URL로 주입
+    # 미디어 key 앞에 붙일 공개 주소 (1단계 R2에 연결한 도메인, 2단계 CloudFront). 배포 환경에서는 MEDIA_BASE_URL로 주입
     base-url: ${MEDIA_BASE_URL:http://localhost:8080/media}
+  storage:
+    # 업로드 저장소 (S3 API: 1단계 R2, 2단계 S3). 버킷이 비어 있으면 업로드 URL 발급이 503 (로컬 개발)
+    # 키는 AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY 환경 변수로만
+    bucket: ${STORAGE_BUCKET:}
+    endpoint: ${STORAGE_ENDPOINT:}
+    region: ${STORAGE_REGION:auto}
+    max-image-bytes: 5242880   # 5MB
+    max-video-bytes: 52428800  # 50MB

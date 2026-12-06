@@ -923,3 +923,15 @@
 .choice-add select {
   min-width: 0;
 }
+
+/* ---------- 파일 올리기 ---------- */
+.media-upload {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.media-upload p {
+  flex-basis: 100%;
+}
