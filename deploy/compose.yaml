@@ -13,7 +13,8 @@ services:
       MYSQL_PASSWORD: ${DB_PASSWORD:?}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
       TZ: Asia/Seoul
-    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_0900_ai_ci']
+    # 버퍼 풀(자주 읽는 데이터를 메모리에 두는 곳): 기본 128MB → 512MB. 데이터가 작아 이 정도면 대부분 메모리에서 읽음
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_0900_ai_ci', '--innodb-buffer-pool-size=512M']
     # ports 없음: 밖에서 DB에 접속할 수 없음. 같은 Docker 네트워크의 api만 접속
     volumes:
       - mysql-data:/var/lib/mysql
@@ -26,6 +27,10 @@ services:
   api:
     image: your-next-cut-api:${IMAGE_TAG:?}
     restart: unless-stopped
+    # 컨테이너 메모리 상한. JVM은 이 값의 75%를 힙 최대로 씀(Dockerfile MaxRAMPercentage)
+    # 상한이 없으면 서버 전체 메모리의 75%를 기준으로 잡아 MySQL과 메모리를 다툴 수 있음
+    # 6GB 서버: API 2GB + MySQL 약 1GB + nginx·OS. 12GB 서버면 .env에서 늘릴 수 있음
+    mem_limit: ${API_MEMORY_LIMIT:-2g}
     depends_on:
       mysql:
         condition: service_healthy
