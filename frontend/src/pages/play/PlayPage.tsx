@@ -5,6 +5,7 @@ import { advance, choose, fetchSession } from '../../api/play'
 import type { Choice, ChooseResponse, PlayResponse, Progress, Scene } from '../../api/types'
 import { SceneFrame } from '../../components/SceneFrame'
 import { useApi } from '../../hooks/useApi'
+import { usePageTitle } from '../../hooks/usePageTitle'
 import { preloadImage } from '../../media'
 import { themeOf } from '../../theme'
 import { NotFoundPage } from '../NotFoundPage'
@@ -35,6 +36,7 @@ function PlayView({ initial }: { initial: PlayResponse }) {
 
   const { scene, progress } = current
   const dialogue = scene.dialogue
+  usePageTitle(scene.ending ? `${scene.ending.title} · ${episode.storyTitle}` : `${episode.storyTitle} ${episode.episodeNo}화`)
 
   const show = (next: Current) => {
     setCurrent(next)

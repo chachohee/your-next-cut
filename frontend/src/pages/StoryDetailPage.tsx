@@ -7,6 +7,7 @@ import type { EpisodeSummary, StoryDetail } from '../api/types'
 import { SceneFrame } from '../components/SceneFrame'
 import { SiteFooter } from '../components/SiteFooter'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { genreLabel, pad } from '../format'
 import { themeOf } from '../theme'
 import { NotFoundPage } from './NotFoundPage'
@@ -115,6 +116,7 @@ function EpisodeActions({ episode }: { episode: EpisodeSummary }) {
 }
 
 function StoryDetailView({ story }: { story: StoryDetail }) {
+  usePageTitle(story.title)
   const genres = useApi(fetchGenres, 'genres')
   const names = new Map(genres.state.status === 'done' ? genres.state.data.map((g) => [g.code, g.name]) : [])
   // 1차 출시는 작품마다 1화. 회차가 늘면 회차 목록을 따로 만듦

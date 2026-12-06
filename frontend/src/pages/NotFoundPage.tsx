@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { SiteFooter } from '../components/SiteFooter'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 type Props = {
   label?: string
@@ -8,6 +9,7 @@ type Props = {
 
 /** 없는 화면·없는 작품, 그리고 아직 만들지 않은 화면 */
 export function NotFoundPage({ label = 'NOT FOUND', message }: Props) {
+  usePageTitle(message)
   return (
     <div className="screen">
       <main className="page-message page-message--full">

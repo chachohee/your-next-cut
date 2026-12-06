@@ -219,3 +219,8 @@ button.chip {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* 화면 제목처럼 스크립트로 포커스만 옮기는 요소(tabindex=-1)는 테두리를 그리지 않음. Tab으로는 가지 않음 */
+[tabindex='-1']:focus {
+  outline: none;
+}
