@@ -87,3 +87,19 @@
 2. 빈 폴더에 `compose.yaml`, `backup.sh`, 테스트용 `.env`(`HTTPS_PORT=8443`), 자체 서명 인증서(`certs/`)
 3. `IMAGE_TAG=check docker compose -p ync-deploy-check up -d` → `https://localhost:8443`
 4. 끝나면 `docker compose -p ync-deploy-check down -v`
+- 프로젝트 이름을 바꿔 띄웠으면 `backup.sh`도 같은 이름으로: `COMPOSE_PROJECT_NAME=ync-deploy-check bash backup.sh` (서버는 기본 이름 `your-next-cut`이라 필요 없음)
+- 자체 서명 인증서라 브라우저가 서비스 워커 등록을 막음 (서버는 Cloudflare 원본 인증서라 됨)
+
+### 리허설 기록 (2026-12-07, dev `663908a`)
+| 확인 | 결과 |
+|---|---|
+| 화면 7개(홈·상세·처리방침·약관·AI 안내·관리자 로그인·없는 주소) | 200 |
+| 보안 헤더(CSP·HSTS·nosniff·Referrer·Permissions) | 모두 있음, 브라우저에서 CSP 차단 없음 |
+| PWA: manifest `application/manifest+json`, sw.js·manifest `no-cache`, `__BUILD_ID__` 바뀜, assets 1년 캐시 | ✅ |
+| 관리자 로그인 → 대본 두 편 입력 → 검증 → **공개** | ✅ |
+| 사용자 4명 처음부터 엔딩까지(합류 자동 진행 포함), 엔딩 판정·도감 | ✅ |
+| 선택 비율 1분 집계 (`choice_stat` 12건) | ✅ |
+| nginx 로그 파일(`logs/nginx/`)에 남음, DB 포트 밖으로 안 열림 | ✅ |
+| API 재시작 후 데이터 유지, 백업 → 지운 뒤 복원 | ✅ (선택 기록 0 → 12건 복원) |
+| 메모리: api 513MB / mysql 495MB / nginx 18MB (데이터 거의 없을 때) | 6GB 서버로도 충분 |
+| **고친 것**: nginx 로그만 UTC(+0000)로 찍혀 API·DB와 9시간 어긋남 → `TZ: Asia/Seoul` | ✅ |
