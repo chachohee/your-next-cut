@@ -67,7 +67,7 @@
 - [ ] `backup.sh`를 한 번 돌려 R2 `backups/`에 파일이 생김, 수명 주기 규칙이 보임
 - [ ] 서버 IP로 직접 접속하면 막힘 (Cloudflare를 거쳐야만)
 - [ ] `~/your-next-cut/logs/nginx/access.log`에 접속이 남고 `/etc/logrotate.d/your-next-cut`가 있음 (90일 보관)
-- [ ] Cloudflare 이메일 라우팅: `contact@yournextcut.com` → 개인 메일, 테스트 메일이 도착함
+- [x] Cloudflare 이메일 라우팅: `contact@yournextcut.com` → 개인 메일, 테스트 메일이 도착함 (2026-12-06)
 - [ ] 처리방침·약관의 `[ 미정 ]` 없음: `frontend/src/pages/legal/operator.ts`에 운영자 성명·시행일, 처리방침에 R2 위치
 
 ## 운영
