@@ -6,6 +6,7 @@ import { SceneFrame } from '../components/SceneFrame'
 import { SiteFooter } from '../components/SiteFooter'
 import { genreLabel, pad } from '../format'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { themeOf } from '../theme'
 import './HomePage.css'
 
@@ -56,6 +57,7 @@ function RowCard({ story }: { story: StorySummary }) {
 export function HomePage() {
   const [params, setParams] = useSearchParams()
   const selected = params.get('genre') ?? undefined
+  usePageTitle('')
 
   const genres = useApi(fetchGenres, 'genres').state
   const { state: stories, reload } = useApi(() => fetchStories(selected), selected ?? '')

@@ -5,6 +5,7 @@ import { SceneFrame } from '../components/SceneFrame'
 import { SiteFooter } from '../components/SiteFooter'
 import { pad } from '../format'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { themeOf } from '../theme'
 import './EndingCollectionPage.css'
 
@@ -148,6 +149,7 @@ export function EndingCollectionPage() {
   const [params] = useSearchParams()
   const selected = Number(params.get('story')) || null
   const { state, reload } = useApi(fetchAllMyEndings, 'all')
+  usePageTitle(state.status === 'done' ? '엔딩 도감' : undefined)
 
   if (state.status === 'loading') {
     return (
