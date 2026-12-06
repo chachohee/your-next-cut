@@ -30,10 +30,10 @@ Original characters only; do not imitate any existing anime, studio style, or re
 톤: 비 오는 밤의 파란빛 + 카페·가로등의 따뜻한 주황빛. 테마 색(로맨스)과 맞게 차분한 분홍기
 
 ### 캐릭터 기준 그림
-하진의 성별 [ ] (플레이어 성별은 정하지 않으므로 하진만 정하면 됨)
+하진: **여성** (2026-12-07 결정). 플레이어 성별은 정하지 않음
 ```
 Character reference sheet, full body front view and face close-up, plain white background.
-Hajin, a 21-year-old Korean university student, [GENDER], soft slightly messy dark brown hair,
+Hajin, a 21-year-old Korean female university student, soft slightly messy dark brown hair,
 gentle eyes, wearing an oversized cream knit cardigan over a white t-shirt, dark jeans, white sneakers,
 a canvas tote bag with a small keychain name tag.
 ```
@@ -84,6 +84,3 @@ Character reference sheet, full body front view and face close-up, plain white b
 | E2 | Sua holding back tears as everyone stares at her, cold blue lighting |
 | E3 | Next morning, an open car trunk with a laptop inside, wet gravel, grey morning light |
 | E4 | Late night, five people seen from behind sitting on the living room floor watching old club videos on the laptop, warm screen glow, rain stopped |
-
-## 결정 필요 [ ]
-- 하진의 성별 (로맨스 대상이 누구인지 정하는 것: 타깃(service-plan.md 1장 [ ])과 같이 정함)
