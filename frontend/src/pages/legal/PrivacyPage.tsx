@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { LegalPage, Undecided, Value } from './LegalPage'
+import { LegalPage, Value } from './LegalPage'
 import { OPERATOR } from './operator'
 
 /**
@@ -100,9 +100,7 @@ export function PrivacyPage() {
           <tr>
             <td>Cloudflare, Inc. (미국)</td>
             <td>접속 연결·보안(모든 요청이 지나감), 이미지·백업 저장</td>
-            <td>
-              <Undecided what="백업 저장 위치" />
-            </td>
+            <td>아시아·태평양 지역 (이미지·백업 저장소)</td>
             <td>privacyquestions@cloudflare.com</td>
           </tr>
         </tbody>
