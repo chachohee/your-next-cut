@@ -5,7 +5,7 @@
 ## 프로젝트
 - **다음 컷은 네가 (your-next-cut)**: 인스타 릴스로 선택지 직전까지 보고, 웹(PWA)에서 직접 골라 진행하는 1인칭 선택형 애니 서비스
 - 풀스택 **포트폴리오** 프로젝트입니다. 기획·설계·구현·운영 데이터·개선 과정을 모두 문서로 남깁니다.
-- 현재 단계: MVP 사용자 API·관리자 API(로그인·편집·검증·공개) 완료. 프론트 사용자 화면 MVP 완료(홈·작품 상세·플레이·엔딩·엔딩 도감). 관리자 화면 진행 중(로그인·작품·회차·장르 완료). 관리자 계정·권한·수정 이력 서버 완료, 다음은 그 화면, 그다음 그래프 에디터. 미디어 업로드 URL 발급은 배포 준비 때, KPI 지표는 운영 데이터가 생긴 뒤
+- 현재 단계: MVP 사용자 API·관리자 API(로그인·편집·검증·공개) 완료. 프론트 사용자 화면 MVP 완료(홈·작품 상세·플레이·엔딩·엔딩 도감). 관리자 화면 진행 중(로그인·작품·회차·장르 완료). 관리자 계정·권한·수정 이력 완료(서버·화면), 다음은 그래프 에디터. 미디어 업로드 URL 발급은 배포 준비 때, KPI 지표는 운영 데이터가 생긴 뒤
 
 ## 스택
 | 영역 | 기술 |
@@ -34,7 +34,7 @@
 - `choice_stat`, `stat_checkpoint`는 직접 SQL로만 다뤄 엔티티가 없음 (T-05)
 - `global/config/SecurityConfig`: `/api/admin/**`만 관리자 세션 + CSRF로 보호, 나머지는 통과. **새 관리자 API를 만들면 SecurityConfig의 권한 표와 api.md 4.0-3 표에 같이 추가** (빠뜨리면 루트만 쓸 수 있음). `AdminSessionFilter`가 요청마다 계정·권한을 DB에서 다시 읽고, `AdminAuditFilter`가 바꾸는 요청을 모두 이력으로 남김
 - 관리자 기능 테스트는 `with(AdminRequests.admin())`(루트 + CSRF) 또는 `AdminRequests.account(id, 아이디, 세션버전)`(DB 관리자, 권한은 DB 값), `AdminLoginGuard.reset()`으로 잠금 상태를 테스트마다 초기화
-- 프론트 `frontend/src`: `api/`(fetch 래퍼 `api()`·방문자 UUID·응답 타입), `pages/`(화면 하나에 파일 하나), `components/`, `hooks/useApi`(불러오기·실패·다시 시도), `styles/tokens.css`(Figma 토큰, `data-theme`으로 테마 전환), `admin/`(관리자 화면 전부: `/admin/*`, 지연 로딩으로 따로 묶음, CSRF 토큰은 `admin/api.ts`가 메모리에 두고 틀리면 한 번 다시 받음). 상태 관리·CSS 라이브러리 없이 React 기본 기능과 CSS 변수만 씀
+- 프론트 `frontend/src`: `api/`(fetch 래퍼 `api()`·방문자 UUID·응답 타입), `pages/`(화면 하나에 파일 하나), `components/`, `hooks/useApi`(불러오기·실패·다시 시도), `styles/tokens.css`(Figma 토큰, `data-theme`으로 테마 전환), `admin/`(관리자 화면 전부: `/admin/*`, 지연 로딩으로 따로 묶음, CSRF 토큰은 `admin/api.ts`가 메모리에 두고 틀리면 한 번 다시 받음, 권한에 따라 숨길 때는 `useCan('STORY_EDIT')`). 상태 관리·CSS 라이브러리 없이 React 기본 기능과 CSS 변수만 씀
 - 루트 관리자는 환경 변수(`ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`), 그 아래 관리자는 `admin_account` 테이블 (Notion T-14). 테스트 루트 계정은 `support/AdminTestAccount`
 
 ## 작업 규칙

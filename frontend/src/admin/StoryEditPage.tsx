@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useApi } from '../hooks/useApi'
 import { pad } from '../format'
-import { useAdminContext } from './adminContext'
+import { useAdminContext, useCan } from './adminContext'
 import {
   createEpisode,
   createStory,
@@ -43,6 +43,7 @@ function StoryForm({
 }) {
   const navigate = useNavigate()
   const { reloadSidebar } = useAdminContext()
+  const canEdit = useCan('STORY_EDIT')
   const [primary, setPrimary] = useState(story?.primaryGenreCode ?? '')
   const [tags, setTags] = useState<string[]>(story?.genreCodes ?? [])
   const [save, setSave] = useState<SaveState>({ kind: 'idle' })
@@ -79,6 +80,8 @@ function StoryForm({
 
   return (
     <form className="admin-card admin-form" onSubmit={submit} onChange={() => save.kind === 'saved' && setSave({ kind: 'idle' })}>
+      {/* 권한이 없으면 읽기만 (서버도 403으로 막음) */}
+      <fieldset className="admin-plain-fieldset admin-stack" disabled={!canEdit}>
       <label className="admin-field">
         <span className="t-label-sm muted">제목</span>
         <input name="title" defaultValue={story?.title} required maxLength={100} />
@@ -127,17 +130,20 @@ function StoryForm({
         />
         <span className="t-caption muted">파일 올리기는 배포 준비 때 추가해요. 지금은 S3 키를 직접 적어요.</span>
       </label>
-      <div className="admin-form__actions">
-        <button type="submit" className="admin-button admin-button--primary" disabled={save.kind === 'saving'}>
-          {save.kind === 'saving' ? '저장 중…' : story ? '저장' : '작품 만들기'}
-        </button>
-        <SaveMessage state={save} />
-      </div>
+      {canEdit && (
+        <div className="admin-form__actions">
+          <button type="submit" className="admin-button admin-button--primary" disabled={save.kind === 'saving'}>
+            {save.kind === 'saving' ? '저장 중…' : story ? '저장' : '작품 만들기'}
+          </button>
+          <SaveMessage state={save} />
+        </div>
+      )}
+      </fieldset>
     </form>
   )
 }
 
-function EpisodeRow({ episode }: { episode: AdminEpisodeItem }) {
+function EpisodeRow({ episode, canEdit }: { episode: AdminEpisodeItem; canEdit: boolean }) {
   const [title, setTitle] = useState(episode.title)
   const [saved, setSaved] = useState(episode.title)
   const [save, setSave] = useState<SaveState>({ kind: 'idle' })
@@ -165,10 +171,11 @@ function EpisodeRow({ episode }: { episode: AdminEpisodeItem }) {
             setSave({ kind: 'idle' })
           }}
           aria-label={`${episode.episodeNo}화 제목`}
+          readOnly={!canEdit}
           required
           maxLength={100}
         />
-        {title.trim() !== saved && (
+        {canEdit && title.trim() !== saved && (
           <button type="submit" className="admin-button" disabled={save.kind === 'saving'}>
             저장
           </button>
@@ -177,7 +184,7 @@ function EpisodeRow({ episode }: { episode: AdminEpisodeItem }) {
       </form>
       <StatusBadge status={episode.status} />
       <Link to={`/admin/episodes/${episode.id}`} className="admin-link">
-        그래프 편집 →
+        {canEdit ? '그래프 편집 →' : '그래프 보기 →'}
       </Link>
     </li>
   )
@@ -185,6 +192,7 @@ function EpisodeRow({ episode }: { episode: AdminEpisodeItem }) {
 
 /** 회차 추가는 응답으로 받은 회차를 목록에 붙임 (페이지를 다시 불러오면 작품 폼에 입력 중이던 값이 사라짐) */
 function Episodes({ story }: { story: AdminStoryDetail }) {
+  const canEdit = useCan('STORY_EDIT')
   const [episodes, setEpisodes] = useState(story.episodes)
   const [save, setSave] = useState<SaveState>({ kind: 'idle' })
 
@@ -213,17 +221,19 @@ function Episodes({ story }: { story: AdminStoryDetail }) {
       ) : (
         <ul className="admin-episodes">
           {episodes.map((episode) => (
-            <EpisodeRow key={episode.id} episode={episode} />
+            <EpisodeRow key={episode.id} episode={episode} canEdit={canEdit} />
           ))}
         </ul>
       )}
-      <form className="admin-inline-form" onSubmit={add}>
-        <input name="title" placeholder={`${episodes.length + 1}화 제목`} aria-label="새 회차 제목" required maxLength={100} />
-        <button type="submit" className="admin-button" disabled={save.kind === 'saving'}>
-          + 회차 추가
-        </button>
-        <SaveMessage state={save} />
-      </form>
+      {canEdit && (
+        <form className="admin-inline-form" onSubmit={add}>
+          <input name="title" placeholder={`${episodes.length + 1}화 제목`} aria-label="새 회차 제목" required maxLength={100} />
+          <button type="submit" className="admin-button" disabled={save.kind === 'saving'}>
+            + 회차 추가
+          </button>
+          <SaveMessage state={save} />
+        </form>
+      )}
     </section>
   )
 }
@@ -238,6 +248,7 @@ export function StoryEditRoute() {
 }
 
 function StoryEditPage({ storyId }: { storyId: string | undefined }) {
+  const canEdit = useCan('STORY_EDIT')
   const { state, reload } = useApi(() => loadPage(storyId), storyId ?? 'new')
   const [savedTitle, setSavedTitle] = useState<string | null>(null)
 
@@ -254,6 +265,9 @@ function StoryEditPage({ storyId }: { storyId: string | undefined }) {
   }
 
   const [genres, story] = state.data
+  if (!story && !canEdit) {
+    return <p className="t-caption muted">작품 편집 권한이 있어야 새 작품을 만들 수 있어요.</p>
+  }
   return (
     <div className="admin-stack">
       <header className="admin-page-header">
@@ -262,6 +276,11 @@ function StoryEditPage({ storyId }: { storyId: string | undefined }) {
           {story ? (savedTitle ?? story.title) : '새 작품'} {story && <StatusBadge status={story.status} />}
         </h1>
         {story && <p className="t-caption muted">첫 회차를 공개하면 작품도 공개돼요.</p>}
+        {!canEdit && (
+          <p className="t-caption admin-error" role="status">
+            작품 편집 권한이 없어 읽기만 할 수 있어요. 권한은 루트 관리자가 줘요.
+          </p>
+        )}
       </header>
       <StoryForm story={story} genres={genres} onSaved={setSavedTitle} />
       {story && <Episodes story={story} />}

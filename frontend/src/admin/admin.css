@@ -354,3 +354,121 @@
 .admin-login__form .admin-button {
   margin-top: var(--space-8);
 }
+
+/* ---------- 계정·이력 ---------- */
+.admin-body.is-single {
+  grid-template-columns: 1fr;
+}
+
+.admin-body.is-single .admin-main {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 560px;
+}
+
+.admin-root-badge {
+  margin-left: 6px;
+  padding: 1px 5px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.admin-topbar__user .admin-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.admin-plain-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-form--narrow {
+  max-width: 420px;
+}
+
+.admin-issued {
+  border-color: var(--accent);
+}
+
+.admin-issued__password {
+  padding: var(--space-8) var(--space-12);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+
+.admin-account-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.admin-table th[scope='row'] {
+  padding: var(--space-8);
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+  vertical-align: top;
+}
+
+.admin-table td {
+  vertical-align: top;
+}
+
+.admin-table tr.is-disabled {
+  opacity: 0.6;
+}
+
+.admin-stack--wide .admin-card {
+  max-width: none;
+}
+
+.admin-nowrap {
+  white-space: nowrap;
+}
+
+.admin-http {
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.admin-http.is-ok {
+  color: var(--ink-muted);
+}
+
+.admin-http.is-fail {
+  color: var(--accent);
+}
+
+.admin-audit-body summary {
+  cursor: pointer;
+}
+
+.admin-audit-body pre {
+  max-width: 560px;
+  max-height: 240px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: var(--space-8);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.admin-table__footer {
+  text-align: center;
+}
+
+.admin-table .admin-tag {
+  white-space: nowrap;
+}

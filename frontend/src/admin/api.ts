@@ -1,5 +1,15 @@
 import { api, ApiError } from '../api/client'
-import type { AdminEpisodeItem, AdminGenre, AdminStoryDetail, AdminStorySummary, StoryRequest } from './types'
+import type {
+  AdminAccount,
+  AdminEpisodeItem,
+  AdminGenre,
+  AdminMe,
+  AdminPermission,
+  AdminStoryDetail,
+  AdminStorySummary,
+  AuditLogPage,
+  StoryRequest,
+} from './types'
 
 /**
  * 관리자 API (api.md 4장): 세션 쿠키 + CSRF 토큰.
@@ -49,7 +59,11 @@ async function adminApi<T>(method: Method, path: string, body?: unknown): Promis
 }
 
 // ---------- 로그인 ----------
-export const fetchMe = () => adminApi<{ username: string }>('GET', '/me')
+export const fetchMe = () => adminApi<AdminMe>('GET', '/me')
+
+/** 다른 곳의 로그인은 끊기고 지금 세션은 유지 */
+export const changeMyPassword = (currentPassword: string, newPassword: string) =>
+  adminApi<void>('PUT', '/me/password', { currentPassword, newPassword })
 
 export async function login(username: string, password: string) {
   csrfCache = null // 로그인 전 세션의 토큰
@@ -81,6 +95,25 @@ export const updateStory = (id: number, body: StoryRequest) => adminApi<void>('P
 export const createEpisode = (storyId: number, title: string) =>
   adminApi<AdminEpisodeItem>('POST', `/stories/${storyId}/episodes`, { title })
 export const updateEpisode = (id: number, title: string) => adminApi<void>('PATCH', `/episodes/${id}`, { title })
+
+// ---------- 관리자 계정·수정 이력 (4.0-3, 4.0-4, 루트 전용) ----------
+export const fetchAccounts = () => adminApi<AdminAccount[]>('GET', '/accounts')
+/** 임시 비밀번호는 이 응답에만 (다시 볼 수 없음) */
+export const createAccount = (username: string, permissions: AdminPermission[]) =>
+  adminApi<{ account: AdminAccount; temporaryPassword: string }>('POST', '/accounts', { username, permissions })
+export const changeAccountEnabled = (id: number, enabled: boolean) =>
+  adminApi<void>('PATCH', `/accounts/${id}`, { enabled })
+export const changeAccountPermissions = (id: number, permissions: AdminPermission[]) =>
+  adminApi<void>('PUT', `/accounts/${id}/permissions`, { permissions })
+export const resetAccountPassword = (id: number) =>
+  adminApi<{ temporaryPassword: string }>('POST', `/accounts/${id}/password-reset`)
+
+export function fetchAuditLogs(actor: string, beforeId: number | null) {
+  const params = new URLSearchParams({ size: '50' })
+  if (actor) params.set('actor', actor)
+  if (beforeId !== null) params.set('beforeId', String(beforeId))
+  return adminApi<AuditLogPage>('GET', `/audit-logs?${params}`)
+}
 
 /** 화면에 보여줄 에러 문구. 서버 detail은 필드별 이유가 들어 있어 그대로 씀 (api.md 1장) */
 export function errorMessage(error: unknown, fallback = '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.') {
