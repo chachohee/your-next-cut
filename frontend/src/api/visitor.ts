@@ -49,3 +49,20 @@ export function ensureVisitor(): Promise<string> {
 export function clearVisitorId() {
   localStorage.removeItem(STORAGE_KEY)
 }
+
+/**
+ * 내 기록 지우기 (api.md 3.11): 서버 기록을 지우고 이 브라우저의 방문자 ID도 지움.
+ * api()를 쓰지 않음: api()는 401이면 새 방문자를 발급받아 다시 보내므로, 방금 만든 빈 방문자를 지우게 됨.
+ * 401(서버에 이미 없음)도 지울 게 없다는 뜻이라 성공으로 봄
+ */
+export async function eraseMyRecords(): Promise<void> {
+  const visitorId = readStored()
+  if (visitorId) {
+    const response = await fetch('/api/me', {
+      method: 'DELETE',
+      headers: { Accept: 'application/json', 'X-Visitor-Id': visitorId },
+    })
+    if (!response.ok && response.status !== 401) throw new Error(`기록 지우기 실패 (${response.status})`)
+  }
+  clearVisitorId()
+}
