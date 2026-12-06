@@ -1,10 +1,32 @@
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+
+// public/sw.js의 __BUILD_ID__를 이번 빌드 index.html의 해시로 바꿈.
+// 화면이 바뀌면 sw.js 내용도 바뀌어 브라우저가 새 서비스 워커를 받고, 지난 버전 저장본을 지움
+function serviceWorkerBuildId(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'service-worker-build-id',
+    apply: 'build',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      const html = readFileSync(resolve(outDir, 'index.html'))
+      const id = createHash('sha256').update(html).digest('hex').slice(0, 12)
+      const file = resolve(outDir, 'sw.js')
+      writeFileSync(file, readFileSync(file, 'utf8').replaceAll('__BUILD_ID__', id))
+    },
+  }
+}
 
 // 운영은 CloudFront가 /api/*를 EC2로 보내 "도메인 하나" (T-13).
 // 로컬은 Vite 개발 서버가 같은 역할: /api 요청을 Spring Boot(8080)로 프록시 → CORS 설정 없음
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), serviceWorkerBuildId()],
   build: {
     // 한글 글꼴은 글자 범위별 조각 파일(unicode-range)이라 쓰는 조각만 받음.
     // 작은 조각을 CSS에 base64로 넣으면 안 쓰는 조각까지 전부 받게 되므로 글꼴은 넣지 않음
