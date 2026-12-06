@@ -41,9 +41,13 @@
 ### 3. Oracle Cloud 서버
 - 인스턴스: Ubuntu 24.04, `VM.Standard.A1.Flex`(ARM). 다른 CPU(AMD)로 만들면 저장소 변수 `DEPLOY_PLATFORM=linux/amd64`
 - 방화벽(보안 목록): **443은 Cloudflare IP 범위에서만**(`cloudflare-real-ip.conf`에 있는 범위), 22는 SSH 키 로그인만
-- Oracle의 Ubuntu 이미지는 서버 안 방화벽(iptables)도 막혀 있음 → 443 허용 규칙 추가 후 저장 (`sudo iptables -L INPUT --line-numbers`로 REJECT 규칙보다 앞에 넣음, `sudo netfilter-persistent save`)
-- Docker 설치(공식 문서의 apt 저장소 방식), 접속 사용자를 `docker` 그룹에 추가
-- `mkdir -p ~/your-next-cut/certs` → `deploy/.env.example`을 `~/your-next-cut/.env`로 복사해서 채움 (`chmod 600 .env`)
+- **서버 준비 스크립트** (내 컴퓨터에서 한 줄): `ssh -i ~/.ssh/oracle_yournextcut ubuntu@(IP) 'bash -s' < deploy/setup-server.sh`
+  - Docker 설치(공식 apt 저장소), 접속 사용자를 `docker` 그룹에 추가
+  - Oracle의 Ubuntu 이미지는 서버 안 방화벽(iptables)이 22 말고 다 막음 → REJECT 규칙 **앞에** 443 허용을 넣고 저장 (재부팅해도 유지)
+  - 시간대 Asia/Seoul (백업 cron 시각), `~/your-next-cut/{certs,backups}` 폴더
+  - 여러 번 돌려도 규칙이 겹치지 않음 (Ubuntu 24.04 컨테이너에서 두 번 돌려 확인)
+- `.env` 복사: `scp -i ~/.ssh/oracle_yournextcut ~/yournextcut-server.env ubuntu@(IP):your-next-cut/.env` → 서버에서 `chmod 600 ~/your-next-cut/.env` (예시는 `deploy/.env.example`)
+- 메모리: API 컨테이너 상한 2GB(힙 최대 1.5GB), MySQL 버퍼 풀 512MB → 6GB 서버에서도 여유. 12GB 서버면 `.env`의 `API_MEMORY_LIMIT`로 늘릴 수 있음
 
 ### 4. GitHub Actions
 - 배포용 SSH 키를 따로 만듦: `ssh-keygen -t ed25519 -f deploy_key -N ""` → 공개 키는 서버 `~/.ssh/authorized_keys`에, 비밀 키는 Secret으로 (내 컴퓨터에서 지움)
