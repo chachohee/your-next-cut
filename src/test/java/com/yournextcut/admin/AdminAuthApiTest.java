@@ -110,7 +110,7 @@ class AdminAuthApiTest {
 
     @Test
     void 아이디가_틀려도_비밀번호가_틀려도_같은_응답() {
-        String[][] wrong = {{"admin", "wrong-password"}, {"root", AdminTestAccount.PASSWORD}};
+        String[][] wrong = {{"admin", "wrong-password"}, {"nobody", AdminTestAccount.PASSWORD}};
         for (String[] credentials : wrong) {
             assertThat(login(credentials[0], credentials[1]))
                     .hasStatus(HttpStatus.UNAUTHORIZED)
