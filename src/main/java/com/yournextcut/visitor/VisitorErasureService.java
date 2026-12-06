@@ -7,6 +7,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -17,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
  * <ol>
  *   <li>선택 API는 <b>세션 행</b>을 먼저 잠그고(UPDATE) 이벤트를 넣으며 <b>방문자 행</b>을 잠금(FK 공유 락).
  *       여기서도 세션 → 방문자 순서로 잠금. 반대로 하면 서로 상대가 쥔 행을 기다림 (EraseConcurrencyTest에서 실측)</li>
+ *   <li>READ COMMITTED: 기본(REPEATABLE READ)이면 세션을 잠글 때 "이 방문자의 세션이 들어갈 자리"(갭)까지 잠금.
+ *       시작 API는 세션 INSERT 때 방문자 행 공유 락(FK)을 먼저 잡고 그 자리에 넣으려 해서, 서로 상대를 기다림
+ *       (CI에서 데드락 발생 → 테스트로 재현). 있는 행만 잠그면 충분함</li>
  *   <li>방문자 행을 잠근 뒤에는 새 세션·이벤트를 넣으려는 요청이 이 트랜잭션이 끝나길 기다렸다가 FK 오류로 끝남
  *       → GlobalExceptionHandler가 401 VISITOR_NOT_FOUND로 응답. 지운 뒤에 남는 기록이 없음</li>
  * </ol>
@@ -27,7 +31,7 @@ public class VisitorErasureService {
 
     private final JdbcTemplate jdbc;
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void erase(UUID visitorId) {
         String id = visitorId.toString();
 

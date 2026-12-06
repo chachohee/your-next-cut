@@ -88,7 +88,7 @@ class EraseConcurrencyTest {
     }
 
     /**
-     * 위의 동시 실행 테스트들은 대부분 한쪽이 먼저 끝나 "잠금 순서"가 맞는지까지는 드러나지 않음(순서를 바꿔도 통과, 실측).
+     * 아래의 동시 실행 테스트들은 대부분 한쪽이 먼저 끝나 "잠금 순서"가 맞는지까지는 드러나지 않음(순서를 바꿔도 통과, 실측).
      * 그래서 겹치는 순간을 일부러 만듦: 선택 API와 같은 순서(세션 UPDATE → 이벤트 INSERT)로 잠그는 트랜잭션이
      * 세션을 쥐고 있는 사이에 지우기가 들어옴. 지우기가 방문자를 먼저 잠그면 여기서 데드락
      */
@@ -112,6 +112,39 @@ class EraseConcurrencyTest {
             Future<?> erase = pool.submit(() -> erasureService.erase(visitorId));
 
             choose.get(); // 데드락이면 둘 중 하나가 여기서 예외
+            erase.get();
+        }
+
+        assertThat(remainingRows(visitorId)).isZero();
+    }
+
+    /**
+     * 시작 API의 세션 INSERT는 방문자 행 공유 락(FK)을 먼저 잡고 세션 인덱스에 행을 넣음.
+     * 그 사이에 지우기가 들어오는 순간을 일부러 만듦. 지우기가 기본 격리 수준(REPEATABLE READ)이면
+     * 세션 범위의 빈자리(갭)까지 잠가 INSERT가 막히고, 지우기는 방문자 행을 기다려 데드락 (CI에서 처음 발견)
+     */
+    @Test
+    void 시작이_방문자를_잠근_사이에_지우기가_와도_데드락_없이_다_지워진다() throws Exception {
+        UUID visitorId = newVisitor();
+        playService.start(f.episode.getId(), visitorId); // 지우기가 잠글 기존 세션
+        CountDownLatch visitorLocked = new CountDownLatch(1);
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            Future<?> start = pool.submit(() -> tx.executeWithoutResult(status -> {
+                // 세션 INSERT의 FK 확인과 같은 잠금: 방문자 행 공유 락
+                jdbc.queryForList("SELECT id FROM visitor WHERE id = ? FOR SHARE", visitorId.toString());
+                visitorLocked.countDown();
+                pause(300); // 그 사이 지우기가 세션을 잠그고 방문자 행을 기다림
+                // 이어서 시작 API처럼 새 세션 INSERT (다른 세션 행은 읽지 않음)
+                jdbc.update("""
+                        INSERT INTO play_session (visitor_id, episode_id, started_at, current_scene_id, version)
+                        VALUES (?, ?, NOW(6), ?, 0)
+                        """, visitorId.toString(), f.episode.getId(), f.s1.getId());
+            }));
+            visitorLocked.await();
+            Future<?> erase = pool.submit(() -> erasureService.erase(visitorId));
+
+            start.get(); // 데드락이면 둘 중 하나가 여기서 예외
             erase.get();
         }
 
