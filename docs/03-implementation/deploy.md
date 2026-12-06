@@ -1,0 +1,80 @@
+# 배포 (1단계: Oracle Cloud 무료 서버 + Cloudflare)
+
+구성은 [architecture.md](../02-design/architecture.md) 1단계, 결정은 Notion T-15.
+**Oracle Cloud는 서버를 빌리는 곳이고, DB는 그 서버 안의 MySQL 그대로**입니다 (Oracle Database를 쓰지 않음).
+
+## 파일
+| 파일 | 하는 일 |
+|---|---|
+| `Dockerfile` | API 이미지 (Spring Boot jar + JRE) |
+| `deploy/nginx/Dockerfile` | 화면 이미지 (프론트 빌드 결과 + nginx 설정) |
+| `deploy/nginx/templates/default.conf.template` | `/api/*`는 Spring으로, 나머지는 화면 파일. 보안 헤더(CSP 등), 캐시 |
+| `deploy/nginx/cloudflare-real-ip.conf` | Cloudflare에서 온 요청만 실제 사용자 IP(`CF-Connecting-IP`)를 믿음 |
+| `deploy/compose.yaml` | 서버에서 띄우는 구성: MySQL + API + nginx. DB 포트는 밖으로 열지 않음 |
+| `deploy/.env.example` | 서버의 `.env` 예시 (실제 값은 서버에만) |
+| `deploy/backup.sh` | DB 백업 (서버 7일치 + R2 `backups/`) |
+| `.github/workflows/deploy.yml` | main에 합쳐지면 이미지를 만들어 서버에 보내고 교체 |
+
+### 배포 흐름
+1. main에 머지 → GitHub Actions가 서버 CPU(ARM)용 이미지 2개를 만듦
+2. 이미지를 파일로 묶어 SSH로 서버에 보냄 (이미지 저장소를 쓰지 않음: 비공개 저장소 용량·토큰이 필요 없음)
+3. 서버에서 `docker compose up -d` → Spring이 뜰 때 Flyway 마이그레이션 → API 응답을 확인하면 끝. 3분 안에 안 뜨면 실패로 표시하고 로그를 남김
+4. 되돌리기용으로 최근 3개 버전의 이미지만 서버에 남김
+
+- 교체하는 몇 초~수십 초 동안 접속이 끊길 수 있음 (서버 1대라 무중단 배포는 하지 않음)
+- 저장소 변수 `DEPLOY_ENABLED=true`를 넣기 전에는 배포가 돌지 않음
+
+## 처음 한 번 (계정이 필요해서 직접)
+
+### 1. 도메인과 Cloudflare [ ]
+- Cloudflare에서 도메인 구입 → DNS에 서버 IP로 `A` 레코드, **프록시 켬**(주황 구름)
+- SSL/TLS 모드 **Full (strict)**, "Always Use HTTPS" 켬
+- SSL/TLS → Origin Server → 원본 인증서 만들기 → 서버의 `~/your-next-cut/certs/origin.pem`, `origin.key`로 저장 (`chmod 600 origin.key`). Cloudflare ↔ 서버 구간도 HTTPS
+
+### 2. R2
+- 버킷 만들기 → 공개 접근: **사용자 도메인 연결** (예: `media.(도메인)`) → `.env`의 `MEDIA_BASE_URL`, `MEDIA_ORIGIN`
+- **CORS**: 관리자 화면에서 바로 올릴 수 있게 `AllowedOrigins: https://(도메인)`, `AllowedMethods: PUT`, `AllowedHeaders: content-type`
+- **수명 주기 규칙**: `audit-logs/` 5년 뒤 삭제(api.md 4.0-4), `backups/` 30일 뒤 삭제
+- API 토큰: **이 버킷만, 객체 읽기·쓰기** → `.env`의 `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`
+
+### 3. Oracle Cloud 서버
+- 인스턴스: Ubuntu 24.04, `VM.Standard.A1.Flex`(ARM). 다른 CPU(AMD)로 만들면 저장소 변수 `DEPLOY_PLATFORM=linux/amd64`
+- 방화벽(보안 목록): **443은 Cloudflare IP 범위에서만**(`cloudflare-real-ip.conf`에 있는 범위), 22는 SSH 키 로그인만
+- Oracle의 Ubuntu 이미지는 서버 안 방화벽(iptables)도 막혀 있음 → 443 허용 규칙 추가 후 저장 (`sudo iptables -L INPUT --line-numbers`로 REJECT 규칙보다 앞에 넣음, `sudo netfilter-persistent save`)
+- Docker 설치(공식 문서의 apt 저장소 방식), 접속 사용자를 `docker` 그룹에 추가
+- `mkdir -p ~/your-next-cut/certs` → `deploy/.env.example`을 `~/your-next-cut/.env`로 복사해서 채움 (`chmod 600 .env`)
+
+### 4. GitHub Actions
+- 배포용 SSH 키를 따로 만듦: `ssh-keygen -t ed25519 -f deploy_key -N ""` → 공개 키는 서버 `~/.ssh/authorized_keys`에, 비밀 키는 Secret으로 (내 컴퓨터에서 지움)
+- **Secrets**: `DEPLOY_HOST`(서버 IP), `DEPLOY_USER`(예: `ubuntu`), `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`(이미 접속해 본 내 컴퓨터의 `ssh-keygen -F (서버 IP)` 결과 줄. 가짜 서버로 배포되지 않게 지문을 고정)
+- **Variables**: `DEPLOY_ENABLED=true`
+
+### 5. 백업 예약 (서버에서 `crontab -e`)
+```
+30 4 * * * $HOME/your-next-cut/backup.sh >> $HOME/your-next-cut/backup.log 2>&1
+```
+
+### 6. 첫 배포 후 확인 ⏳
+- [ ] 사이트·관리자 로그인이 열림, 수정 이력의 IP가 내 IP (Cloudflare IP가 아님)
+- [ ] 관리자 화면에서 파일 올리기 → R2에 올라가고 화면에 보임
+- [ ] 서명과 다른 형식·크기로 올리면 R2가 거절 (security.md 12번)
+- [ ] `backup.sh`를 한 번 돌려 R2 `backups/`에 파일이 생김, 수명 주기 규칙이 보임
+- [ ] 서버 IP로 직접 접속하면 막힘 (Cloudflare를 거쳐야만)
+
+## 운영
+서버에서 compose 명령을 쓸 때는 먼저 `cd ~/your-next-cut && export IMAGE_TAG=$(cat current-tag)`
+
+- **로그**: `docker compose logs -f api`
+- **되돌리기**: `docker images your-next-cut-api`로 이전 버전 확인 → `IMAGE_TAG=(이전) docker compose up -d && echo (이전) > current-tag`
+  - DB 마이그레이션은 되돌아가지 않음. 마이그레이션은 컬럼·테이블을 더하기만 해서 이전 코드도 대부분 뜨지만, 지우거나 이름을 바꾼 버전이면 백업에서 복원
+- **복원**: API를 멈추고(`docker compose stop api`) →
+  `gunzip -c backups/(파일).sql.gz | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" your_next_cut'` → `docker compose start api`
+  - 서버가 사라졌으면 새 서버에서 R2의 `backups/` 파일을 받아 같은 방법으로 (덤프에 테이블 삭제·생성이 들어 있음)
+- **무료 서버 회수 대비** [ ]: Oracle은 오래 거의 쓰지 않는 무료 서버를 회수할 수 있다고 안내함. 데이터는 R2 백업으로 되살릴 수 있음. 회수를 막는 방법(계정 종류 등)은 가입할 때 Oracle 안내로 확인
+
+## 로컬에서 확인하는 법
+서버와 같은 이미지·구성을 내 컴퓨터에서 띄움 (사용 중인 8080·5173과 겹치지 않게 `HTTPS_PORT`를 바꿈)
+1. `docker build -t your-next-cut-api:check .`, `docker build -f deploy/nginx/Dockerfile -t your-next-cut-web:check .`
+2. 빈 폴더에 `compose.yaml`, `backup.sh`, 테스트용 `.env`(`HTTPS_PORT=8443`), 자체 서명 인증서(`certs/`)
+3. `IMAGE_TAG=check docker compose -p ync-deploy-check up -d` → `https://localhost:8443`
+4. 끝나면 `docker compose -p ync-deploy-check down -v`

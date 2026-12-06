@@ -1,6 +1,7 @@
 # API 서버 이미지 (architecture.md). 1단계 Oracle ARM 서버와 2단계 EC2에서 같은 이미지를 씀
 # 빌드 단계: JDK로 jar를 만들고, 실행 단계에는 JRE와 jar만 남김 (이미지가 작고 컴파일러가 없음)
-FROM eclipse-temurin:25-jdk AS build
+# 빌드 단계는 빌드하는 컴퓨터의 CPU(BUILDPLATFORM)에서 돌림: jar는 CPU와 상관없어서, ARM 서버용 이미지도 에뮬레이션 없이 빠르게 만듦
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle

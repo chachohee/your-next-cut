@@ -1,0 +1,76 @@
+# 운영 서버(1단계 Oracle Cloud 무료 서버)에서 띄우는 구성 (architecture.md, deploy.md)
+# 서버의 ~/your-next-cut/에 이 파일과 .env를 두고: IMAGE_TAG=<커밋> docker compose up -d
+# 이미지는 GitHub Actions(deploy.yml)가 만들어 서버에 넣음. 값은 모두 .env (레포에 넣지 않음, .env.example 참고)
+name: your-next-cut
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: your_next_cut
+      MYSQL_USER: ${DB_USERNAME:?}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+      TZ: Asia/Seoul
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_0900_ai_ci']
+    # ports 없음: 밖에서 DB에 접속할 수 없음. 같은 Docker 네트워크의 api만 접속
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    image: your-next-cut-api:${IMAGE_TAG:?}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/your_next_cut
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?}
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:?}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+      STORAGE_REGION: ${STORAGE_REGION:-auto}
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:-}
+      TZ: Asia/Seoul
+
+  web:
+    image: your-next-cut-web:${IMAGE_TAG:?}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '${HTTPS_PORT:-443}:443'
+    environment:
+      MEDIA_ORIGIN: ${MEDIA_ORIGIN:?}
+      UPLOAD_ORIGIN: ${UPLOAD_ORIGIN:?}
+    volumes:
+      # Cloudflare 원본 인증서 (deploy.md). 레포에 넣지 않음
+      - ${CERTS_DIR:-./certs}:/etc/nginx/certs:ro
+
+  # 백업 파일을 R2(2단계 S3)에 올릴 때만 잠깐 띄움 (backup.sh). 평소에는 뜨지 않음
+  backup-upload:
+    image: amazon/aws-cli:2.27.0
+    profiles: [tools]
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${STORAGE_REGION:-auto}
+      AWS_ENDPOINT_URL: ${STORAGE_ENDPOINT:-}
+      # R2가 기본 체크섬(CRC32)을 지원하지 않는다는 공지가 있어 필요할 때만 (StorageClients와 같은 이유)
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    volumes:
+      - ./backups:/backups:ro
+
+volumes:
+  mysql-data:

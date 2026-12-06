@@ -102,7 +102,7 @@
 - **막는 방법**
   - React는 `{text}`로 넣으면 자동으로 이스케이프 → **`dangerouslySetInnerHTML`을 쓰지 않음**
   - API는 JSON만 응답 (서버에서 HTML을 만들지 않음)
-  - 응답 헤더에 CSP(`script-src 'self'`) 추가 (1단계 nginx, 2단계 CloudFront)
+  - 응답 헤더에 CSP(`script-src 'self'`) 추가 (1단계 nginx, 2단계 CloudFront). ✅ 1단계 nginx에 추가: 운영 이미지로 띄운 화면(홈·로그인·그래프 에디터)에서 CSP 위반 없음, 허용하지 않은 주소로 요청하면 브라우저가 막음 (로컬 확인, deploy.md)
 - **검증**: `<script>` 들어간 대사를 저장·조회해도 화면에 글자로만 보이는지. 서버 쪽은 ✅ (`AdminGraphApiTest`: 받은 글자 그대로 저장하고 JSON으로만 응답), 화면 쪽은 프론트 구현 때
 
 ## 12. 사진 아닌 파일 업로드 🔧
@@ -119,7 +119,7 @@
 ## 13. 깃허브 `.env` 노출 🔧
 - **막는 방법**
   - `.gitignore`: `.env`, `.env.*`, `*.pem`, `*.key`, `application-local.yml`
-  - 운영 비밀값(DB 비밀번호, PG·OAuth 시크릿)은 레포가 아니라 GitHub Actions Secrets / 서버 환경 변수에만
+  - 운영 비밀값(DB 비밀번호, PG·OAuth 시크릿)은 레포가 아니라 GitHub Actions Secrets / 서버 환경 변수에만. 1단계 서버는 `~/your-next-cut/.env`(권한 600), 레포에는 예시 `deploy/.env.example`만. GitHub에는 배포용 SSH 키·서버 주소만 (R2 키·DB 비밀번호는 GitHub에 두지 않음)
   - `compose.yaml`의 DB 비밀번호는 **로컬 전용** 값 (운영 DB와 다름, 로컬에서만 접속 가능 → 14번)
   - GitHub Actions `secret-scan`(gitleaks)이 PR마다 전체 이력을 검사
 - **현재 상태**: 2026-12-05 gitleaks로 전체 이력(커밋 21개) 검사 → 노출 없음
@@ -128,7 +128,7 @@
 - **노리는 곳**: ① 검색·필터 값으로 SQL 조작(SQL Injection) ② DB 포트에 직접 접속
 - **막는 방법**
   - SQL은 전부 **파라미터 바인딩**(JPA, `@Query`의 `:param`). 문자열을 이어 붙여 SQL을 만들지 않음. 정렬 기준처럼 바인딩이 안 되는 값은 허용 목록으로만
-  - 운영 DB는 외부에서 접속 불가: 1단계는 MySQL 포트를 밖으로 열지 않고 같은 Docker 네트워크의 API 서버만 접속, 2단계는 보안 그룹으로 EC2에서만 3306 허용
+  - 운영 DB는 외부에서 접속 불가: 1단계는 MySQL 포트를 밖으로 열지 않고 같은 Docker 네트워크의 API 서버만 접속(✅ `deploy/compose.yaml`에 ports 없음, 로컬에서 확인), 2단계는 보안 그룹으로 EC2에서만 3306 허용
   - 로컬 DB는 `127.0.0.1`에만 열림 (`compose.yaml`)
   - 에러 응답에 SQL·내부 메시지를 넣지 않음 (✅ 500은 `INTERNAL_ERROR`만, `GlobalExceptionHandlerTest`)
 - **검증**: `?genre=' OR '1'='1` 같은 값 → 빈 목록 (✅ 없는 장르로 처리)

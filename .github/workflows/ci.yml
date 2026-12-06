@@ -52,3 +52,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t your-next-cut-api .
+      - run: docker build -f deploy/nginx/Dockerfile -t your-next-cut-web .
