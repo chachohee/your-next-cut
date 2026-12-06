@@ -39,6 +39,27 @@ echo "== 앱 폴더"
 mkdir -p ~/your-next-cut/certs ~/your-next-cut/backups
 chmod 700 ~/your-next-cut/certs
 
+echo "== nginx 로그 90일 보관 (개인정보처리방침 2번: 서버 접속 기록 3개월)"
+# 로그 폴더는 root 소유: 컨테이너의 nginx(root)가 쓰고, logrotate는 다른 사용자가 쓸 수 있는 폴더를 거부함
+logs_dir="$HOME/your-next-cut/logs/nginx"
+sudo mkdir -p "$logs_dir"
+sudo chown root:root "$logs_dir"
+sudo chmod 750 "$logs_dir"
+# 하루마다 나눠(dateext) 90개까지, 90일 지난 파일은 지움. copytruncate: nginx를 다시 띄우지 않고 파일을 비움
+sudo tee /etc/logrotate.d/your-next-cut >/dev/null <<EOF
+$logs_dir/*.log {
+    daily
+    rotate 90
+    maxage 90
+    dateext
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
+EOF
+
 echo
 echo "끝. 다음 (deploy.md):"
 echo "  1) 내 컴퓨터에서 .env 복사: scp -i ~/.ssh/oracle_yournextcut ~/yournextcut-server.env ubuntu@(IP):your-next-cut/.env"

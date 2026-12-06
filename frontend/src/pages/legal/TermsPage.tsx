@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { LegalPage, Undecided } from './LegalPage'
+import { LegalPage, Value } from './LegalPage'
+import { OPERATOR } from './operator'
 
 /** 이용약관 (compliance.md 2번). MVP: 무료·로그인 없음. 2차(회원·유료 회차) 때 조항 추가 */
 export function TermsPage() {
@@ -9,14 +10,14 @@ export function TermsPage() {
       title="이용약관"
       meta={
         <>
-          시행일 <Undecided what="공개일" />
+          시행일 <Value value={OPERATOR.effectiveDate} what="공개일" />
         </>
       }
     >
       <h2>1. 서비스</h2>
       <p>
         "다음 컷은 네가"(이하 서비스)는 장면마다 선택지를 골라 이야기를 진행하는 1인칭 선택형 애니를 무료로
-        제공합니다. 운영자: <Undecided what="운영자 표기" />
+        제공합니다. 운영자: <Value value={OPERATOR.name} what="운영자 성명" />
       </p>
 
       <h2>2. 이용</h2>
@@ -57,9 +58,12 @@ export function TermsPage() {
         서비스는 무료로 제공되며, 운영자의 고의나 중대한 과실이 아닌 장애·기록 손실에 대해서는 책임을 지지 않습니다.
       </p>
 
-      <h2>7. 문의</h2>
+      <h2>7. 약관 변경</h2>
+      <p>약관을 바꾸면 시행 7일 전부터(이용자에게 불리하게 바뀌면 30일 전부터) 이 화면에 알립니다.</p>
+
+      <h2>8. 문의</h2>
       <p>
-        <Undecided what="문의 메일" />
+        <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>
       </p>
     </LegalPage>
   )

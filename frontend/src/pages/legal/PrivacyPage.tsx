@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { LegalPage, Undecided } from './LegalPage'
+import { LegalPage, Undecided, Value } from './LegalPage'
+import { OPERATOR } from './operator'
 
 /**
  * 개인정보처리방침 (compliance.md 1번). MVP 기준: 로그인 없음, 익명 방문자 ID로만 기록.
@@ -12,7 +13,7 @@ export function PrivacyPage() {
       title="개인정보처리방침"
       meta={
         <>
-          시행일 <Undecided what="공개일" />
+          시행일 <Value value={OPERATOR.effectiveDate} what="공개일" />
         </>
       }
     >
@@ -52,11 +53,10 @@ export function PrivacyPage() {
       <h2>2. 보관 기간과 파기</h2>
       <ul>
         <li>
-          익명 방문자 ID와 플레이 기록: <Undecided what="보관 기간" />. "내 기록 지우기"를 누르면 바로 지웁니다.
+          익명 방문자 ID와 플레이 기록: 마지막으로 이용한 날부터 1년 동안 이용하지 않으면 지웁니다. "내 기록
+          지우기"를 누르면 바로 지웁니다.
         </li>
-        <li>
-          서버 접속 기록: <Undecided what="보관 기간" />. 서버 로그는 정해진 크기를 넘으면 오래된 것부터 지워집니다.
-        </li>
+        <li>서버 접속 기록: 3개월 보관 뒤 지웁니다.</li>
         <li>
           장애 복구용 데이터베이스 백업에는 위 기록이 포함되며 30일 뒤 자동으로 지워집니다. 따라서 지운 기록도
           백업에서는 최대 30일까지 남을 수 있습니다.
@@ -87,6 +87,7 @@ export function PrivacyPage() {
             <th scope="col">업체 (국가)</th>
             <th scope="col">하는 일</th>
             <th scope="col">저장 위치</th>
+            <th scope="col">연락처</th>
           </tr>
         </thead>
         <tbody>
@@ -94,6 +95,7 @@ export function PrivacyPage() {
             <td>Oracle Corporation (미국)</td>
             <td>서비스 서버·데이터베이스</td>
             <td>일본 (오사카)</td>
+            <td>oracle.com/legal/privacy 문의 양식</td>
           </tr>
           <tr>
             <td>Cloudflare, Inc. (미국)</td>
@@ -101,6 +103,7 @@ export function PrivacyPage() {
             <td>
               <Undecided what="백업 저장 위치" />
             </td>
+            <td>privacyquestions@cloudflare.com</td>
           </tr>
         </tbody>
       </table>
@@ -133,10 +136,10 @@ export function PrivacyPage() {
       <h2>9. 개인정보 보호책임자</h2>
       <ul>
         <li>
-          책임자: <Undecided what="책임자 표기" />
+          책임자: <Value value={OPERATOR.name} what="운영자 성명" />
         </li>
         <li>
-          연락처: <Undecided what="문의 메일" />
+          연락처: <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>
         </li>
       </ul>
       <p>
@@ -145,7 +148,7 @@ export function PrivacyPage() {
       </p>
 
       <h2>10. 바뀔 때</h2>
-      <p>이 방침이 바뀌면 시행 7일 전부터 이 화면에 알립니다.</p>
+      <p>이 방침이 바뀌면 시행 7일 전부터(이용자에게 불리하게 바뀌면 30일 전부터) 이 화면에 알립니다.</p>
     </LegalPage>
   )
 }

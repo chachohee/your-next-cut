@@ -47,7 +47,7 @@
   - 시간대 Asia/Seoul (백업 cron 시각), `~/your-next-cut/{certs,backups}` 폴더
   - 여러 번 돌려도 규칙이 겹치지 않음 (Ubuntu 24.04 컨테이너에서 두 번 돌려 확인)
 - `.env` 복사: `scp -i ~/.ssh/oracle_yournextcut ~/yournextcut-server.env ubuntu@(IP):your-next-cut/.env` → 서버에서 `chmod 600 ~/your-next-cut/.env` (예시는 `deploy/.env.example`)
-- 로그: 모든 컨테이너 로그 10MB × 3개까지 (넘으면 오래된 것부터 지움). nginx 접속 로그에 방문자 IP가 남아서 무한히 쌓이지 않게 (개인정보처리방침 2번)
+- 로그: 모든 컨테이너 로그 10MB × 3개까지 (넘으면 오래된 것부터 지움). nginx 접속·오류 로그는 방문자 IP가 남아 파일(`logs/nginx/`)로 빼고 logrotate로 90일 뒤 지움 (개인정보처리방침 2번 "3개월")
 - 메모리: API 컨테이너 상한 2GB(힙 최대 1.5GB), MySQL 버퍼 풀 512MB → 6GB 서버에서도 여유. 12GB 서버면 `.env`의 `API_MEMORY_LIMIT`로 늘릴 수 있음
 
 ### 4. GitHub Actions
@@ -66,6 +66,9 @@
 - [ ] 서명과 다른 형식·크기로 올리면 R2가 거절 (security.md 12번)
 - [ ] `backup.sh`를 한 번 돌려 R2 `backups/`에 파일이 생김, 수명 주기 규칙이 보임
 - [ ] 서버 IP로 직접 접속하면 막힘 (Cloudflare를 거쳐야만)
+- [ ] `~/your-next-cut/logs/nginx/access.log`에 접속이 남고 `/etc/logrotate.d/your-next-cut`가 있음 (90일 보관)
+- [ ] Cloudflare 이메일 라우팅: `contact@yournextcut.com` → 개인 메일, 테스트 메일이 도착함
+- [ ] 처리방침·약관의 `[ 미정 ]` 없음: `frontend/src/pages/legal/operator.ts`에 운영자 성명·시행일, 처리방침에 R2 위치
 
 ## 운영
 서버에서 compose 명령을 쓸 때는 먼저 `cd ~/your-next-cut && export IMAGE_TAG=$(cat current-tag)`

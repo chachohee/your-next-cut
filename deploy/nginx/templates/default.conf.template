@@ -15,6 +15,11 @@ server {
 
     root /usr/share/nginx/html;
 
+    # 접속·오류 로그에는 방문자 IP가 남음 → 파일로 남기고 서버의 logrotate가 하루마다 나눠 90일 뒤 지움
+    # (개인정보처리방침 2번 "서버 접속 기록 3개월", setup-server.sh). Docker 로그는 날짜 기준으로 지울 수 없어서 파일로 뺌
+    access_log /var/log/nginx/site/access.log;
+    error_log /var/log/nginx/site/error.log warn;
+
     # 보안 헤더 (security.md). location 안에서 add_header를 쓰면 이 값들이 빠지므로 location에서는 add_header를 쓰지 않음
     # CSP: 스크립트·스타일은 우리 파일만, 이미지·영상은 R2 공개 주소, 업로드(PUT)는 R2 저장소 주소만
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: ${MEDIA_ORIGIN}; media-src 'self' ${MEDIA_ORIGIN}; connect-src 'self' ${UPLOAD_ORIGIN}; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
