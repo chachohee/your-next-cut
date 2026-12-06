@@ -39,6 +39,8 @@
 | `ACCESS_DENIED` | 403 | 권한 없음. 관리자: 그 기능의 권한이 없거나 루트 전용 API (4.0-3) |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | 관리자: 임시 비밀번호로 로그인함 → 비밀번호를 바꾸기 전에는 `/me`, `/me/password`, `/csrf`, `/logout`만 됨 |
 | `ADMIN_PASSWORD_INVALID` | 400 | 관리자: 현재 비밀번호가 틀림, 새 비밀번호가 규칙에 맞지 않음 |
+| `MEDIA_TYPE_NOT_ALLOWED` / `MEDIA_TOO_LARGE` | 400 | 관리자 업로드: 허용하지 않는 형식(표지에 영상 포함), 한도를 넘는 크기 (4.3) |
+| `STORAGE_NOT_CONFIGURED` | 503 | 관리자 업로드: 파일 저장소가 설정되지 않은 서버 (로컬 개발) |
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
 | `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` / `ADMIN_ACCOUNT_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지·관리자 계정 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
@@ -510,22 +512,33 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 브라우저가 S3(1단계는 S3 API를 따르는 R2)에 직접 올리고, 서버는 URL만 발급합니다. → 큰 영상 파일이 API 서버를 거치지 않습니다.
 
 ```json
-// Request
-{ "episodeId": 2, "fileName": "s4b_password.webp", "contentType": "image/webp" }
+// Request: 파일 이름은 받지 않음
+{ "purpose": "SCENE", "contentType": "image/webp", "size": 183204 }
 
 // 200 OK
-{ "uploadUrl": "https://s3.../episodes/2/7c1e...webp?X-Amz-...", "mediaKey": "episodes/2/7c1e....webp", "expiresIn": 300 }
+{ "uploadUrl": "https://(버킷 주소)/scenes/7c1e…webp?X-Amz-Algorithm=…&X-Amz-Expires=300&X-Amz-SignedHeaders=content-length;content-type;host&…",
+  "mediaKey": "scenes/7c1e….webp", "expiresIn": 300 }
 ```
 
-업로드가 끝나면 `PATCH /scenes/{id}`에 `mediaKey`를 저장합니다.
+1. 브라우저가 `uploadUrl`로 `PUT` (헤더 `Content-Type`은 요청 때 값 그대로, 크기는 브라우저가 파일 크기로 보냄). 관리자 쿠키·CSRF는 붙이지 않음(저장소로 가는 요청)
+2. 장면·작품을 저장할 때 `mediaKey`를 보냄 (`PATCH /scenes/{id}`, `PATCH /stories/{id}`의 `coverKey`)
+
+| `purpose` | 허용 형식 → 확장자 | 크기 한도 |
+|---|---|---|
+| `SCENE` | `image/webp`·`image/png`·`image/jpeg` → webp·png·jpg, `video/mp4` → mp4 | 이미지 5MB, 영상 50MB |
+| `COVER` | 이미지 3가지만 | 5MB |
+
+- **형식과 크기를 서명에 넣음**: 다른 형식이나 다른 크기로 올리면 저장소가 서명 불일치로 거절. 한도는 처음 값이라 실제 컷 크기를 보고 조정 (`app.storage.max-*-bytes`)
+- URL은 5분 뒤 만료. 서명은 서버 안에서 계산만 하고 저장소에 요청을 보내지 않음
+- 저장소가 설정되지 않은 서버(로컬 개발)는 503 `STORAGE_NOT_CONFIGURED` → 화면은 key 직접 입력 안내
+- 권한: 작품 편집(`STORY_EDIT`)
+- 저장소: 1단계 R2, 2단계 S3 — 엔드포인트·버킷·키 환경 변수만 다름 (`STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`). 버킷에 관리자 화면 주소에서 오는 `PUT`을 허용하는 CORS 설정이 필요 (배포 때)
 
 **key 형식** (서버가 만들고, 저장할 때도 이 형식만 받음. 사용자가 보낸 파일 이름을 경로로 쓰지 않음 → security.md 12번)
 | 용도 | 형식 |
 |---|---|
 | 장면 이미지·영상 | `scenes/[a-z0-9-]+.(webp\|png\|jpg\|mp4)` |
 | 작품 표지 | `covers/[a-z0-9-]+.(webp\|png\|jpg)` |
-
-Presigned URL 발급은 S3가 필요해 배포 준비 때 만듭니다. 그 전에는 같은 형식의 key로 로컬 파일을 연결합니다.
 
 ## 5. 이 명세로 바뀐 ERD 컬럼
 

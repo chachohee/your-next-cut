@@ -14,6 +14,8 @@ public enum ErrorCode {
     SCENE_NOT_AUTO_ADVANCE(HttpStatus.BAD_REQUEST, "선택지를 골라야 넘어갈 수 있는 장면입니다."),
     SCENE_NOT_IN_EPISODE(HttpStatus.BAD_REQUEST, "같은 회차의 장면만 연결할 수 있습니다."),
     ADMIN_PASSWORD_INVALID(HttpStatus.BAD_REQUEST, "비밀번호를 바꿀 수 없습니다."),
+    MEDIA_TYPE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "올릴 수 없는 파일 형식입니다."),
+    MEDIA_TOO_LARGE(HttpStatus.BAD_REQUEST, "파일이 너무 큽니다."),
     VISITOR_NOT_FOUND(HttpStatus.UNAUTHORIZED, "방문자 정보가 없습니다."),
     ADMIN_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "관리자 로그인이 필요합니다."),
     ADMIN_LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다."),
@@ -38,7 +40,8 @@ public enum ErrorCode {
     CONCURRENT_EDIT(HttpStatus.CONFLICT, "동시에 같은 내용을 저장했습니다. 다시 시도하세요."),
     CONCURRENT_CHOICE(HttpStatus.CONFLICT, "같은 세션에 선택이 동시에 들어왔습니다."),
     ADMIN_LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "로그인 실패가 많아 잠겼습니다. 15분 뒤에 다시 시도하세요."),
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다.");
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다."),
+    STORAGE_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "파일 저장소가 설정되지 않아 업로드할 수 없습니다.");
 
     private final HttpStatus status;
     private final String message;

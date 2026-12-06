@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useApi } from '../hooks/useApi'
 import { pad } from '../format'
 import { useAdminContext, useCan } from './adminContext'
+import { MediaUploadButton } from './MediaUploadButton'
 import {
   createEpisode,
   createStory,
@@ -44,6 +45,7 @@ function StoryForm({
   const navigate = useNavigate()
   const { reloadSidebar } = useAdminContext()
   const canEdit = useCan('STORY_EDIT')
+  const coverInput = useRef<HTMLInputElement>(null)
   const [primary, setPrimary] = useState(story?.primaryGenreCode ?? '')
   const [tags, setTags] = useState<string[]>(story?.genreCodes ?? [])
   const [save, setSave] = useState<SaveState>({ kind: 'idle' })
@@ -122,14 +124,22 @@ function StoryForm({
       <label className="admin-field">
         <span className="t-label-sm muted">커버 이미지 키 (선택)</span>
         <input
+          ref={coverInput}
           name="coverKey"
           defaultValue={story?.coverKey ?? ''}
           placeholder="covers/이름.webp"
           pattern="covers/.+\.(webp|png|jpg)"
           className="admin-mono"
         />
-        <span className="t-caption muted">파일 올리기는 배포 준비 때 추가해요. 지금은 S3 키를 직접 적어요.</span>
       </label>
+      <MediaUploadButton
+        purpose="COVER"
+        disabled={!canEdit}
+        onUploaded={(key) => {
+          if (coverInput.current) coverInput.current.value = key
+          setSave({ kind: 'idle' })
+        }}
+      />
       {canEdit && (
         <div className="admin-form__actions">
           <button type="submit" className="admin-button admin-button--primary" disabled={save.kind === 'saving'}>

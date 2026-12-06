@@ -105,16 +105,16 @@
   - 응답 헤더에 CSP(`script-src 'self'`) 추가 (1단계 nginx, 2단계 CloudFront)
 - **검증**: `<script>` 들어간 대사를 저장·조회해도 화면에 글자로만 보이는지. 서버 쪽은 ✅ (`AdminGraphApiTest`: 받은 글자 그대로 저장하고 JSON으로만 응답), 화면 쪽은 프론트 구현 때
 
-## 12. 사진 아닌 파일 업로드 ⏳
+## 12. 사진 아닌 파일 업로드 🔧
 - **노리는 곳**: 관리자 미디어 업로드 (사용자 업로드는 없음)
 - **막는 방법**
   - 업로드는 관리자만 (1번)
-  - Presigned URL을 발급할 때 Content-Type을 허용 목록(`image/webp`, `image/png`, `image/jpeg`, `video/mp4`)으로 제한하고 서명에 포함
-  - 파일 크기 제한: Presigned POST의 `content-length-range` 조건
-  - 저장 key는 서버가 UUID로 만들고 확장자는 허용 목록에서 붙임 (사용자가 보낸 파일 이름을 경로로 쓰지 않음)
+  - ✅ Presigned URL을 발급할 때 Content-Type을 허용 목록(`image/webp`, `image/png`, `image/jpeg`, `video/mp4`)으로 제한하고 서명에 포함. `text/html`, `image/svg+xml`, JS → 400 (`MediaUploadServiceTest`)
+  - ✅ 파일 크기 제한: 요청한 크기를 한도(이미지 5MB, 영상 50MB)와 비교하고 **서명에 `Content-Length`를 넣어** 그 크기로만 올라가게 함 (`MediaUploadServiceTest`). Presigned POST의 `content-length-range`는 1단계 R2가 POST 업로드를 지원하지 않아 쓰지 않음
+  - ✅ 저장 key는 서버가 UUID로 만들고 확장자는 허용 목록에서 붙임 (파일 이름을 받지 않음, `MediaUploadServiceTest`)
   - ✅ 장면·표지에 key를 저장할 때도 형식(`scenes/…`, `covers/…`, 허용 확장자)만 받음: `../../etc/passwd`, `.svg`, 외부 URL → 400 (`AdminPublishApiTest`)
   - S3 버킷은 비공개, CloudFront로만 읽기(1단계 R2는 연결한 도메인으로만 읽기). 실행될 수 있는 파일(html, svg, js)은 허용하지 않음
-- **검증**: 허용하지 않은 Content-Type으로 URL 요청 → 400
+- **검증**: 허용하지 않은 Content-Type·한도 초과 → 400, 서명에 content-type·content-length 포함 (✅ 단위 테스트). 서명과 다른 형식·크기로 실제로 올렸을 때 저장소가 거절하는지는 배포 때 R2로 확인 ⏳
 
 ## 13. 깃허브 `.env` 노출 🔧
 - **막는 방법**

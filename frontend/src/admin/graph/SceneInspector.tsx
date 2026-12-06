@@ -10,6 +10,7 @@ import {
   updateScene,
 } from '../api'
 import type { EndingResult, EpisodeGraph, GraphChoice, GraphScene, SceneRequest } from '../types'
+import { MediaUploadButton } from '../MediaUploadButton'
 import { formatDialogue, parseDialogue } from './layout'
 
 type Props = {
@@ -397,8 +398,8 @@ export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange
               title="scenes/이름.webp|png|jpg|mp4 (영문 소문자·숫자·-)"
               onChange={(e) => set('mediaKey', e.target.value)}
             />
-            <span className="t-caption muted">업로드는 배포 준비 때 붙여요. 지금은 올려 둔 파일의 key를 적어요.</span>
           </label>
+          <MediaUploadButton purpose="SCENE" disabled={!canEdit} onUploaded={(key) => set('mediaKey', key)} />
           {scene.mediaKey === blankToNull(form.mediaKey) && <MediaPreview scene={scene} />}
 
           <label className="admin-field">
