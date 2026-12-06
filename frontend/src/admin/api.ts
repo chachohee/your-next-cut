@@ -8,6 +8,11 @@ import type {
   AdminStoryDetail,
   AdminStorySummary,
   AuditLogPage,
+  EpisodeGraph,
+  GraphChoice,
+  GraphScene,
+  GraphValidation,
+  SceneRequest,
   StoryRequest,
 } from './types'
 
@@ -95,6 +100,25 @@ export const updateStory = (id: number, body: StoryRequest) => adminApi<void>('P
 export const createEpisode = (storyId: number, title: string) =>
   adminApi<AdminEpisodeItem>('POST', `/stories/${storyId}/episodes`, { title })
 export const updateEpisode = (id: number, title: string) => adminApi<void>('PATCH', `/episodes/${id}`, { title })
+
+// ---------- 그래프 에디터 (4.1, 4.2) ----------
+export const fetchGraph = (episodeId: string) =>
+  adminApi<EpisodeGraph>('GET', `/episodes/${encodeURIComponent(episodeId)}/graph`)
+export const fetchValidation = (episodeId: number) => adminApi<GraphValidation>('GET', `/episodes/${episodeId}/validation`)
+export const publishEpisode = (episodeId: number) => adminApi<void>('POST', `/episodes/${episodeId}/publish`)
+export const changeStartScene = (episodeId: number, sceneId: number) =>
+  adminApi<void>('PUT', `/episodes/${episodeId}/start-scene`, { sceneId })
+export const createScene = (episodeId: number, body: SceneRequest) =>
+  adminApi<GraphScene>('POST', `/episodes/${episodeId}/scenes`, body)
+export const updateScene = (id: number, body: SceneRequest) => adminApi<void>('PATCH', `/scenes/${id}`, body)
+export const deleteScene = (id: number) => adminApi<void>('DELETE', `/scenes/${id}`)
+export const createChoice = (sceneId: number, toSceneId: number, label: string) =>
+  adminApi<GraphChoice>('POST', `/scenes/${sceneId}/choices`, { toSceneId, label })
+export const updateChoice = (id: number, toSceneId: number, label: string) =>
+  adminApi<void>('PATCH', `/choices/${id}`, { toSceneId, label })
+export const deleteChoice = (id: number) => adminApi<void>('DELETE', `/choices/${id}`)
+export const reorderChoices = (sceneId: number, choiceIds: number[]) =>
+  adminApi<void>('PUT', `/scenes/${sceneId}/choice-order`, { choiceIds })
 
 // ---------- 관리자 계정·수정 이력 (4.0-3, 4.0-4, 루트 전용) ----------
 export const fetchAccounts = () => adminApi<AdminAccount[]>('GET', '/accounts')

@@ -14,6 +14,9 @@ import org.jspecify.annotations.Nullable;
 /** 에디터 화면 전체 (api.md 4.1). 노드 좌표는 저장하지 않고 프론트가 자동 배치 */
 public record GraphResponse(
         Long episodeId,
+        Long storyId,
+        String storyTitle,
+        int episodeNo,
         String title,
         PublishStatus status,
         @Nullable Long startSceneId,
@@ -22,7 +25,8 @@ public record GraphResponse(
 
     public static GraphResponse of(Episode episode, List<Scene> scenes, List<Choice> choices,
                                    Function<String, String> mediaUrl) {
-        return new GraphResponse(episode.getId(), episode.getTitle(), episode.getStatus(),
+        return new GraphResponse(episode.getId(), episode.getStory().getId(), episode.getStory().getTitle(),
+                episode.getEpisodeNo(), episode.getTitle(), episode.getStatus(),
                 episode.getStartScene() == null ? null : episode.getStartScene().getId(),
                 scenes.stream().map(s -> SceneItem.of(s, mediaUrl)).toList(),
                 choices.stream().map(ChoiceItem::from).toList());

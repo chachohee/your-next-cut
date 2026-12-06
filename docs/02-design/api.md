@@ -417,6 +417,9 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 ```json
 {
   "episodeId": 2,
+  "storyId": 1,
+  "storyTitle": "정전 3분",
+  "episodeNo": 1,
   "title": "1화",
   "status": "DRAFT",
   "startSceneId": 301,
@@ -433,7 +436,7 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
   ]
 }
 ```
-쿼리 3번(회차, 장면, 선택지).
+쿼리 3번(회차+작품 fetch join, 장면, 선택지). 작품 제목·회차 번호는 에디터 위쪽 경로 표시용.
 
 **장면 추가·수정** (`POST /episodes/{id}/scenes`, `PATCH /scenes/{id}`): 에디터 화면 값을 통째로 보냅니다.
 ```json

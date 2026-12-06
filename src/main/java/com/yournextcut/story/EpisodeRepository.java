@@ -33,6 +33,10 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     @Query("SELECT e FROM Episode e WHERE e.id = :id")
     Optional<Episode> findByIdForUpdate(Long id);
 
+    /** 에디터 위쪽 경로(작품 / 회차)에 작품 제목이 필요해 같이 읽음 */
+    @Query("SELECT e FROM Episode e JOIN FETCH e.story WHERE e.id = :id")
+    Optional<Episode> findWithStory(Long id);
+
     @Query("SELECT COALESCE(MAX(e.episodeNo), 0) FROM Episode e WHERE e.story.id = :storyId")
     int findMaxEpisodeNo(Long storyId);
 
