@@ -1,0 +1,56 @@
+/* 아래에서 올라오는 시트 (Figma 09). 화면 폭은 .screen과 같은 최대 480px */
+.erase-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 100dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: none;
+  /* Figma 시트 윗모서리 20 */
+  border-radius: 20px 20px 0 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.erase-sheet::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.erase-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-24) var(--space-24) calc(var(--space-32) + env(safe-area-inset-bottom));
+}
+
+.erase-sheet__body > * {
+  margin: 0;
+}
+
+.erase-sheet__body h2 {
+  margin-top: var(--space-4);
+}
+
+.erase-sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-top: var(--space-20);
+}
+
+.erase-sheet__error {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .erase-sheet[open] {
+    animation: erase-sheet-up 200ms ease-out;
+  }
+}
+
+@keyframes erase-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
