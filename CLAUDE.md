@@ -5,7 +5,7 @@
 ## 프로젝트
 - **다음 컷은 네가 (your-next-cut)**: 인스타 릴스로 선택지 직전까지 보고, 웹(PWA)에서 직접 골라 진행하는 1인칭 선택형 애니 서비스
 - 풀스택 **포트폴리오** 프로젝트입니다. 기획·설계·구현·운영 데이터·개선 과정을 모두 문서로 남깁니다.
-- 현재 단계: MVP 사용자 API·관리자 API(로그인·편집·검증·공개) 완료. 프론트 사용자 화면 MVP 완료(홈·작품 상세·플레이·엔딩·엔딩 도감). 관리자 화면 MVP 완료(로그인·작품·회차·장르·계정·이력·그래프 에디터). 관리자 계정·권한·수정 이력 완료(서버·화면), 그래프 에디터 완료(`admin/graph/`). 배포 준비 중(운영 이미지·CI·미디어 업로드 완료, 다음 이력 이관·배포). KPI 지표는 운영 데이터가 생긴 뒤
+- 현재 단계: MVP 사용자 API·관리자 API(로그인·편집·검증·공개) 완료. 프론트 사용자 화면 MVP 완료(홈·작품 상세·플레이·엔딩·엔딩 도감). 관리자 화면 MVP 완료(로그인·작품·회차·장르·계정·이력·그래프 에디터). 관리자 계정·권한·수정 이력 완료(서버·화면), 그래프 에디터 완료(`admin/graph/`). 배포 준비 중(운영 이미지·CI·미디어 업로드·이력 보관 완료, 다음 배포). KPI 지표는 운영 데이터가 생긴 뒤
 
 ## 스택
 | 영역 | 기술 |
@@ -28,7 +28,7 @@
 - DB 스키마는 `src/main/resources/db/migration`의 Flyway 파일로만 바꿉니다. 적용된 파일은 고치지 않고 새 버전(`V3__...sql`)을 추가합니다. JPA는 `ddl-auto: validate`
 
 ## 코드 구조 (`com.yournextcut`)
-- 기능(도메인)별 패키지: `genre`, `story`(작품·회차·장면·선택지), `visitor`, `play`(세션·선택 로그), `event`, `stat`(선택 비율 집계), `ending`(엔딩 도감), `admin`(관리자 로그인·계정·권한·수정 이력: `admin.account`, `admin.audit`). 관리자 기능은 각 도메인의 `admin` 하위 패키지(`genre.admin`, `story.admin`)에 `Admin*Controller`·`Admin*Service`로 둠
+- 기능(도메인)별 패키지: `genre`, `story`(작품·회차·장면·선택지), `visitor`, `play`(세션·선택 로그), `event`, `stat`(선택 비율 집계), `ending`(엔딩 도감), `admin`(관리자 로그인·계정·권한·수정 이력과 연 1회 보관: `admin.account`, `admin.audit`). 관리자 기능은 각 도메인의 `admin` 하위 패키지(`genre.admin`, `story.admin`)에 `Admin*Controller`·`Admin*Service`로 둠
 - `global`: 설정, `BaseTimeEntity`(created_at·updated_at Auditing), 에러 처리
 - 에러는 `throw new BusinessException(ErrorCode.XXX)`로 던지면 `GlobalExceptionHandler`가 ProblemDetail + `code`로 응답. 새 code는 `ErrorCode`와 [api.md](docs/02-design/api.md) 에러 표에 같이 추가
 - 방문자가 필요한 API는 컨트롤러 파라미터에 `@CurrentVisitor UUID visitorId`. `X-Visitor-Id` 헤더를 읽고 등록된 방문자인지 확인함 (없으면 401 `VISITOR_NOT_FOUND`, `required = false`면 null)
