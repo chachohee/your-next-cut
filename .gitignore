@@ -15,3 +15,6 @@ HELP.md
 *.key
 *.p12
 application-local.yml
+
+# 배포 확인 때 생기는 백업 파일 (deploy/backup.sh)
+backups/

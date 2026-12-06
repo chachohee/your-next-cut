@@ -4,11 +4,13 @@
 **코드는 두 단계에서 같고, 설정값(주소·키)과 데이터만 바뀌도록** 만듭니다.
 
 ## 1단계: 무료 (지금)
+Oracle Cloud는 **서버를 빌리는 곳**(2단계의 EC2 자리)입니다. DB는 그 서버 안에서 띄우는 MySQL 그대로이고 Oracle Database는 쓰지 않습니다. 서버 설정·배포 순서는 [deploy.md](../03-implementation/deploy.md)
 
 ```mermaid
 flowchart LR
     IG[Instagram 릴스] -->|프로필 링크 + UTM| FE[React PWA / 관리자 에디터]
-    FE -->|모든 요청, 도메인 하나| NG[nginx]
+    FE -->|모든 요청, 도메인 하나| CF[Cloudflare HTTPS]
+    CF --> NG[nginx]
     subgraph VM[Oracle Cloud Always Free 서버 1대, Docker Compose]
         NG -->|/api/*| API[Spring Boot]
         NG -->|화면 파일| STATIC[(빌드된 프론트)]
@@ -25,11 +27,15 @@ flowchart LR
 | DB | 같은 서버의 MySQL 컨테이너 (외부 포트 없음) | 같은 방식 또는 RDS [ ] | `mysqldump` → 복원 |
 | 화면 파일 | 같은 서버의 nginx | S3 + CloudFront | 빌드 결과 올리는 곳 |
 | 이미지·영상·이력 보관 | Cloudflare R2 (S3와 같은 API) | S3 | 엔드포인트·키 환경 변수, 파일 복사 |
-| HTTPS | 도메인 방식 [ ] (아래) | CloudFront + ACM | DNS |
+| HTTPS | 도메인을 사면: Cloudflare(사용자 쪽) + 원본 인증서(Cloudflare → nginx, Full strict). 도메인 [ ] (아래) | CloudFront + ACM | DNS |
 
 - **도메인 하나 구조는 그대로** (Notion T-13): nginx가 `/api/*`는 Spring으로, 나머지는 프론트 빌드 파일로 보냄 → CORS 없음, 관리자 세션 쿠키 `SameSite=Strict` 유지
 - **S3 코드는 AWS SDK로 한 번만**: R2가 S3 API를 따르므로 Presigned URL 발급·이력 업로드 코드는 엔드포인트만 설정으로 받음
 - **실제 IP**: Spring은 같은 Docker 네트워크의 nginx가 보낸 `X-Forwarded-For`만 믿음. nginx는 받은 헤더에 덧붙이지 않고 접속한 주소로 **덮어씀** (브라우저가 보낸 값으로 위조 방지)
+  - Cloudflare를 거치면 nginx가 보는 접속 주소는 Cloudflare 서버 → **Cloudflare IP 범위에서 온 요청만** `CF-Connecting-IP`를 실제 IP로 씀 (`deploy/nginx/cloudflare-real-ip.conf`). 다른 곳에서 보낸 `CF-Connecting-IP`·`X-Forwarded-For`는 무시 (로컬에서 확인)
+- **보안 헤더**는 nginx가 붙임: CSP(스크립트·스타일은 우리 파일만, 이미지·영상은 R2 공개 주소, 업로드는 R2 저장소 주소만), HSTS, `nosniff`
+- **배포**: main에 머지하면 GitHub Actions가 서버 CPU(ARM)용 이미지를 만들어 SSH로 보내고 교체 (이미지 저장소 없이)
+- **백업**: 매일 `mysqldump` → 서버 7일치 + R2 `backups/` 30일
 - DB 포트는 밖으로 열지 않음 (같은 Docker 네트워크의 Spring만 접속)
 
 ### 정할 것: 도메인 [ ]
