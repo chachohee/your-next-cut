@@ -36,7 +36,7 @@
     - **문의: `contact@yournextcut.com`** — Cloudflare 이메일 라우팅(무료)으로 개인 메일에 전달, 개인 메일 주소를 공개하지 않음. 전화번호는 적지 않음(시행령 31조 "전화번호 등 연락처")
     - 방침·약관 변경 알림: 7일 전, 이용자에게 불리하면 30일 전 (전자상거래 표준약관 관행)
     - 국외 이전에 이전받는 자 연락처 추가 (법 28조의8 2항): Cloudflare `privacyquestions@cloudflare.com`, Oracle 개인정보 문의 양식
-  - 남은 `[ 미정 ]` (값은 `frontend/src/pages/legal/operator.ts` 한 곳): **운영자 성명**(개인 운영이라 부서 대신 성명), **시행일**(첫 공개일), R2 백업 저장 위치(대시보드 → R2 → 버킷 → Settings의 Location), AI 이미지 도구
+  - 남은 `[ 미정 ]` (값은 `frontend/src/pages/legal/operator.ts` 한 곳): 운영자 성명은 차초희로 채움 ✅, **시행일**(첫 공개일 = Oracle 서버에 첫 배포하는 날), R2 백업 저장 위치(대시보드 → R2 → 버킷 → Settings의 Location), AI 이미지 도구
 - 2차에 항목 추가: 소셜 로그인으로 받는 정보, 결제(PG사 위탁), 거래 기록 법정 보관 기간
 
 ## 2. 이용약관 🚀 (초안 ✅, 2차에 유료 조항 추가 💳)
