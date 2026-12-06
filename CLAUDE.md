@@ -20,6 +20,7 @@
 - `./gradlew bootRun`: 실행. `compose.yaml`의 MySQL 8.4를 Spring Boot가 자동으로 띄우고 내림 (호스트 포트 3307)
 - `./gradlew test`: 테스트. Testcontainers가 MySQL을 띄우고 Flyway 마이그레이션까지 적용
 - `./gradlew build`: 빌드 + 테스트
+- `docker build -t your-next-cut-api .`: 운영 이미지 (`Dockerfile`, 프로필 `prod` = `application-prod.yml`, 값은 모두 환경 변수). CI(`.github/workflows/ci.yml`)가 PR마다 서버 테스트·프론트 린트/빌드·이미지 빌드를 돌림
 - 동시성 테스트 결과는 Gradle 콘솔이 실패 메시지를 보여주지 않으므로 `build/test-results/test/*.xml`에서 확인. 경합이 실제로 생기는지(안전장치를 빼면 실패하는지)도 한 번 확인
 - 여러 스레드가 실제로 커밋해야 하는 동시성 테스트는 `@CommittingIntegrationTest` (롤백 없음, 데이터는 테스트가 직접 지움)
 - API 통합 테스트는 `@IntegrationTest`(테스트 패키지 `support`)를 붙임: 컨텍스트·MySQL 컨테이너 공유, 테스트마다 롤백. `QueryCounter`로 API 한 번의 SQL 수를 확인 (N+1 검사)
