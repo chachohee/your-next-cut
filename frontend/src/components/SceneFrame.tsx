@@ -11,13 +11,15 @@ type Props = {
   placeholder: string
   /** 네 귀퉁이 모두(작은 썸네일), 위쪽 둘(아래가 그라데이션으로 이어지는 커버), 오른쪽 위만(큰 카드) */
   corners?: 'all' | 'top' | 'top-right'
+  /** 화면의 주인공 이미지(플레이 장면): 미루지 않고 먼저 받음. 목록 썸네일은 화면에 보일 때 받음(lazy) */
+  priority?: boolean
 }
 
 /**
  * 작품·장면 이미지 자리.
  * 이미지가 없거나 불러오지 못하면 와이어프레임처럼 컷 표시(모서리 선)만 보여줌
  */
-export function SceneFrame({ imageUrl, mediaType, alt = '', placeholder, corners = 'all' }: Props) {
+export function SceneFrame({ imageUrl, mediaType, alt = '', placeholder, corners = 'all', priority = false }: Props) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const showImage = imageUrl && imageUrl !== failedUrl
 
@@ -41,7 +43,8 @@ export function SceneFrame({ imageUrl, mediaType, alt = '', placeholder, corners
           className="scene-frame__image"
           src={imageUrl}
           alt={alt}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           onError={() => setFailedUrl(imageUrl)}
         />
       ) : (

@@ -5,6 +5,7 @@ import { advance, choose, fetchSession } from '../../api/play'
 import type { Choice, ChooseResponse, PlayResponse, Progress, Scene } from '../../api/types'
 import { SceneFrame } from '../../components/SceneFrame'
 import { useApi } from '../../hooks/useApi'
+import { preloadImage } from '../../media'
 import { themeOf } from '../../theme'
 import { NotFoundPage } from '../NotFoundPage'
 import { ChoicePanel } from './ChoicePanel'
@@ -73,6 +74,8 @@ function PlayView({ initial }: { initial: PlayResponse }) {
     else
       run(async () => {
         const moved = await advance(sessionId)
+        // 이미지가 준비된 뒤 장면을 바꿈 (기다리는 동안 busy라 버튼은 '불러오는 중')
+        await preloadImage(moved.scene.mediaUrl, moved.scene.mediaType)
         show({ scene: moved.scene, progress: moved.progress })
       })
   }
@@ -80,6 +83,9 @@ function PlayView({ initial }: { initial: PlayResponse }) {
   const pick = (choice: Choice) =>
     run(async () => {
       const response = await choose(sessionId, choice.id)
+      // 결과 화면 위쪽에 다음 장면이 바로 보이게. 여기서 받아 두면 '다음' 뒤 장면 화면도 기다림 없음
+      // 고르지 않은 쪽 장면 이미지는 미리 받지 않음: 네트워크 탭에서 보이면 스포일러
+      await preloadImage(response.nextScene.mediaUrl, response.nextScene.mediaType)
       setPhase({ kind: 'result', response })
     })
 
@@ -94,6 +100,7 @@ function PlayView({ initial }: { initial: PlayResponse }) {
             alt={response.nextScene.summary ?? ''}
             placeholder={`SCENE ${response.nextScene.code}`}
             corners="top"
+            priority
           />
           <span className="play-result__fade" aria-hidden="true" />
           <CutBar storyId={episode.storyId} progress={response.progress} />
@@ -126,6 +133,7 @@ function PlayView({ initial }: { initial: PlayResponse }) {
           alt={scene.summary ?? ''}
           placeholder={`SCENE ${scene.code}`}
           corners="top"
+          priority
         />
       </div>
       <span className="play-screen__fade" aria-hidden="true" />
