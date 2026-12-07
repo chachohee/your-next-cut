@@ -1,9 +1,16 @@
 package com.yournextcut.visitor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.yournextcut.event.EventService;
 import com.yournextcut.event.EventType;
+import com.yournextcut.global.error.BusinessException;
+import com.yournextcut.global.error.ErrorCode;
+import com.yournextcut.member.KakaoUnlinkClient;
 import com.yournextcut.play.PlayService;
 import com.yournextcut.support.IntegrationTest;
 import com.yournextcut.support.PlayFixture;
@@ -15,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /** 내 기록 지우기 (api.md 3.11, compliance.md 20번) */
@@ -35,6 +43,9 @@ class EraseMyRecordsApiTest {
 
     @Autowired
     EventService eventService;
+
+    @MockitoBean
+    KakaoUnlinkClient kakao;
 
     PlayFixture f;
     UUID me;
@@ -100,6 +111,58 @@ class EraseMyRecordsApiTest {
         assertThat(mvc.delete().uri("/api/me")).hasStatus(HttpStatus.UNAUTHORIZED);
 
         assertThat(countOf(me)).isEqualTo(new Counts(1, 1, 2, 5));
+    }
+
+    @Test
+    void 카카오_회원이면_카카오_연결을_끊고_회원까지_지운다() {
+        insertMember("KAKAO", "k-100", me);
+
+        assertThat(mvc.delete().uri("/api/me").header("X-Visitor-Id", me.toString()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        verify(kakao).unlink("k-100");
+        assertThat(countOf(me)).isEqualTo(new Counts(0, 0, 0, 0));
+        assertThat(memberCount()).isZero();
+    }
+
+    @Test
+    void 카카오_연결을_끊지_못하면_503이고_아무것도_지우지_않는다() {
+        insertMember("KAKAO", "k-100", me);
+        doThrow(new BusinessException(ErrorCode.SOCIAL_UNLINK_FAILED)).when(kakao).unlink(anyString());
+
+        assertThat(mvc.delete().uri("/api/me").header("X-Visitor-Id", me.toString()))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .bodyJson()
+                .hasPathSatisfying("$.code", v -> assertThat(v).isEqualTo("SOCIAL_UNLINK_FAILED"));
+
+        assertThat(countOf(me)).isEqualTo(new Counts(1, 1, 2, 5));
+        assertThat(memberCount()).isOne();
+    }
+
+    @Test
+    void 구글_회원과_비회원은_연결_끊기_없이_지운다() {
+        insertMember("GOOGLE", "g-100", me);
+
+        mvc.delete().uri("/api/me").header("X-Visitor-Id", me.toString()).exchange();
+        mvc.delete().uri("/api/me").header("X-Visitor-Id", other.toString()).exchange();
+
+        verifyNoInteractions(kakao);
+        assertThat(countOf(me)).isEqualTo(new Counts(0, 0, 0, 0));
+        assertThat(countOf(other)).isEqualTo(new Counts(0, 0, 0, 0));
+        assertThat(memberCount()).isZero();
+    }
+
+    private void insertMember(String provider, String providerUserId, UUID visitor) {
+        LocalDateTime at = LocalDateTime.now();
+        jdbc.update("""
+                INSERT INTO member (provider, provider_user_id, visitor_id, terms_agreed_at, privacy_agreed_at,
+                                    age_confirmed_at, created_at, last_login_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, provider, providerUserId, visitor.toString(), at, at, at, at, at);
+    }
+
+    private long memberCount() {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM member", Long.class);
     }
 
     record Counts(long visitors, long sessions, long choiceLogs, long events) {

@@ -57,3 +57,46 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* 카카오·Google 로그인 버튼: 각 회사 가이드 색을 그대로 씀 (서비스 토큰 색 아님). 다크 화면에서도 같은 색 */
+.social-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 54px;
+  padding: 0 var(--space-20);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-weight: 500;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* 아이콘은 왼쪽에 두고 문구는 버튼 가운데 (두 회사 예시 버튼 모양) */
+.social-btn img {
+  position: absolute;
+  left: var(--space-20);
+}
+
+.social-btn--kakao {
+  background: #fee500;
+  color: rgb(0 0 0 / 85%);
+}
+
+.social-btn--google {
+  background: #ffffff;
+  border-color: #747775;
+  color: #1f1f1f;
+}
+
+.social-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.social-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

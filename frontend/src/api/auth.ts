@@ -8,7 +8,8 @@ import { clearVisitorId, setVisitorId } from './visitor'
 
 export type Provider = 'KAKAO' | 'GOOGLE'
 
-export const PROVIDER_NAME: Record<Provider, string> = { KAKAO: '카카오', GOOGLE: '구글' }
+// 구글은 브랜드 가이드에 맞춰 영문 Google로 씀 (security.md 8번, 로그인 버튼 가이드)
+export const PROVIDER_NAME: Record<Provider, string> = { KAKAO: '카카오', GOOGLE: 'Google' }
 
 export type LoginResult = { visitorId: string; newMember: boolean; mergedSessions: number }
 

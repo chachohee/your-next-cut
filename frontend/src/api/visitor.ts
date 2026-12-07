@@ -3,6 +3,9 @@
  * - 처음 접속하면 POST /api/visitors로 발급받아 localStorage에 저장
  * - 쿠키가 아니라 헤더(X-Visitor-Id)로 보냄: 다른 사이트가 보낸 요청에 자동으로 붙지 않음
  */
+// client.ts도 이 파일을 import함(순환). ApiError는 함수 안에서만 쓰므로 모듈을 읽는 순서와 상관없음
+import { ApiError } from './client'
+
 const STORAGE_KEY = 'ync.visitorId'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -68,7 +71,11 @@ export async function eraseMyRecords(): Promise<void> {
       method: 'DELETE',
       headers: { Accept: 'application/json', 'X-Visitor-Id': visitorId },
     })
-    if (!response.ok && response.status !== 401) throw new Error(`기록 지우기 실패 (${response.status})`)
+    if (!response.ok && response.status !== 401) {
+      // 503 SOCIAL_UNLINK_FAILED(카카오 연결을 못 끊음)는 화면에서 따로 안내하므로 code를 살려 던짐
+      const problem = (await response.json().catch(() => ({}))) as { code?: string; detail?: string }
+      throw new ApiError(response.status, problem.code ?? 'UNKNOWN', problem.detail ?? `기록 지우기 실패 (${response.status})`)
+    }
   }
   clearVisitorId()
 }

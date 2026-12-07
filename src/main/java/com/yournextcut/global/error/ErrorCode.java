@@ -43,7 +43,8 @@ public enum ErrorCode {
     LOGIN_NOT_PENDING(HttpStatus.CONFLICT, "로그인 진행 정보가 없거나 만료되었습니다. 다시 로그인하세요."),
     ADMIN_LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "로그인 실패가 많아 잠겼습니다. 15분 뒤에 다시 시도하세요."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다."),
-    STORAGE_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "파일 저장소가 설정되지 않아 업로드할 수 없습니다.");
+    STORAGE_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "파일 저장소가 설정되지 않아 업로드할 수 없습니다."),
+    SOCIAL_UNLINK_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "카카오 계정 연결을 끊지 못해 탈퇴하지 못했습니다. 잠시 뒤 다시 시도하세요.");
 
     private final HttpStatus status;
     private final String message;
