@@ -10,10 +10,11 @@
 | 형식 | JSON, UTF-8, 날짜는 ISO-8601 (`2026-12-01T10:00:00+09:00`) |
 | 방문자 식별 | 헤더 `X-Visitor-Id: <UUID>`. 처음 접속할 때 `POST /api/visitors`로 발급받아 브라우저 `localStorage`에 저장 |
 | 관리자 인증 | Spring Security 세션 로그인. 루트는 환경 변수, 그 아래 관리자는 DB 계정 + 권한 (4.0-3) |
+| 회원 로그인 | 카카오·구글 OAuth2 (3.12~3.15). 회원 1명 = 대표 방문자 1개: 로그인하면 이 기기도 대표 방문자 UUID를 `X-Visitor-Id`로 씀. 세션은 카카오·구글을 다녀오는 동안만 씀 |
 | 에러 | RFC 9457 `ProblemDetail` 형식 (Spring 6부터 기본 지원) + `code` 필드 |
 | 목록 | 1차 출시 작품이 2개라 페이지네이션 없음. 작품이 늘면 `?page=&size=` 추가 |
 
-**방문자 식별을 쿠키가 아니라 헤더로 한 이유**: 쿠키는 브라우저가 자동으로 보내므로, 쿠키로 식별하면 다른 사이트가 몰래 보낸 요청에도 방문자가 붙어 CSRF 방어가 필요합니다. 헤더는 우리 프론트 코드만 넣을 수 있어 그럴 일이 없습니다. 로그인이 없는 익명 UUID라 헤더로 충분합니다. (처음에는 프론트와 API의 도메인이 달라서였지만, 배포를 도메인 하나로 정한 뒤에도(T-13) 이 이유로 유지)
+**방문자 식별을 쿠키가 아니라 헤더로 한 이유**: 쿠키는 브라우저가 자동으로 보내므로, 쿠키로 식별하면 다른 사이트가 몰래 보낸 요청에도 방문자가 붙어 CSRF 방어가 필요합니다. 헤더는 우리 프론트 코드만 넣을 수 있어 그럴 일이 없습니다. 서버가 만든 추측할 수 없는 UUID라 세션 ID처럼 쓰고, 헤더로 충분합니다. 회원이 생긴 뒤에도 같음(3.12: 로그인 = 다른 기기에서 대표 UUID를 되찾는 방법). (처음에는 프론트와 API의 도메인이 달라서였지만, 배포를 도메인 하나로 정한 뒤에도(T-13) 이 이유로 유지)
 
 ### 에러 응답 예시
 
@@ -45,6 +46,8 @@
 | `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` / `ADMIN_ACCOUNT_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지·관리자 계정 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
 | `SESSION_NOT_FOUND` | 404 | 없는 세션 |
+| `PROVIDER_NOT_FOUND` | 404 | 회원 로그인: 지원하지 않는 로그인 수단 (카카오·구글만) |
+| `LOGIN_NOT_PENDING` | 409 | 회원 로그인: 카카오·구글을 거치지 않았거나, 결과를 이미 읽었거나, 세션이 만료됨(30분) → 다시 로그인 |
 | `SESSION_FINISHED` | 409 | 이미 엔딩에 도달한 세션에 선택 |
 | `CHOICE_NOT_IN_CURRENT_SCENE` | 400 | 현재 장면의 선택지가 아님 (건너뛰기·중복 요청 방지) |
 | `SCENE_NOT_AUTO_ADVANCE` | 400 | 선택지가 있는 장면에서 자동 진행(3.9-1)을 요청함 |
@@ -71,6 +74,8 @@
 | 06 엔딩 | (05 응답의 다음 장면이 엔딩이면 엔딩 정보 포함) |
 | 07 엔딩 도감 | `GET /me/endings?storyId=` |
 | 09 내 기록 지우기 | `DELETE /me` |
+| 10 로그인·가입 동의·로그인 완료 | `POST /auth/login/{provider}`, `GET /auth/result`, `GET·POST /auth/signup` |
+| 홈·엔딩 도감 아래 계정 상자 | `GET /me/account` |
 | 08 관리자 에디터 | `/api/admin/**` (4장) |
 | 공통 | `POST /visitors`, `POST /events` |
 
@@ -287,7 +292,7 @@
 ### 3.11 내 기록 지우기 — `DELETE /api/me`
 이 방문자의 기록을 모두 지웁니다 ([compliance.md](../01-planning/compliance.md) 20번, 화면 09).
 
-- 지우는 것: 플레이 세션, 선택 기록(`choice_log`), 이벤트(`event_log`), 방문자(`visitor`, 첫 유입 경로 포함)
+- 지우는 것: 플레이 세션, 선택 기록(`choice_log`), 이벤트(`event_log`), 방문자(`visitor`, 첫 유입 경로 포함). 회원의 대표 방문자면 회원(`member`)도 지움 = 탈퇴
 - 남는 것: 이미 집계된 선택 비율(`choice_stat`). 누가 골랐는지 알 수 없는 합계
 - 방문자 헤더 필수. 이미 지운 ID면 401 `VISITOR_NOT_FOUND` → 프론트는 지울 게 없다는 뜻이라 성공으로 봄
 - 프론트는 성공하면 `localStorage`의 방문자 ID를 지우고 홈을 새로 엶. 다음 요청 때 새 방문자를 발급받음 (지운 기록과 이어지지 않음)
@@ -295,6 +300,67 @@
 
 ```
 // 204 No Content
+```
+
+### 3.12 회원 로그인 시작 — `POST /api/auth/login/{provider}`
+`provider`: `kakao`, `google` (service-plan.md 8장 F-11). 로그인하지 않아도 플레이할 수 있고, 로그인하면 기록이 계정에 저장돼 다른 기기에서도 이어 봄.
+
+**구조: 회원 1명 = 대표 방문자 1개.** 플레이 기록·엔딩 도감은 지금처럼 방문자에 묶여 있고, 회원은 대표 방문자를 가리킴.
+다른 기기에서 로그인하면 그 기기의 익명 기록을 대표 방문자로 옮기고(합치기), 그 기기도 대표 방문자 UUID를 씀. 그래서 플레이·도감 API는 바뀌지 않음.
+
+1. 프론트: 방문자 헤더를 붙여 이 API 호출 → 서버는 이 기기 방문자를 세션에 적어 둠
+2. 응답 주소(`/api/auth/oauth2/authorization/kakao`)로 이동 → Spring Security가 카카오·구글 로그인 화면으로 보냄
+3. 카카오·구글이 `/api/auth/oauth2/callback/{provider}`로 돌려보냄 → 로그인 식별자(카카오 회원번호, 구글 `sub`)만 읽음
+   - 가입한 회원: 이 기기 기록을 대표 방문자로 합치고 → `/login/complete` (3.13)
+   - 처음: 회원을 만들지 않고 → `/signup` (3.14, 동의를 받은 뒤 만듦)
+   - 취소·실패 → `/login/complete?error`
+
+- 방문자 헤더 필수 (없으면 401): 다른 사이트는 이 헤더를 붙일 수 없어 몰래 로그인을 시작시킬 수 없음. 돌아오는 요청은 OAuth2 `state`로 위조를 막음 (security.md 8번)
+- 합치기: 플레이 세션·이벤트를 대표 방문자로 옮기고(선택 기록은 세션을 따라감) 빈 방문자는 지움. 이 기기가 이미 다른 회원의 대표 방문자면 옮기지 않음
+  - 두 기기에 같은 회차를 하던 세션이 있으면 나중에 시작한 쪽이 이어보기(3.6)가 됨. 엔딩 도감은 합쳐짐
+- 로그아웃: 서버 요청 없음. 프론트가 이 기기에서 대표 UUID를 지우고 새 익명 방문자를 받음 (서버 기록은 그대로, 다시 로그인하면 돌아옴)
+
+```json
+// 200
+{ "authorizationUrl": "/api/auth/oauth2/authorization/kakao" }
+```
+
+### 3.13 로그인 결과 — `GET /api/auth/result`
+가입한 회원이 돌아왔을 때 `/login/complete` 화면이 **한 번** 읽음. 프론트는 `visitorId`를 `localStorage`에 저장하고 이후 `X-Visitor-Id`로 보냄.
+
+- 방문자 헤더 없이 보냄: 이 기기 방문자는 합쳐져 지워졌을 수 있음. 세션 쿠키로만 찾고, 다른 사이트는 응답을 읽을 수 없음(CORS 없음)
+- 한 번 읽으면 지움. 없으면 409 `LOGIN_NOT_PENDING`
+- 로그인 완료 화면은 방문 이벤트(3.2)를 보내지 않음: 지워진 이 기기 방문자로 보내면 401 → 새 익명 방문자를 발급받아 로그인 결과를 덮어쓸 수 있음. "계속하기"가 앱을 새로 열 때 대표 방문자로 보냄
+
+```json
+// 200
+{ "visitorId": "550e8400-e29b-41d4-a716-446655440000", "newMember": false, "mergedSessions": 1 }
+```
+
+### 3.14 가입 — `GET /api/auth/signup`, `POST /api/auth/signup`
+처음 로그인한 사람만. 필수 동의 3개를 받은 뒤에만 회원을 만듦 (compliance.md 6번·만 14세 미만). 미리 체크해 두지 않음.
+
+- `GET`: 가입 동의 화면에 보여 줄 로그인 수단 `{ "provider": "KAKAO" }`. 대기 정보가 없으면 409 `LOGIN_NOT_PENDING`
+- `POST`: 방문자 헤더 필수. 이 기기 방문자를 그대로 대표 방문자로 씀 → 지금까지의 기록이 그대로 이어짐 (이 기기가 다른 회원의 대표 방문자면 새 방문자를 만듦)
+- 저장하는 것: 로그인 식별자, 동의 시각 3개(이용약관·개인정보 수집·이용·만 14세 이상), 가입·마지막 로그인 시각. 닉네임·이메일은 받지 않음
+- 두 번 눌러 이미 가입됐으면 로그인으로 처리
+
+```json
+// Request
+{ "agreeTerms": true, "agreePrivacy": true, "over14": true }
+
+// 201 (하나라도 false면 400 INVALID_REQUEST)
+{ "visitorId": "550e8400-e29b-41d4-a716-446655440000", "newMember": true, "mergedSessions": 0 }
+```
+
+### 3.15 내 계정 — `GET /api/me/account`
+이 기기가 회원으로 로그인돼 있는지(= 지금 방문자가 회원의 대표 방문자인지). 홈·엔딩 도감 아래 계정 상자가 씀.
+
+```json
+// 200
+{ "linked": true, "provider": "KAKAO" }
+// 익명 방문자
+{ "linked": false, "provider": null }
 ```
 
 ## 4. 관리자 API (`/api/admin`)
@@ -574,6 +640,7 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 | `play_session` | `current_scene_id` | 3.9에서 "현재 장면의 선택지인지" 확인. 없으면 매번 `choice_log` 마지막 줄을 따라가야 함 |
 | `visitor` | `first_utm_medium`, `first_utm_campaign` | 릴스별 유입 구분 (KPI 유입 수) |
 | `choice` | `choice_key` (A, B) | 선택 버튼의 A/B 표시 |
+| `member` (새 테이블, V7) | `provider`, `provider_user_id`, `visitor_id`(대표 방문자), 동의 시각 3개, `last_login_at` | 회원 로그인 (3.12~3.15) |
 
 ## 6. 결정 사항
 - **다시 하기는 처음부터만** (MVP): 엔딩에서 `POST /episodes/{id}/sessions`로 새 세션을 만듭니다. 모든 세션이 시작 장면부터 선택 3회를 다 기록하므로 완주율·재플레이율 계산이 단순합니다. "마지막 선택부터 다시"는 운영 데이터를 보고 검토합니다. (와이어프레임 엔딩 화면의 "선택 3부터 다시" 버튼은 "처음부터 다시"로 바꿉니다.)

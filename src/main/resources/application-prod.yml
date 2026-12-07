@@ -1,5 +1,6 @@
 # 운영 (Docker, SPRING_PROFILES_ACTIVE=prod). 값은 모두 서버의 환경 변수로 주입하고 레포에는 넣지 않음
 # 필요한 환경 변수: SPRING_DATASOURCE_URL·USERNAME·PASSWORD, ADMIN_USERNAME, ADMIN_PASSWORD_HASH, MEDIA_BASE_URL
+# 선택: KAKAO_CLIENT_ID·SECRET, GOOGLE_CLIENT_ID·SECRET (회원 로그인. 없으면 로그인만 실패)
 server:
   # 앞단(nginx, 2단계는 CloudFront)이 보낸 X-Forwarded-For·Proto를 Tomcat이 읽음 (architecture.md 실제 IP)
   # native: 내부 네트워크(Docker 네트워크 172.16.0.0/12 등)에서 온 요청의 헤더만 믿음. nginx는 이 헤더를 접속 주소로 덮어씀

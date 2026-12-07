@@ -26,6 +26,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
+  // 로그인(카카오·구글로 이동·돌아오기)은 서버로 바로: 화면 저장본으로 대신하면 안 됨
+  if (url.pathname.startsWith('/api/')) return
+
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)

@@ -1,7 +1,7 @@
 # ERD
 
 > 결정 근거: Notion T-02, T-04, T-05, T-10 · API 명세에 맞춰 컬럼 추가 (2026-12-01, [api.md](api.md) 5장)
-> 실제 스키마: [V1__create_tables.sql](../../src/main/resources/db/migration/V1__create_tables.sql) (컬럼 길이·NULL 여부는 이 파일이 기준)
+> 실제 스키마: [V1__create_tables.sql](../../src/main/resources/db/migration/V1__create_tables.sql) 이후 V2~V7 (컬럼 길이·NULL 여부는 이 파일들이 기준)
 
 ```mermaid
 erDiagram
@@ -19,6 +19,7 @@ erDiagram
     PLAY_SESSION ||--o{ CHOICE_LOG : records
     VISITOR ||--o{ PLAY_SESSION : starts
     VISITOR ||--o{ EVENT_LOG : emits
+    VISITOR ||--o| MEMBER : represents
     ADMIN_ACCOUNT ||--o{ ADMIN_PERMISSION : granted
     ADMIN_ACCOUNT ||--o{ ADMIN_AUDIT_LOG : acts
 
@@ -81,6 +82,17 @@ erDiagram
         int sort_order
         datetime created_at
         datetime updated_at
+    }
+    MEMBER {
+        bigint id PK
+        varchar provider "KAKAO, GOOGLE"
+        varchar provider_user_id "카카오 회원번호, 구글 sub"
+        char visitor_id FK "대표 방문자, UNIQUE"
+        datetime terms_agreed_at
+        datetime privacy_agreed_at
+        datetime age_confirmed_at "만 14세 이상"
+        datetime created_at
+        datetime last_login_at
     }
     VISITOR {
         char id PK "UUID, 비로그인"
@@ -190,6 +202,15 @@ erDiagram
 - "5초 전"은 DB의 `NOW()`가 아니라 애플리케이션 시간으로 계산: `created_at`을 애플리케이션이 넣으므로 같은 기준으로 비교해야 DB 서버 시간대가 달라도 어긋나지 않음
 - `FOR UPDATE`가 없으면 두 서버가 같은 `last_log_id`를 읽고 같은 로그를 각자 더함 → 실측 6만 5천 건이 정확히 두 배로 집계됨 ([구현 노트](../03-implementation/choice-stat-aggregation.md))
 
+### 회원 (V7, [api.md](api.md) 3.12~3.15)
+- **회원 1명 = 대표 방문자 1개** (`member.visitor_id` UNIQUE). 플레이 기록·엔딩 도감은 지금처럼 `visitor`에 묶여 있고, 회원과 기록을 직접 잇지 않음
+  - 다른 기기에서 로그인하면 그 기기 방문자의 세션·이벤트를 대표 방문자로 옮기고(`UPDATE … SET visitor_id`, 선택 기록은 세션을 따라감) 빈 방문자를 지움. 그 기기도 대표 UUID를 씀
+  - 다른 방법(방문자 여러 개가 회원을 가리키고 조회를 회원 기준으로)은 플레이·도감 쿼리를 모두 바꿔야 해서 고르지 않음. 이 방식은 바뀌는 곳이 로그인 때 합치기 한 곳
+  - 합치기의 잠금 순서·격리 수준은 내 기록 지우기와 같음(세션 → 방문자, READ COMMITTED): 그 기기에서 진행 중인 선택·시작 요청과 서로 기다리다 멈추지 않게
+- 로그인 식별자만 저장: `UNIQUE (provider, provider_user_id)`. 닉네임·이메일은 받지 않음 (compliance.md 7번)
+- 동의 시각 3개(이용약관, 개인정보 수집·이용, 만 14세 이상)는 가입할 때 같이 넣음. 동의 전에는 행을 만들지 않음
+- 내 기록 지우기·1년 쓰지 않은 기록 지우기는 대표 방문자를 지울 때 회원도 지움(탈퇴). `last_login_at`도 "쓰는 중" 판단에 넣음
+
 ### 관리자 계정 (Notion T-14)
 - 루트는 환경 변수라 테이블에 없음. `admin_audit_log.admin_id`는 FK를 걸지 않음(루트·로그인 실패는 NULL, 계정은 지우지 않으므로 끊긴 참조가 생기지 않음). 아이디가 바뀌지 않아 `actor_username`으로도 찾을 수 있음
 - 이력은 추가만 하고 수정·삭제 API가 없음. 오래된 기록은 1년에 한 번 S3로 옮기고 지움, S3에서 5년 뒤 자동 삭제 ([api.md](api.md) 4.0-4)
@@ -212,6 +233,8 @@ erDiagram
 | `choice_log` | `(choice_id, created_at)` | 기간별 선택 분석 |
 | `event_log` | `(event_type, created_at)` | KPI 집계 |
 | `admin_account` | UNIQUE `(username)` | 아이디 중복 방지 |
+| `member` | UNIQUE `(provider, provider_user_id)` | 로그인 식별자로 회원 찾기, 중복 가입 방지 |
+| `member` | UNIQUE `(visitor_id)` | 대표 방문자 하나에 회원 하나, 내 계정 조회 |
 | `admin_audit_log` | `(actor_username, id)` | 관리자별 이력 (최신순 페이지) |
 
 ### 그래프 검증

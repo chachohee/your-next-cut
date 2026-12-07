@@ -30,6 +30,7 @@ public enum ErrorCode {
     CHOICE_NOT_FOUND(HttpStatus.NOT_FOUND, "선택지를 찾을 수 없습니다."),
     ADMIN_ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "관리자 계정을 찾을 수 없습니다."),
     SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "플레이 세션을 찾을 수 없습니다."),
+    PROVIDER_NOT_FOUND(HttpStatus.NOT_FOUND, "지원하지 않는 로그인 방식입니다."),
     SESSION_FINISHED(HttpStatus.CONFLICT, "이미 엔딩에 도달한 세션입니다."),
     GRAPH_INVALID(HttpStatus.CONFLICT, "그래프 검증을 통과하지 못해 공개할 수 없습니다."),
     EPISODE_PUBLISHED(HttpStatus.CONFLICT, "공개된 회차는 문구와 미디어만 수정할 수 있습니다."),
@@ -39,6 +40,7 @@ public enum ErrorCode {
     ADMIN_USERNAME_DUPLICATE(HttpStatus.CONFLICT, "이미 있는 아이디입니다."),
     CONCURRENT_EDIT(HttpStatus.CONFLICT, "동시에 같은 내용을 저장했습니다. 다시 시도하세요."),
     CONCURRENT_CHOICE(HttpStatus.CONFLICT, "같은 세션에 선택이 동시에 들어왔습니다."),
+    LOGIN_NOT_PENDING(HttpStatus.CONFLICT, "로그인 진행 정보가 없거나 만료되었습니다. 다시 로그인하세요."),
     ADMIN_LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "로그인 실패가 많아 잠겼습니다. 15분 뒤에 다시 시도하세요."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다."),
     STORAGE_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "파일 저장소가 설정되지 않아 업로드할 수 없습니다.");

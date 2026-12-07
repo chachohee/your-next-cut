@@ -50,6 +50,12 @@ export function clearVisitorId() {
   localStorage.removeItem(STORAGE_KEY)
 }
 
+/** 로그인·가입하면 회원의 대표 방문자 UUID로 바꿈 (api.md 3.13·3.14). 이후 요청은 이 ID로 기록을 읽고 씀 */
+export function setVisitorId(visitorId: string) {
+  if (!UUID.test(visitorId)) throw new Error('방문자 ID 형식이 아님')
+  localStorage.setItem(STORAGE_KEY, visitorId)
+}
+
 /**
  * 내 기록 지우기 (api.md 3.11): 서버 기록을 지우고 이 브라우저의 방문자 ID도 지움.
  * api()를 쓰지 않음: api()는 401이면 새 방문자를 발급받아 다시 보내므로, 방금 만든 빈 방문자를 지우게 됨.

@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import { fetchAllMyEndings, type StoryEndings } from '../api/endings'
 import type { EndingEntry } from '../api/types'
+import { AccountBox } from '../components/AccountBox'
 import { SceneFrame } from '../components/SceneFrame'
 import { SiteFooter } from '../components/SiteFooter'
 import { pad } from '../format'
@@ -140,6 +141,7 @@ function CollectionView({ all, selectedId }: { all: StoryEndings[]; selectedId: 
           )}
         </>
       )}
+      <AccountBox />
       <SiteFooter />
     </div>
   )

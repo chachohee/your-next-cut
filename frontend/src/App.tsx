@@ -2,6 +2,9 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { recordVisit } from './api/events'
 import { HomePage } from './pages/HomePage'
+import { LoginCompletePage } from './pages/auth/LoginCompletePage'
+import { LoginPage } from './pages/auth/LoginPage'
+import { SignupPage } from './pages/auth/SignupPage'
 import { AiNoticePage } from './pages/legal/AiNoticePage'
 import { PrivacyPage } from './pages/legal/PrivacyPage'
 import { TermsPage } from './pages/legal/TermsPage'
@@ -20,8 +23,10 @@ export default function App() {
   const location = useLocation()
 
   // 앱을 열 때 한 번 VISIT (첫 방문이면 이때 방문자 UUID를 발급받음)
+  // 로그인 완료 화면은 빼고: 이 기기 방문자는 방금 회원 기록으로 합쳐져 지워졌음. 여기서 보내면 401 → 새 익명 방문자를 발급받아
+  // 로그인 결과(대표 방문자)를 덮어쓸 수 있음. "계속하기"가 앱을 새로 열 때 대표 방문자로 VISIT를 남김
   useEffect(() => {
-    if (visited || location.pathname.startsWith('/admin')) return
+    if (visited || location.pathname.startsWith('/admin') || location.pathname === '/login/complete') return
     visited = true
     recordVisit(location.pathname)
   }, [location.pathname])
@@ -32,6 +37,10 @@ export default function App() {
       <Route path="/stories/:storyId" element={<StoryDetailPage />} />
       <Route path="/sessions/:sessionId" element={<PlayPage />} />
       <Route path="/endings" element={<EndingCollectionPage />} />
+      {/* 회원 로그인 (api.md 3.12~3.14) */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/login/complete" element={<LoginCompletePage />} />
       {/* 09 내 기록 지우기: 홈 위에 확인 시트 */}
       <Route
         path="/me/records"

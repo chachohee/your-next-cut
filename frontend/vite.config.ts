@@ -35,7 +35,9 @@ export default defineConfig({
   server: {
     proxy: {
       // 백엔드를 다른 포트로 띄웠으면 API_TARGET=http://localhost:8081 npm run dev
-      '/api': process.env.API_TARGET ?? 'http://localhost:8080',
+      // changeOrigin: false = 브라우저가 보낸 Host(localhost:5173)를 그대로 넘김. 문자열로만 쓰면 Vite가 true로 바꿔
+      // 서버가 자기 주소를 백엔드 포트로 알게 되고, 카카오·구글 로그인 뒤 돌아올 주소가 백엔드 포트가 됨 (운영 nginx도 Host를 그대로 넘김)
+      '/api': { target: process.env.API_TARGET ?? 'http://localhost:8080', changeOrigin: false },
     },
   },
 })
