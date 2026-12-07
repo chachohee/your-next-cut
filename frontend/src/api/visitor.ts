@@ -53,6 +53,15 @@ export function clearVisitorId() {
   localStorage.removeItem(STORAGE_KEY)
 }
 
+/**
+ * 저장된 ID가 아직 sent일 때만 지움. 요청을 보낸 사이에 ID가 바뀌었으면(다른 탭에서 로그인해 대표 방문자로 바뀜) 그대로 둠:
+ * 로그인할 때 서버가 옛 기기 방문자를 지우므로, 그 ID로 이미 보낸 요청은 401을 받음. 그때 무조건 지우면 방금 저장한
+ * 회원 ID까지 지워 새 익명 방문자가 생김 (MergeConcurrencyTest에서 옛 ID의 선택 요청이 401로 끝나는 것을 보고 찾음)
+ */
+export function clearVisitorIdIf(sent: string) {
+  if (localStorage.getItem(STORAGE_KEY) === sent) clearVisitorId()
+}
+
 /** 로그인·가입하면 회원의 대표 방문자 UUID로 바꿈 (api.md 3.13·3.14). 이후 요청은 이 ID로 기록을 읽고 씀 */
 export function setVisitorId(visitorId: string) {
   if (!UUID.test(visitorId)) throw new Error('방문자 ID 형식이 아님')
