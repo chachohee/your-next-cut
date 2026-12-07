@@ -83,16 +83,21 @@ export function HomePage() {
           <p className="t-label-sm muted">YOUR NEXT CUT</p>
           <h1 className="t-display-lg">다음 컷은 네가</h1>
         </div>
-        <Link to="/endings" className="t-caption home-header__dex">
-          엔딩 도감
-          {dex && dex.total > 0 && (
-            <span className="t-label home-header__count">
-              {' '}
-              {dex.found}/{dex.total}
-              <span className="visually-hidden"> 발견</span>
-            </span>
-          )}
-        </Link>
+        <nav className="home-header__links" aria-label="내 기록">
+          <Link to="/me/library" className="t-caption home-header__dex">
+            보관함
+          </Link>
+          <Link to="/endings" className="t-caption home-header__dex">
+            엔딩 도감
+            {dex && dex.total > 0 && (
+              <span className="t-label home-header__count">
+                {' '}
+                {dex.found}/{dex.total}
+                <span className="visually-hidden"> 발견</span>
+              </span>
+            )}
+          </Link>
+        </nav>
       </header>
 
       <nav className="genre-chips" aria-label="장르">

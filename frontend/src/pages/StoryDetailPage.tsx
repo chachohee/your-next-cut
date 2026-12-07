@@ -6,6 +6,7 @@ import { fetchCurrentSession, startSession } from '../api/play'
 import type { EpisodeSummary, StoryDetail } from '../api/types'
 import { SceneFrame } from '../components/SceneFrame'
 import { SiteFooter } from '../components/SiteFooter'
+import { BookmarkButton } from '../components/BookmarkButton'
 import { useApi } from '../hooks/useApi'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { genreLabel, pad } from '../format'
@@ -147,7 +148,10 @@ function StoryDetailView({ story }: { story: StoryDetail }) {
           <Link to="/" className="detail-nav__link">
             <span aria-hidden="true">← </span>홈
           </Link>
-          <ShareButton title={story.title} />
+          <span className="detail-nav__group">
+            <BookmarkButton storyId={story.id} className="detail-nav__link" />
+            <ShareButton title={story.title} />
+          </span>
         </nav>
       </div>
 

@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * "내 기록 지우기" (compliance.md 20번)와 1년 동안 쓰지 않은 기록 지우기(개인정보처리방침 2번):
- * 방문자의 플레이 세션·선택 기록·이벤트·방문자 자신을 지움. 회원의 대표 방문자면 회원(로그인 식별자)도 지움.
+ * 방문자의 플레이 세션·선택 기록·이벤트·보관함·방문자 자신을 지움. 회원의 대표 방문자면 회원(로그인 식별자)도 지움.
  * 이미 집계된 선택 비율(choice_stat)은 누가 골랐는지 알 수 없는 합계라 남김.
  *
  * <p>동시에 들어오는 플레이 요청과 서로 기다리다 멈추지(데드락) 않게 잠금 순서를 맞춤:
@@ -91,6 +91,7 @@ public class VisitorErasureService {
                 """, id);
         jdbc.update("DELETE FROM play_session WHERE visitor_id = ?", id);
         jdbc.update("DELETE FROM event_log WHERE visitor_id = ?", id);
+        jdbc.update("DELETE FROM story_bookmark WHERE visitor_id = ?", id);
         jdbc.update("DELETE FROM member WHERE visitor_id = ?", id);
         jdbc.update("DELETE FROM visitor WHERE id = ?", id);
     }

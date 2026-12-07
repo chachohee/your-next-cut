@@ -10,6 +10,11 @@
   margin: 0;
 }
 
+.home-header__links {
+  display: flex;
+  gap: var(--space-16);
+}
+
 .home-header__dex {
   padding-bottom: var(--space-4);
 }

@@ -27,6 +27,11 @@
   color: var(--on-scene);
 }
 
+.detail-nav__group {
+  display: flex;
+  gap: var(--space-16);
+}
+
 .detail-nav__link {
   padding: var(--space-8) 0;
   border: 0;

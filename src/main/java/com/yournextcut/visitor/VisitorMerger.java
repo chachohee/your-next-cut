@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 로그인할 때 이 기기의 익명 기록을 회원의 대표 방문자로 옮김 (api.md 3.13, erd.md MEMBER).
- * 플레이 세션·이벤트의 visitor_id만 바꾸면 선택 기록(세션에 묶임)도 같이 따라가고, 옮긴 뒤 빈 방문자는 지움.
+ * 플레이 세션·이벤트·보관함의 visitor_id만 바꾸면 선택 기록(세션에 묶임)도 같이 따라가고, 옮긴 뒤 빈 방문자는 지움.
  *
  * <p>이어보기는 "끝나지 않은 세션 중 id가 가장 큰 것"이라, 두 기기에 같은 회차를 하던 세션이 있으면
  * 나중에 시작한 쪽이 이어보기가 됨. 엔딩 도감은 두 기기에서 본 엔딩이 합쳐짐. 그래서 따로 고를 것이 없음
@@ -36,6 +36,14 @@ public class VisitorMerger {
         }
         int sessions = jdbc.update("UPDATE play_session SET visitor_id = ? WHERE visitor_id = ?", toId, fromId);
         jdbc.update("UPDATE event_log SET visitor_id = ? WHERE visitor_id = ?", toId, fromId);
+        // 보관함: 두 기기에 같은 작품이 있으면 대표 방문자 쪽을 남기고(먼저 보관한 시각 유지), 나머지는 옮김
+        jdbc.update("""
+                INSERT INTO story_bookmark (visitor_id, story_id, created_at)
+                SELECT * FROM (SELECT ? AS visitor_id, story_id, created_at AS moved_at
+                               FROM story_bookmark WHERE visitor_id = ?) AS moved
+                ON DUPLICATE KEY UPDATE created_at = LEAST(story_bookmark.created_at, moved.moved_at)
+                """, toId, fromId);
+        jdbc.update("DELETE FROM story_bookmark WHERE visitor_id = ?", fromId);
         jdbc.update("DELETE FROM visitor WHERE id = ?", fromId);
         return sessions;
     }

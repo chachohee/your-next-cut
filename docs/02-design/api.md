@@ -77,6 +77,8 @@
 | 09 내 기록 지우기 | `DELETE /me` |
 | 10 로그인·가입 동의·로그인 완료 | `POST /auth/login/{provider}`, `GET /auth/result`, `GET·POST /auth/signup` |
 | 홈·엔딩 도감 아래 계정 상자 | `GET /me/account` |
+| 11 보관함 (최근 플레이 + 나중에 볼 작품) | `GET /me/plays`, `GET /me/bookmarks` |
+| 02 작품 상세의 보관 버튼 | `GET·PUT·DELETE /me/bookmarks/{storyId}` |
 | 08 관리자 에디터 | `/api/admin/**` (4장) |
 | 공통 | `POST /visitors`, `POST /events` |
 
@@ -293,7 +295,7 @@
 ### 3.11 내 기록 지우기 — `DELETE /api/me`
 이 방문자의 기록을 모두 지웁니다 ([compliance.md](../01-planning/compliance.md) 20번, 화면 09).
 
-- 지우는 것: 플레이 세션, 선택 기록(`choice_log`), 이벤트(`event_log`), 방문자(`visitor`, 첫 유입 경로 포함). 회원의 대표 방문자면 회원(`member`)도 지움 = 탈퇴
+- 지우는 것: 플레이 세션, 선택 기록(`choice_log`), 이벤트(`event_log`), 보관함(`story_bookmark`), 방문자(`visitor`, 첫 유입 경로 포함). 회원의 대표 방문자면 회원(`member`)도 지움 = 탈퇴
 - 탈퇴(카카오 회원): 지우기 전에 카카오 "연결 끊기" API를 부름 (카카오 가이드: 탈퇴 과정에 연결 해제 요청을 반드시 포함). 액세스 토큰을 저장하지 않아 앱 어드민 키(`KAKAO_ADMIN_KEY`) + 회원번호로 호출
   - 끊기에 실패하면 503 `SOCIAL_UNLINK_FAILED`, 아무것도 지우지 않음. 이미 끊긴 사용자(카카오 `-101`)는 성공으로 봄
   - 외부 호출은 기록을 지우는 DB 트랜잭션 밖에서 먼저 함 (기다리는 동안 행을 잠가 두지 않게)
@@ -368,6 +370,41 @@
 { "linked": true, "provider": "KAKAO" }
 // 익명 방문자
 { "linked": false, "provider": null }
+```
+
+### 3.16 나중에 볼 작품 — `/api/me/bookmarks`
+작품을 보관함에 담아 두기. 엔딩 도감처럼 **방문자에 묶음**: 로그인하지 않아도 쓰고, 로그인하면 대표 방문자로 합쳐짐(3.12, 같은 작품은 하나만 남기고 먼저 담은 시각 유지). 내 기록 지우기·탈퇴·1년 삭제(3.11) 때 같이 지움.
+
+| Method | Path | 응답 |
+|---|---|---|
+| GET | `/me/bookmarks` | 최근에 담은 순, 공개 작품만, 최대 100개 |
+| GET | `/me/bookmarks/{storyId}` | `{ "bookmarked": true }` (작품 상세 버튼 상태) |
+| PUT | `/me/bookmarks/{storyId}` | 204. 이미 있으면 그대로(처음 담은 시각 유지). 없거나 공개 전 작품이면 404 `STORY_NOT_FOUND` |
+| DELETE | `/me/bookmarks/{storyId}` | 204. 없어도 204 |
+
+- 담기·빼기가 `PUT`·`DELETE`인 이유: 같은 요청을 여러 번 보내도 결과가 같음 → 버튼을 빠르게 두 번 눌러도, 네트워크가 재시도해도 상태가 꼬이지 않음
+- 담아 둔 작품이 나중에 비공개가 되면 목록에서만 빠짐(기록은 남아 다시 공개되면 보임)
+- 방문자 헤더 필수 (없으면 401)
+
+```json
+// GET /me/bookmarks → 200
+[{ "storyId": 1, "title": "우산 하나 거리", "logline": "…", "thumbnailUrl": "https://…", "primaryGenre": "ROMANCE",
+   "bookmarkedAt": "2026-12-07T21:30:00" }]
+```
+
+### 3.17 내 플레이 목록 — `GET /api/me/plays`
+회차마다 **가장 최근 플레이 한 줄**, 최근에 플레이한 순(시작·엔딩 시각 중 늦은 것), 최대 100개. 공개 회차만.
+
+- 진행 중(`finished: false`)이면 `sessionId`로 플레이 화면에 바로 들어감 (= 그 회차의 이어보기)
+- 끝났으면 `endingTitle`에 본 엔딩. `foundEndings`는 그 회차에서 지금까지 본 서로 다른 엔딩 수 (엔딩 도감과 같은 기준)
+- 정렬 기준에 선택 시각은 넣지 않음: 선택 기록까지 읽어야 해서. 화면 순서에는 시작·엔딩 시각으로 충분하다고 봄
+- 방문자 헤더 필수 (없으면 401)
+
+```json
+// 200
+[{ "sessionId": 42, "storyId": 1, "storyTitle": "우산 하나 거리", "thumbnailUrl": "https://…", "primaryGenre": "ROMANCE",
+   "episodeId": 1, "episodeNo": 1, "episodeTitle": "1화", "finished": false, "endingTitle": null,
+   "foundEndings": 1, "endingCount": 4, "lastPlayedAt": "2026-12-07T21:30:00" }]
 ```
 
 ## 4. 관리자 API (`/api/admin`)
