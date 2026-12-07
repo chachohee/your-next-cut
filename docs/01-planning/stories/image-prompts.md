@@ -8,11 +8,20 @@
 3. 고른 그림을 `작품코드-장면코드.png`(예: `romance01-S2-A.png`)로 저장 → 관리자 화면에서 장면마다 올림
 4. 그림이 바뀌면 이 문서의 프롬프트도 고쳐서 남김 (다음 회차에서 같은 인물을 다시 그릴 때 씀)
 
+상태: 1화 두 작품 기준 그림 5장 + 장면 22장 완료 (2026-12-07). 그림 파일은 레포에 넣지 않음 (관리자 화면으로 올림)
+
+## 만들어 보고 알게 된 것 (2026-12-07)
+- **여러 명이 나오면 사람과 역할이 뒤바뀜** (미스터리 S3·E1): 이름만 쓰지 않고 생김새를 같이 적음 (아래 장면 표에 반영)
+- **사람이 없는 장면은 실사로 흐르거나 위아래 두 컷으로 나뉨** (미스터리 E3): "한 장면, 칸 나누지 않기"·"실사 아님"을 적고, 같은 작품의 다른 장면 그림을 그림체 참고로 첨부
+- **단서용으로 첨부한 기준 그림은 사람까지 그려 넣음** (미스터리 S2-A·S2-B): "사람 없이 발자국·열쇠만"을 적음
+- **실제 상품처럼 보이는 글자·로고가 생김** (로맨스 E3 컵라면, 미스터리 E3 노트북): "글자·로고 없는 무늬 없는 물건"으로 적음
+
 ## 화면 조건
 - **세로 9:16** (플레이 화면 전체, 릴스와 같은 비율). Gemini에 "vertical 9:16"을 꼭 넣음
 - **아래쪽 40%는 대사 카드가 덮음** → 인물 얼굴·중요한 물건은 위쪽 60% 안에
 - **1인칭**: 플레이어는 화면에 나오지 않음. 상대가 카메라(플레이어)를 보는 구도. 손이 필요한 장면만 손을 넣음 (성별이 드러나지 않게 소매만)
 - 글자·로고·워터마크 없음 (그림 속 간판·화면 글자도 없게)
+- 단, Gemini 앱이 오른쪽 아래에 붙이는 ✦ 마크는 한국에서 끌 수 없어 그대로 둠. 플레이 화면에서는 대사 카드가, 릴스에서는 자막 띠가 가림 (compliance.md 19번)
 
 ## 공통 스타일 (모든 프롬프트 앞에 붙임)
 ```
@@ -50,7 +59,7 @@ a canvas tote bag with a small keychain name tag.
 | S4-B | Casual campus-front restaurant at evening, Hajin laughing comfortably across the table with ramen bowls |
 | E1 | Cafe window, rain starting again, Hajin pointing at the window and smiling playfully at the viewer |
 | E2 | Festival night, a crowded department pub booth with paper lanterns, Hajin far away in an apron laughing while cleaning up next to an upperclassman, seen from the entrance, bittersweet |
-| E3 | Summer seaside breakwater, Hajin sitting beside the viewer eating cup noodles, relaxed friendly smile, sunset |
+| E3 | Summer seaside breakwater, Hajin sitting beside the viewer eating cup noodles, relaxed friendly smile, sunset. The cup noodles are in plain, unlabeled, solid-color paper cups with no text, characters, or brand designs |
 | E4 | Restaurant table, Hajin looking straight at the viewer with a stiff, determined, blushing face, gripping a cup tightly |
 
 ---
@@ -75,12 +84,12 @@ Character reference sheet, full body front view and face close-up, plain white b
 |---|---|
 | 표지 | Dark pension living room during a blackout, an empty table lit by several phone flashlights, silhouettes of four people, rain on the window, title space at the top |
 | S1 | Rainy night pension living room just after the lights come back, Dohyun staring at an empty wooden table in shock, others blurred in the background |
-| S2-A | Close low angle under a sofa lit by a phone flashlight, wet sneaker footprints with a clear sole pattern leading from the front door |
-| S2-B | Outside the pension in the rain at night, an open electrical breaker box on the wall, wet car keys on a leather keyring lying on the ground below, a parked car in the background |
-| S3 | Pension living room, Minjae, Sua, and Taeo sitting side by side on the sofa facing the viewer, Dohyun standing behind with arms crossed, tense mood |
+| S2-A | (민재 기준 그림은 밑창 무늬 참고용) Close low angle under a sofa lit by a phone flashlight, wet sneaker footprints with a clear zigzag sole pattern leading from the front door. No people in the scene, only the footprints |
+| S2-B | (태오 기준 그림은 열쇠고리 참고용) Outside the pension in the rain at night, an open electrical breaker box on the wall, wet car keys on a brown leather keyring lying on the ground below, a dark parked car in the background. No people in the scene, only the keys |
+| S3 | Pension living room, tense mood. Sitting on the sofa facing the viewer, left to right: Minjae (short brown undercut, black fleece), Sua (straight bangs, mustard yellow hoodie), Taeo (wavy dark hair, beige trench coat), Taeo sits casually and does not stand out. Dohyun (black-rimmed glasses, navy windbreaker over a grey hoodie) stands behind the sofa with arms crossed |
 | S4-A | Minjae standing, pulling one foot back to hide wet sneaker toes, avoiding eye contact, phone light from below |
 | S4-B | Sua sitting with hands clasped on her knees, glancing sideways toward someone off-frame, nervous |
-| E1 | Minjae with head bowed, Dohyun watching him silently, quiet heavy mood, rain on the window |
+| E1 | Quiet heavy mood, rain on the window. Minjae (short brown undercut, black fleece) stands with his head bowed low; Dohyun (black-rimmed glasses, navy windbreaker) stands beside him with arms crossed, watching silently. Minjae is the one bowing, not Dohyun |
 | E2 | Sua holding back tears as everyone stares at her, cold blue lighting |
-| E3 | Next morning, an open car trunk with a laptop inside, wet gravel, grey morning light |
-| E4 | Late night, five people seen from behind sitting on the living room floor watching old club videos on the laptop, warm screen glow, rain stopped |
+| E3 | (S2-B 그림을 그림체·차 참고로 첨부, 인물 기준 그림 없음) Not photorealistic, a single continuous scene, not split into panels. Next morning at the same pension, the same dark car with its trunk open, a plain closed silver laptop with no logo inside, wet gravel, grey misty morning light |
+| E4 | Late night, Dohyun, Minjae, Sua, and Taeo seen from slightly behind sitting on the living room floor watching old club videos on the laptop, warm screen glow, rain stopped |
