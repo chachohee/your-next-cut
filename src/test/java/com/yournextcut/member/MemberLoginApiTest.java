@@ -1,6 +1,7 @@
 package com.yournextcut.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 
 import com.yournextcut.play.PlayService;
 import com.yournextcut.support.IntegrationTest;
@@ -22,6 +23,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
@@ -30,6 +32,10 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  */
 @IntegrationTest
 class MemberLoginApiTest {
+
+    /** 탈퇴 때 카카오 연결 끊기: 실제 호출 대신 가짜 (요청 모양은 KakaoUnlinkClientTest) */
+    @MockitoBean
+    KakaoUnlinkClient kakaoUnlink;
 
     static final String ALL_AGREED = """
             {"agreeTerms": true, "agreePrivacy": true, "over14": true}
@@ -298,6 +304,7 @@ class MemberLoginApiTest {
                 .hasStatus(HttpStatus.NO_CONTENT);
 
         assertThat(memberRepository.count()).isZero();
+        verify(kakaoUnlink).unlink("1001");
     }
 
     private UUID newVisitor() {

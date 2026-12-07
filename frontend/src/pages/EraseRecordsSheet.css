@@ -54,3 +54,14 @@
     opacity: 0;
   }
 }
+
+/* 탈퇴 문구: 본문 + 연결 안내 두 문단 */
+.erase-sheet__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.erase-sheet__text p {
+  margin: 0;
+}

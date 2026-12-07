@@ -59,6 +59,7 @@ services:
       # 회원 로그인 (api.md 3.12). 빈 값이면 서버가 뜨지 않아서, 없으면 not-set: 서버는 뜨고 로그인만 실패
       KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-not-set}
       KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-not-set}
+      KAKAO_ADMIN_KEY: ${KAKAO_ADMIN_KEY:-not-set}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-set}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-set}
       TZ: Asia/Seoul

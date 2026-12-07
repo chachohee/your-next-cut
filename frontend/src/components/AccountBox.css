@@ -23,3 +23,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.account-box__withdraw {
+  align-self: flex-start;
+}

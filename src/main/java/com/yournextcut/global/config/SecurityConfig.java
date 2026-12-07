@@ -8,6 +8,7 @@ import com.yournextcut.admin.AdminPermission;
 import com.yournextcut.admin.AdminSessionFilter;
 import com.yournextcut.admin.account.AdminAccountRepository;
 import com.yournextcut.admin.AdminProperties;
+import com.yournextcut.member.KakaoProperties;
 import com.yournextcut.global.error.BusinessException;
 import com.yournextcut.global.error.ErrorCode;
 import com.yournextcut.member.MemberController;
@@ -39,7 +40,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * 인증·권한 실패도 다른 에러와 같은 ProblemDetail + code로 응답하도록 GlobalExceptionHandler에 넘김
  */
 @Configuration
-@EnableConfigurationProperties(AdminProperties.class)
+@EnableConfigurationProperties({AdminProperties.class, KakaoProperties.class})
 public class SecurityConfig {
 
     private static final String ADMIN_API = "/api/admin/";

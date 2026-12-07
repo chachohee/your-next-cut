@@ -6,6 +6,18 @@ import { AuthPage } from './AuthPage'
 const PROVIDERS: Provider[] = ['KAKAO', 'GOOGLE']
 
 /**
+ * 각 회사 로그인 버튼 가이드를 따름 (2026-12-07 확인, security.md 8번):
+ * - 카카오: 배경 #FEE500, 검은 말풍선 심볼, 문구 "카카오 로그인"(검정 85%), 모서리 12px. 심볼은 모양·색을 바꾸면 안 되고
+ *   카카오 개발자 콘솔의 리소스 다운로드에서만 받을 수 있음 → 앱 등록 때 public/brand/kakao-symbol.svg로 넣음 [ ]
+ * - Google: 밝은 테마(흰 배경, 테두리 #747775, 글자 #1F1F1F), 공식 컬러 G 로고(signin-assets.zip에서 버튼 테두리만 뺌).
+ *   문구는 현지화 허용 → "Google 계정으로 로그인". 가이드 글꼴은 Google Sans인데 서비스 글꼴(IBM Plex Sans KR)을 씀 [ ]
+ */
+const BUTTON: Record<Provider, { label: string; icon: string }> = {
+  KAKAO: { label: '카카오 로그인', icon: '/brand/kakao-symbol.svg' },
+  GOOGLE: { label: 'Google 계정으로 로그인', icon: '/brand/google-g.svg' },
+}
+
+/**
  * 로그인 (api.md 3.12, service-plan.md 8장 "로그인은 필요할 때만").
  * 로그인하지 않아도 플레이할 수 있고, 로그인하면 기록이 계정에 저장돼 다른 기기에서도 이어 볼 수 있음
  */
@@ -43,11 +55,22 @@ export function LoginPage() {
           <button
             key={provider}
             type="button"
-            className="btn btn--ghost"
+            className={`social-btn social-btn--${provider.toLowerCase()}`}
             onClick={() => login(provider)}
             disabled={pending !== null}
+            aria-label={pending === provider ? `${PROVIDER_NAME[provider]} 로그인 화면으로 이동하는 중` : undefined}
           >
-            {pending === provider ? '이동하는 중…' : `${PROVIDER_NAME[provider]}로 계속하기`}
+            <img
+              src={BUTTON[provider].icon}
+              alt=""
+              width={18}
+              height={18}
+              // 카카오 심볼 파일을 아직 넣지 않았을 때 깨진 그림 표시가 보이지 않게 (앱 등록 전 로컬 개발)
+              onError={(event) => {
+                event.currentTarget.style.visibility = 'hidden'
+              }}
+            />
+            <span>{pending === provider ? '이동하는 중…' : BUTTON[provider].label}</span>
           </button>
         ))}
       </div>

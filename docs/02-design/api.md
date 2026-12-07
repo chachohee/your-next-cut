@@ -42,6 +42,7 @@
 | `ADMIN_PASSWORD_INVALID` | 400 | 관리자: 현재 비밀번호가 틀림, 새 비밀번호가 규칙에 맞지 않음 |
 | `MEDIA_TYPE_NOT_ALLOWED` / `MEDIA_TOO_LARGE` | 400 | 관리자 업로드: 허용하지 않는 형식(표지에 영상 포함), 한도를 넘는 크기 (4.3) |
 | `STORAGE_NOT_CONFIGURED` | 503 | 관리자 업로드: 파일 저장소가 설정되지 않은 서버 (로컬 개발) |
+| `SOCIAL_UNLINK_FAILED` | 503 | 탈퇴(3.11): 카카오 연결 끊기 실패 또는 서버에 카카오 어드민 키 없음. 아무것도 지우지 않음 → 잠시 뒤 다시 시도 |
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
 | `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` / `ADMIN_ACCOUNT_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지·관리자 계정 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
@@ -293,8 +294,14 @@
 이 방문자의 기록을 모두 지웁니다 ([compliance.md](../01-planning/compliance.md) 20번, 화면 09).
 
 - 지우는 것: 플레이 세션, 선택 기록(`choice_log`), 이벤트(`event_log`), 방문자(`visitor`, 첫 유입 경로 포함). 회원의 대표 방문자면 회원(`member`)도 지움 = 탈퇴
+- 탈퇴(카카오 회원): 지우기 전에 카카오 "연결 끊기" API를 부름 (카카오 가이드: 탈퇴 과정에 연결 해제 요청을 반드시 포함). 액세스 토큰을 저장하지 않아 앱 어드민 키(`KAKAO_ADMIN_KEY`) + 회원번호로 호출
+  - 끊기에 실패하면 503 `SOCIAL_UNLINK_FAILED`, 아무것도 지우지 않음. 이미 끊긴 사용자(카카오 `-101`)는 성공으로 봄
+  - 외부 호출은 기록을 지우는 DB 트랜잭션 밖에서 먼저 함 (기다리는 동안 행을 잠가 두지 않게)
+  - Google 회원은 서버가 끊지 않음: 토큰을 저장하지 않고 Google 가이드에 요구가 없음. 사용자가 Google 계정 설정에서 직접 끊을 수 있다고 탈퇴 화면·처리방침에 안내
+  - 1년 쓰지 않아 지울 때(InactiveVisitorCleaner)도 같은 규칙: 끊지 못한 회원은 그날 지우지 않고 다음 날 다시 시도
 - 남는 것: 이미 집계된 선택 비율(`choice_stat`). 누가 골랐는지 알 수 없는 합계
 - 방문자 헤더 필수. 이미 지운 ID면 401 `VISITOR_NOT_FOUND` → 프론트는 지울 게 없다는 뜻이라 성공으로 봄
+- 화면: 비회원은 "내 기록 지우기", 로그인한 기기는 같은 시트가 "탈퇴하기"로 보임(계정 상자의 "탈퇴하기"도 이 시트로 연결)
 - 프론트는 성공하면 `localStorage`의 방문자 ID를 지우고 홈을 새로 엶. 다음 요청 때 새 방문자를 발급받음 (지운 기록과 이어지지 않음)
 - 지우는 순간 같은 방문자의 플레이 요청이 동시에 오면: 지우기보다 먼저 끝난 요청은 같이 지워지고, 늦은 요청은 401 `VISITOR_NOT_FOUND` 또는 409 `CONCURRENT_CHOICE` ([choice-concurrency.md](../03-implementation/choice-concurrency.md) "내 기록 지우기와 겹칠 때")
 

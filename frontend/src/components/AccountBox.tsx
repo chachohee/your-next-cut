@@ -51,12 +51,18 @@ export function AccountBox() {
           </div>
         </>
       ) : (
-        <div className="account-box__row">
-          <p className="t-caption muted">{provider} 계정으로 로그인됨</p>
-          <button type="button" className="chip" onClick={() => setConfirming(true)}>
-            로그아웃
-          </button>
-        </div>
+        <>
+          <div className="account-box__row">
+            <p className="t-caption muted">{provider} 계정으로 로그인됨</p>
+            <button type="button" className="chip" onClick={() => setConfirming(true)}>
+              로그아웃
+            </button>
+          </div>
+          {/* 탈퇴 = 내 기록 지우기 시트 (회원이면 탈퇴 문구로 보임) */}
+          <Link to="/me/records" className="t-caption muted account-box__link account-box__withdraw">
+            탈퇴하기
+          </Link>
+        </>
       )}
     </section>
   )

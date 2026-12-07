@@ -1,9 +1,16 @@
 package com.yournextcut.visitor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import com.yournextcut.event.EventService;
 import com.yournextcut.event.EventType;
+import com.yournextcut.global.error.BusinessException;
+import com.yournextcut.global.error.ErrorCode;
+import com.yournextcut.member.KakaoUnlinkClient;
 import com.yournextcut.play.PlayService;
 import com.yournextcut.support.IntegrationTest;
 import com.yournextcut.support.PlayFixture;
@@ -14,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** 마지막 이용 후 1년 지난 기록 지우기 (개인정보처리방침 2번) */
 @IntegrationTest
@@ -36,6 +44,9 @@ class InactiveVisitorCleanerTest {
 
     @Autowired
     VisitorErasureService erasure;
+
+    @MockitoBean
+    KakaoUnlinkClient kakao;
 
     PlayFixture f;
     LocalDateTime now = LocalDateTime.now();
@@ -94,6 +105,28 @@ class InactiveVisitorCleanerTest {
         assertThat(rows(loggedIn)).isPositive();
         assertThat(rows(gone)).isZero();
         assertThat(jdbc.queryForList("SELECT provider_user_id FROM member", String.class)).containsExactly("k-1");
+        // 지운 회원만 카카오 연결을 끊음 (탈퇴와 같은 규칙)
+        verify(kakao).unlink("k-2");
+        verify(kakao, never()).unlink("k-1");
+    }
+
+    @Test
+    void 카카오_연결을_끊지_못하면_이번에는_지우지_않는다() {
+        UUID gone = playedVisitor();
+        ageAll(gone, 400);
+        insertKakaoMember("k-3", gone, now.minusDays(400));
+        doThrow(new BusinessException(ErrorCode.SOCIAL_UNLINK_FAILED)).when(kakao).unlink(anyString());
+
+        assertThat(cleaner.clean(now)).isZero();
+        assertThat(rows(gone)).isPositive();
+    }
+
+    private void insertKakaoMember(String providerUserId, UUID visitor, LocalDateTime at) {
+        jdbc.update("""
+                INSERT INTO member (provider, provider_user_id, visitor_id, terms_agreed_at, privacy_agreed_at,
+                                    age_confirmed_at, created_at, last_login_at)
+                VALUES ('KAKAO', ?, ?, ?, ?, ?, ?, ?)
+                """, providerUserId, visitor.toString(), at, at, at, at, at);
     }
 
     @Test
