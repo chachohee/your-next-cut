@@ -935,3 +935,26 @@
 .media-upload p {
   flex-basis: 100%;
 }
+
+/* 본문으로 건너뛰기: 평소엔 화면 밖, Tab으로 포커스가 오면 왼쪽 위에 나타남 (compliance.md 15번) */
+.admin-skip-link {
+  position: absolute;
+  top: var(--space-8);
+  left: var(--space-8);
+  z-index: 10;
+  padding: var(--space-8) var(--space-12);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  transform: translateY(-200%);
+}
+
+.admin-skip-link:focus-visible {
+  transform: none;
+}
+
+/* 건너뛰기로 온 본문 영역은 테두리 대신 그대로 (포커스는 다음 Tab의 시작점 역할) */
+.admin-main:focus {
+  outline: none;
+}

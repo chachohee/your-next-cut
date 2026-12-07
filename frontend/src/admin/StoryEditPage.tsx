@@ -14,6 +14,7 @@ import {
   updateStory,
 } from './api'
 import type { AdminEpisodeItem, AdminGenre, AdminStoryDetail, PublishStatus } from './types'
+import { useAdminTitle } from './useAdminTitle'
 
 export function StatusBadge({ status }: { status: PublishStatus }) {
   return <span className={`t-label-sm admin-status is-${status.toLowerCase()}`}>{status}</span>
@@ -261,6 +262,8 @@ function StoryEditPage({ storyId }: { storyId: string | undefined }) {
   const canEdit = useCan('STORY_EDIT')
   const { state, reload } = useApi(() => loadPage(storyId), storyId ?? 'new')
   const [savedTitle, setSavedTitle] = useState<string | null>(null)
+  const loadedStory = state.status === 'done' ? state.data[1] : undefined
+  useAdminTitle(state.status !== 'done' ? undefined : loadedStory ? (savedTitle ?? loadedStory.title) : '새 작품')
 
   if (state.status === 'loading') return <p className="t-caption muted">불러오는 중…</p>
   if (state.status === 'error') {

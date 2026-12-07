@@ -3,6 +3,7 @@ import { useApi } from '../hooks/useApi'
 import { useAdminContext, useCan } from './adminContext'
 import { createGenre, deleteGenre, errorMessage, fetchAdminGenres, updateGenre } from './api'
 import type { AdminGenre } from './types'
+import { useAdminTitle } from './useAdminTitle'
 
 type RowState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'error'; message: string }
 
@@ -157,6 +158,7 @@ function AddGenreForm({ nextOrder, onAdded }: { nextOrder: number; onAdded: () =
 
 /** /admin/genres (api.md 4.0-1) */
 export function GenresPage() {
+  useAdminTitle('장르 관리')
   const { reloadSidebar } = useAdminContext()
   const canManage = useCan('GENRE_MANAGE')
   const [version, setVersion] = useState(0)

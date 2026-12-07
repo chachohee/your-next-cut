@@ -8,6 +8,7 @@ import { themeOf } from '../../theme'
 import { errorMessage, fetchAdminStory, fetchGraph } from '../api'
 import type { EndingResult, EpisodeGraph, GraphScene } from '../types'
 import './PreviewPage.css'
+import { useAdminTitle } from '../useAdminTitle'
 
 const RESULT_LABEL: Record<EndingResult, string> = { CORRECT: '정답 ✓', PARTIAL: '부분 정답 △', WRONG: '오답 ✗' }
 
@@ -19,6 +20,7 @@ type Position = { sceneId: number; line: number }
  * 세션·선택 기록·통계를 만들지 않음 → 운영 데이터에 섞이지 않음
  */
 function Preview({ graph, genreCode }: { graph: EpisodeGraph; genreCode: string }) {
+  useAdminTitle(`${graph.storyTitle} 미리보기`)
   const scenes = useMemo(() => new Map(graph.scenes.map((s) => [s.id, s])), [graph])
   const start = graph.startSceneId
   const [pos, setPos] = useState<Position | null>(start ? { sceneId: start, line: 0 } : null)
