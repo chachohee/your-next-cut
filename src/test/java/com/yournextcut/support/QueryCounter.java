@@ -20,4 +20,12 @@ public class QueryCounter {
     public long count() {
         return statistics.getPrepareStatementCount();
     }
+
+    public long inserts() {
+        return statistics.getEntityInsertCount();
+    }
+
+    public long updates() {
+        return statistics.getEntityUpdateCount();
+    }
 }

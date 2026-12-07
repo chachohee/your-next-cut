@@ -14,15 +14,19 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
  * KPI용 이벤트 로그. 쓰기만 하고 집계는 직접 SQL로 하므로
- * Visitor 연관관계 없이 id 값만 둠 (저장할 때 Visitor를 조회할 필요 없음)
+ * Visitor 연관관계 없이 id 값만 둠 (저장할 때 Visitor를 조회할 필요 없음).
+ * 추가만 하는 로그라 @Immutable: Hibernate가 변경 감지를 하지 않음.
+ * 없으면 payload의 Long 값이 JSON 스냅샷에서 Integer로 돌아와 INSERT 직후 UPDATE가 한 번 더 나감
  */
 @Getter
 @Entity
+@Immutable
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class EventLog {
 
