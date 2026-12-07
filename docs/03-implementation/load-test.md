@@ -61,4 +61,5 @@ docker compose -f loadtest/compose.yaml down               # 데이터는 tmpfs�
 
 ## 결과
 - [엔딩 분포를 요청마다 세지 않기 (2026-12-07)](../04-operations/2026-12-ending-stat-tuning.md): 두 번 평균 초당 처리 +21%, p95 1,412 → 437ms (쉬는 시간 0.1배, 코어 1개)
+- [추가만 하는 로그를 다시 쓰지 않기 (2026-12-07)](../04-operations/2026-12-event-log-immutable.md): `event_log` INSERT 직후 UPDATE 약 6~7만 번 → 0. 응답 시간 차이는 흔들림보다 작아 결론으로 쓰지 않음
 - 사람 속도(`THINK=1`)로는 서버가 한가해 응답 시간 차이가 흔들림에 묻힘 → 응답 시간 비교는 `THINK=0.1 loadtest/run.sh step`으로
