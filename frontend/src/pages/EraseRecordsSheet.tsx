@@ -79,8 +79,8 @@ export function EraseRecordsSheet() {
             </h2>
             <p id="erase-sheet-body" className="t-body muted" role="status">
               {member
-                ? '계정과 플레이 기록, 엔딩 도감이 모두 지워졌어요. 다시 로그인하면 새 계정으로 가입돼요.'
-                : '플레이 기록과 엔딩 도감이 모두 지워졌어요. 다시 플레이하면 처음부터 새로 쌓여요.'}
+                ? '계정과 플레이 기록, 엔딩 도감, 보관함이 모두 지워졌어요. 다시 로그인하면 새 계정으로 가입돼요.'
+                : '플레이 기록과 엔딩 도감, 보관함이 모두 지워졌어요. 다시 플레이하면 처음부터 새로 쌓여요.'}
             </p>
             <div className="erase-sheet__actions">
               <button ref={homeRef} type="button" className="btn btn--primary" onClick={goHomeFresh}>
@@ -96,7 +96,7 @@ export function EraseRecordsSheet() {
             {member ? (
               <div id="erase-sheet-body" className="erase-sheet__text">
                 <p className="t-body muted">
-                  {PROVIDER_NAME[member]} 계정으로 가입한 회원 정보와 플레이 기록·엔딩 도감이 모두 지워지고
+                  {PROVIDER_NAME[member]} 계정으로 가입한 회원 정보와 플레이 기록·엔딩 도감·보관함이 모두 지워지고
                   되돌릴 수 없어요. 다른 기기에서도 더 이상 이어 볼 수 없어요.
                 </p>
                 <p className="t-caption muted">
@@ -108,7 +108,7 @@ export function EraseRecordsSheet() {
               </div>
             ) : (
               <p id="erase-sheet-body" className="t-body muted">
-                이 기기로 플레이한 기록과 엔딩 도감이 모두 지워지고 되돌릴 수 없어요. 로그인한 계정이면 계정도 함께
+                이 기기로 플레이한 기록과 엔딩 도감, 보관함이 모두 지워지고 되돌릴 수 없어요. 로그인한 계정이면 계정도 함께
                 지워져요(탈퇴). 이미 반영된 선택 비율은 누가 골랐는지 알 수 없는 합계라 남아요.
               </p>
             )}

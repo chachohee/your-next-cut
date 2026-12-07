@@ -20,6 +20,8 @@ erDiagram
     VISITOR ||--o{ PLAY_SESSION : starts
     VISITOR ||--o{ EVENT_LOG : emits
     VISITOR ||--o| MEMBER : represents
+    VISITOR ||--o{ STORY_BOOKMARK : saves
+    STORY ||--o{ STORY_BOOKMARK : saved
     ADMIN_ACCOUNT ||--o{ ADMIN_PERMISSION : granted
     ADMIN_ACCOUNT ||--o{ ADMIN_AUDIT_LOG : acts
 
@@ -93,6 +95,11 @@ erDiagram
         datetime age_confirmed_at "만 14세 이상"
         datetime created_at
         datetime last_login_at
+    }
+    STORY_BOOKMARK {
+        char visitor_id PK "FK"
+        bigint story_id PK "FK"
+        datetime created_at
     }
     VISITOR {
         char id PK "UUID, 비로그인"
@@ -211,6 +218,11 @@ erDiagram
 - 동의 시각 3개(이용약관, 개인정보 수집·이용, 만 14세 이상)는 가입할 때 같이 넣음. 동의 전에는 행을 만들지 않음
 - 내 기록 지우기·1년 쓰지 않은 기록 지우기는 대표 방문자를 지울 때 회원도 지움(탈퇴). `last_login_at`도 "쓰는 중" 판단에 넣음
 
+### 보관함 (V8, [api.md](api.md) 3.16·3.17)
+- 나중에 볼 작품(`story_bookmark`)은 엔딩 도감과 같이 방문자에 묶음 → 로그인 없이 쓰고, 로그인하면 `VisitorMerger`가 대표 방문자로 옮김(겹치면 하나만), 지우기·탈퇴 때 같이 지움
+- 내 플레이 목록은 새 테이블 없이 `play_session`에서 회차마다 가장 최근 세션을 고름 (`idx_play_session_visitor` 사용)
+- 담기는 `INSERT … SELECT … ON DUPLICATE KEY UPDATE`: 공개 작품인지 확인과 중복 처리를 한 문장으로. `INSERT IGNORE`는 FK 오류까지 경고로 삼켜서 쓰지 않음
+
 ### 관리자 계정 (Notion T-14)
 - 루트는 환경 변수라 테이블에 없음. `admin_audit_log.admin_id`는 FK를 걸지 않음(루트·로그인 실패는 NULL, 계정은 지우지 않으므로 끊긴 참조가 생기지 않음). 아이디가 바뀌지 않아 `actor_username`으로도 찾을 수 있음
 - 이력은 추가만 하고 수정·삭제 API가 없음. 오래된 기록은 1년에 한 번 S3로 옮기고 지움, S3에서 5년 뒤 자동 삭제 ([api.md](api.md) 4.0-4)
@@ -235,6 +247,8 @@ erDiagram
 | `admin_account` | UNIQUE `(username)` | 아이디 중복 방지 |
 | `member` | UNIQUE `(provider, provider_user_id)` | 로그인 식별자로 회원 찾기, 중복 가입 방지 |
 | `member` | UNIQUE `(visitor_id)` | 대표 방문자 하나에 회원 하나, 내 계정 조회 |
+| `story_bookmark` | PK `(visitor_id, story_id)` | 같은 작품은 한 번만, 내 보관함 조회 |
+| `story_bookmark` | `(story_id)` | FK |
 | `admin_audit_log` | `(actor_username, id)` | 관리자별 이력 (최신순 페이지) |
 
 ### 그래프 검증

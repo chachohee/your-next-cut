@@ -11,6 +11,7 @@ import { TermsPage } from './pages/legal/TermsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { EndingCollectionPage } from './pages/EndingCollectionPage'
 import { EraseRecordsSheet } from './pages/EraseRecordsSheet'
+import { LibraryPage } from './pages/LibraryPage'
 import { StoryDetailPage } from './pages/StoryDetailPage'
 import { PlayPage } from './pages/play/PlayPage'
 
@@ -37,6 +38,8 @@ export default function App() {
       <Route path="/stories/:storyId" element={<StoryDetailPage />} />
       <Route path="/sessions/:sessionId" element={<PlayPage />} />
       <Route path="/endings" element={<EndingCollectionPage />} />
+      {/* 내 보관함: 최근 플레이 + 나중에 볼 작품 (api.md 3.16·3.17) */}
+      <Route path="/me/library" element={<LibraryPage />} />
       {/* 회원 로그인 (api.md 3.12~3.14) */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
