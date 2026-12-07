@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useAdminContext } from './adminContext'
 import { changeMyPassword, errorMessage } from './api'
+import { useAdminTitle } from './useAdminTitle'
 
 const MIN_LENGTH = 12
 const MAX_BYTES = 72 // BCrypt 한도 (서버도 확인)
@@ -17,6 +18,7 @@ function check(current: string, next: string, confirm: string): string | null {
 
 /** /admin/password: 내 비밀번호 바꾸기. 임시 비밀번호로 들어오면 여기로 먼저 옴 */
 export function PasswordPage() {
+  useAdminTitle('비밀번호 변경')
   const navigate = useNavigate()
   const { me, reloadMe } = useAdminContext()
   const [error, setError] = useState<string | null>(null)

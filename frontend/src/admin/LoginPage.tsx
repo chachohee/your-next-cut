@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
 import { login } from './api'
+import { usePageTitle } from '../hooks/usePageTitle'
 import './admin.css'
 
 function loginError(error: unknown) {
@@ -19,6 +20,7 @@ export function LoginPage() {
   const from = (location.state as { from?: string; expired?: boolean } | null) ?? {}
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  usePageTitle('관리자 로그인')
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -35,11 +37,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="admin admin-login" data-theme="base">
-      <form className="admin-login__form" onSubmit={submit}>
-        <p className="admin-topbar__brand">
+    <main className="admin admin-login" data-theme="base">
+      <form className="admin-login__form" onSubmit={submit} aria-labelledby="admin-login-title">
+        <h1 id="admin-login-title" className="admin-topbar__brand">
           다음 컷은 네가 <span className="t-label-sm admin-badge">ADMIN</span>
-        </p>
+          <span className="visually-hidden"> 로그인</span>
+        </h1>
         {from.expired && !error && (
           <p className="t-caption muted" role="status">
             로그인이 만료됐어요. 다시 로그인하면 보던 화면으로 돌아가요.
@@ -62,6 +65,6 @@ export function LoginPage() {
           {submitting ? '로그인 중…' : '로그인'}
         </button>
       </form>
-    </div>
+    </main>
   )
 }

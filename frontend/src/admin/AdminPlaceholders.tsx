@@ -1,8 +1,10 @@
 import { Link, useLocation } from 'react-router'
 import { useCan } from './adminContext'
+import { useAdminTitle } from './useAdminTitle'
 
 /** /admin: 왼쪽에서 작품을 고르기 전 */
 export function AdminHome() {
+  useAdminTitle('')
   const canEdit = useCan('STORY_EDIT')
   const passwordChanged = (useLocation().state as { passwordChanged?: boolean } | null)?.passwordChanged
   return (

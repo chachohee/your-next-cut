@@ -10,6 +10,7 @@ import {
   resetAccountPassword,
 } from './api'
 import { PERMISSIONS, type AdminAccount, type AdminPermission } from './types'
+import { useAdminTitle } from './useAdminTitle'
 
 type Issued = { username: string; password: string; reason: 'created' | 'reset' }
 
@@ -223,6 +224,7 @@ function CreateAccountForm({ onCreated }: { onCreated: (issued: Issued) => void 
 /** /admin/accounts: 루트 전용 (서버도 루트만 허용). 루트가 아니면 불러오지도 않음 */
 export function AccountsPage() {
   const { me } = useAdminContext()
+  useAdminTitle('관리자 계정')
   if (!me.root) {
     return <p className="t-caption muted">루트 관리자만 볼 수 있어요.</p>
   }

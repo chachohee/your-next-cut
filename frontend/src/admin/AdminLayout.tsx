@@ -125,6 +125,10 @@ export function AdminLayout() {
 
   return (
     <div className="admin" data-theme="base">
+      {/* 키보드로 들어오면 위쪽 바·왼쪽 메뉴(8개)를 건너뛰고 본문으로. 포커스를 받을 때만 보임 */}
+      <a href="#admin-main" className="admin-skip-link">
+        본문으로 건너뛰기
+      </a>
       <header className="admin-topbar">
         <Link to="/admin" className="admin-topbar__brand">
           다음 컷은 네가 <span className="t-label-sm admin-badge">ADMIN</span>
@@ -146,7 +150,7 @@ export function AdminLayout() {
       </header>
       <div className={mustChangePassword ? 'admin-body is-single' : 'admin-body'}>
         {!mustChangePassword && <Sidebar me={me.data} reloadKey={sidebarVersion} />}
-        <main className="admin-main">
+        <main id="admin-main" className="admin-main" tabIndex={-1}>
           <Outlet context={context} />
         </main>
       </div>

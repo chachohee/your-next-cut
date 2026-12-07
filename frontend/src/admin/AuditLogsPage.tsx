@@ -3,6 +3,7 @@ import { useApi } from '../hooks/useApi'
 import { useAdminContext } from './adminContext'
 import { errorMessage, fetchAuditLogs } from './api'
 import type { AuditLogEntry, AuditLogPage } from './types'
+import { useAdminTitle } from './useAdminTitle'
 
 const formatTime = (value: string) =>
   new Date(value).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'medium' })
@@ -90,6 +91,7 @@ function MorePages({ actor, firstNext }: { actor: string; firstNext: number | nu
 /** /admin/audit-logs: 루트 전용. 관리자 API의 바꾸는 요청을 성공·실패 모두 (api.md 4.0-4) */
 export function AuditLogsPage() {
   const { me } = useAdminContext()
+  useAdminTitle('수정 이력')
   if (!me.root) {
     return <p className="t-caption muted">루트 관리자만 볼 수 있어요.</p>
   }

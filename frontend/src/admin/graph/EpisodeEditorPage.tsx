@@ -8,6 +8,7 @@ import { GraphCanvas } from './GraphCanvas'
 import { layoutGraph } from './layout'
 import { SceneInspector } from './SceneInspector'
 import { ValidationPanel } from './ValidationPanel'
+import { useAdminTitle } from '../useAdminTitle'
 
 /** 비어 있는 다음 장면 번호 (S1, S2 …). 나중에 S2-A처럼 바꿀 수 있음 */
 function nextSceneCode(graph: EpisodeGraph) {
@@ -18,6 +19,7 @@ function nextSceneCode(graph: EpisodeGraph) {
 }
 
 function Editor({ initial }: { initial: EpisodeGraph }) {
+  useAdminTitle(`${initial.storyTitle} EP.${String(initial.episodeNo).padStart(2, '0')} 그래프`)
   const { reloadSidebar } = useAdminContext()
   const canEdit = useCan('STORY_EDIT')
   const canPublish = useCan('EPISODE_PUBLISH')
