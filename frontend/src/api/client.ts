@@ -1,4 +1,4 @@
-import { clearVisitorId, ensureVisitor } from './visitor'
+import { clearVisitorIdIf, ensureVisitor } from './visitor'
 
 /** 서버 에러 응답: RFC 9457 ProblemDetail + code (api.md 1장) */
 export class ApiError extends Error {
@@ -21,16 +21,19 @@ type RequestOptions = {
   headers?: Record<string, string>
 }
 
-async function send(path: string, options: RequestOptions): Promise<Response> {
+/** visitorId: 이 요청에 실어 보낸 방문자 ID (방문자가 필요 없는 요청이면 null) */
+async function send(path: string, options: RequestOptions): Promise<{ response: Response; visitorId: string | null }> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
-  if (options.visitor) headers['X-Visitor-Id'] = await ensureVisitor()
+  const visitorId = options.visitor ? await ensureVisitor() : null
+  if (visitorId) headers['X-Visitor-Id'] = visitorId
 
-  return fetch(`/api${path}`, {
+  const response = await fetch(`/api${path}`, {
     method: options.method ?? 'GET',
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   })
+  return { response, visitorId }
 }
 
 async function toError(response: Response): Promise<ApiError> {
@@ -43,14 +46,16 @@ async function toError(response: Response): Promise<ApiError> {
 }
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  let response = await send(path, options)
+  const first = await send(path, options)
+  let response = first.response
 
-  // 저장된 방문자 ID가 서버에 없으면(DB 초기화 등) 한 번만 새로 발급받고 다시 요청
-  if (options.visitor && response.status === 401) {
+  // 보낸 방문자 ID가 서버에 없으면(DB 초기화, 로그인으로 합쳐져 지워짐 등) 한 번만 다시 요청.
+  // 그 ID가 아직 저장돼 있을 때만 지워 새로 발급받고, 그사이 다른 ID(로그인한 회원)로 바뀌었으면 그 ID로 다시 보냄
+  if (first.visitorId && response.status === 401) {
     const error = await toError(response)
     if (error.code !== 'VISITOR_NOT_FOUND') throw error
-    clearVisitorId()
-    response = await send(path, options)
+    clearVisitorIdIf(first.visitorId)
+    response = (await send(path, options)).response
   }
 
   if (!response.ok) throw await toError(response)
