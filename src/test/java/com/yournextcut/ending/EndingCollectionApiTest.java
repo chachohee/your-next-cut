@@ -3,6 +3,7 @@ package com.yournextcut.ending;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yournextcut.play.PlaySession;
+import com.yournextcut.stat.EndingStatAggregator;
 import com.yournextcut.support.IntegrationTest;
 import com.yournextcut.support.PlayFixture;
 import com.yournextcut.support.QueryCounter;
@@ -17,6 +18,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 @IntegrationTest
 class EndingCollectionApiTest {
+
+    @Autowired
+    EndingStatAggregator endingStatAggregator;
 
     @Autowired
     MockMvcTester mvc;
@@ -48,6 +52,7 @@ class EndingCollectionApiTest {
         em.persist(new PlaySession(me, f.episode, f.s1, now)); // 진행 중인 세션은 세지 않음
         em.flush();
         em.clear();
+        endingStatAggregator.recount(LocalDateTime.now()); // 엔딩 분포는 1분마다 도는 집계에서 읽음
     }
 
     @Test
@@ -102,15 +107,16 @@ class EndingCollectionApiTest {
     }
 
     @Test
-    void 엔딩_도감은_쿼리_6번() {
+    void 엔딩_도감은_쿼리_6번_JPA_5번과_집계_테이블_1번() {
         queryCounter.reset();
 
         assertThat(mvc.get().uri("/api/me/endings?storyId={id}", f.story.getId())
                 .header("X-Visitor-Id", me.getId().toString()))
                 .hasStatusOk();
 
-        // 방문자 확인, 작품 공개 여부, 공개 회차, 엔딩 장면, 내가 본 엔딩, 엔딩 분포
-        assertThat(queryCounter.count()).isEqualTo(6);
+        // JPA: 방문자 확인, 작품 공개 여부, 공개 회차, 엔딩 장면, 내가 본 엔딩
+        // + 엔딩 분포는 집계 테이블(ending_stat)을 JdbcTemplate으로 1번. Hibernate 통계에는 잡히지 않아 5로 확인
+        assertThat(queryCounter.count()).isEqualTo(5);
     }
 
     private PlaySession finished(Visitor visitor, com.yournextcut.story.Scene ending, LocalDateTime now) {

@@ -19,7 +19,8 @@ MYSQL=(docker exec -i ync-loadtest-mysql-1 mysql -uroot -ploadtest-root --defaul
 STATS=$!
 trap 'kill $STATS 2>/dev/null' EXIT
 
-k6 run -e PROFILE="$PROFILE" -e STAMP="$STAMP" --quiet loadtest/player.js | tee "$OUT/$PROFILE-$STAMP-k6.txt"
+# THINK: 쉬는 시간 배율 (1 = 사람이 읽는 속도, 0.1 = 몰아치기)
+k6 run -e PROFILE="$PROFILE" -e STAMP="$STAMP" -e THINK="${THINK:-1}" --quiet loadtest/player.js | tee "$OUT/$PROFILE-$STAMP-k6.txt"
 
 "${MYSQL[@]}" < loadtest/top-queries.sql 2>/dev/null | tee "$OUT/$PROFILE-$STAMP-queries.txt"
 echo "결과: $OUT/$PROFILE-$STAMP-*"
