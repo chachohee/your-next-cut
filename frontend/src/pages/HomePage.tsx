@@ -3,6 +3,7 @@ import { fetchGenres, fetchStories } from '../api/catalog'
 import { fetchAllMyEndings } from '../api/endings'
 import type { StorySummary } from '../api/types'
 import { SceneFrame } from '../components/SceneFrame'
+import { AccountBox } from '../components/AccountBox'
 import { SiteFooter } from '../components/SiteFooter'
 import { genreLabel, pad } from '../format'
 import { useApi } from '../hooks/useApi'
@@ -161,6 +162,7 @@ export function HomePage() {
         )}
       </main>
 
+      <AccountBox />
       <SiteFooter />
     </div>
   )

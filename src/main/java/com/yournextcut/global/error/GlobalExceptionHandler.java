@@ -61,7 +61,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /** 방문자를 가리키는 FK. 이 FK가 실패했다면 방문자가 막 지워진 것 ("내 기록 지우기"와 동시에 온 요청) */
-    private static final Set<String> VISITOR_FOREIGN_KEYS = Set.of("fk_play_session_visitor", "fk_event_log_visitor");
+    private static final Set<String> VISITOR_FOREIGN_KEYS = Set.of("fk_play_session_visitor", "fk_event_log_visitor", "fk_member_visitor");
 
     /**
      * DB 제약 위반. 방문자 FK면 401 VISITOR_NOT_FOUND(헤더 검사 때와 같은 응답 → 프론트가 새 방문자로 다시 시작),

@@ -1,6 +1,31 @@
 spring:
   application:
     name: your-next-cut
+  security:
+    oauth2:
+      client:
+        # 회원 로그인 (api.md 3.12, security.md 8번). 키는 환경 변수로만 넣음. 없으면 앱은 뜨지만 로그인만 실패함
+        # 돌아올 주소: {baseUrl}/api/auth/oauth2/callback/kakao (운영은 forward-headers로 https://도메인)
+        # 개인정보는 로그인 식별자만: 카카오는 동의 항목 없이 회원번호(id), 구글은 openid 범위의 sub만 받음
+        registration:
+          kakao:
+            client-id: ${KAKAO_CLIENT_ID:not-set}
+            client-secret: ${KAKAO_CLIENT_SECRET:not-set}
+            client-authentication-method: client_secret_post
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/api/auth/oauth2/callback/{registrationId}"
+            client-name: Kakao
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:not-set}
+            client-secret: ${GOOGLE_CLIENT_SECRET:not-set}
+            redirect-uri: "{baseUrl}/api/auth/oauth2/callback/{registrationId}"
+            scope: openid
+        provider:
+          kakao:
+            authorization-uri: https://kauth.kakao.com/oauth/authorize
+            token-uri: https://kauth.kakao.com/oauth/token
+            user-info-uri: https://kapi.kakao.com/v2/user/me
+            user-name-attribute: id
   jpa:
     open-in-view: false
     hibernate:
@@ -13,7 +38,10 @@ server:
       cookie:
         http-only: true                       # JS에서 세션 쿠키를 읽지 못하게 (XSS로 탈취 방지)
         secure: ${SESSION_COOKIE_SECURE:true} # HTTPS에서만 전송 (localhost는 브라우저가 예외로 허용)
-        same-site: ${SESSION_COOKIE_SAME_SITE:strict}
+        # Lax: 카카오·구글 로그인에서 돌아오는 이동(다른 사이트 → 우리 사이트)에도 세션 쿠키가 붙어야 로그인을 이어 갈 수 있음.
+        # Strict면 돌아올 때 쿠키가 빠져 로그인이 실패함. 다른 사이트에서 보내는 POST에는 Lax도 쿠키를 붙이지 않고,
+        # 관리자 API는 CSRF 토큰도 따로 확인함 (security.md 8번)
+        same-site: ${SESSION_COOKIE_SAME_SITE:lax}
 app:
   admin:
     # 관리자 계정 1개 (security.md 1번). 비밀번호는 평문이 아니라 BCrypt 해시를 넣음. 비어 있으면 아무도 로그인 못 함

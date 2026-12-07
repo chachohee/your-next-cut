@@ -71,6 +71,32 @@ class InactiveVisitorCleanerTest {
     }
 
     @Test
+    void 회원은_1년_안에_로그인했으면_남기고_1년_넘게_안_썼으면_회원까지_지운다() {
+        UUID loggedIn = playedVisitor();
+        UUID gone = playedVisitor();
+        ageAll(loggedIn, 400);
+        ageAll(gone, 400);
+        jdbc.update("""
+                INSERT INTO member (provider, provider_user_id, visitor_id, terms_agreed_at, privacy_agreed_at,
+                                    age_confirmed_at, created_at, last_login_at)
+                VALUES ('KAKAO', ?, ?, ?, ?, ?, ?, ?)
+                """, "k-1", loggedIn.toString(), now.minusDays(400), now.minusDays(400), now.minusDays(400),
+                now.minusDays(400), now.minusDays(10));
+        jdbc.update("""
+                INSERT INTO member (provider, provider_user_id, visitor_id, terms_agreed_at, privacy_agreed_at,
+                                    age_confirmed_at, created_at, last_login_at)
+                VALUES ('KAKAO', ?, ?, ?, ?, ?, ?, ?)
+                """, "k-2", gone.toString(), now.minusDays(400), now.minusDays(400), now.minusDays(400),
+                now.minusDays(400), now.minusDays(400));
+
+        assertThat(cleaner.clean(now)).isEqualTo(1);
+
+        assertThat(rows(loggedIn)).isPositive();
+        assertThat(rows(gone)).isZero();
+        assertThat(jdbc.queryForList("SELECT provider_user_id FROM member", String.class)).containsExactly("k-1");
+    }
+
+    @Test
     void 최근_1년_안에_플레이를_시작했거나_선택했으면_남긴다() {
         UUID started = playedVisitor();
         ageAll(started, 400);

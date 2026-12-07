@@ -33,7 +33,7 @@ public class InactiveVisitorCleaner {
             List<String> ids = jdbc.queryForList(
                     "SELECT v.id FROM visitor v WHERE v.id > ? AND NOT " + VisitorErasureService.ACTIVE_SINCE
                             + " ORDER BY v.id LIMIT ?",
-                    String.class, after, cutoff, cutoff, cutoff, cutoff, cutoff, BATCH);
+                    String.class, after, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, BATCH);
             for (String id : ids) {
                 if (erasure.eraseIfInactive(UUID.fromString(id), cutoff)) {
                     erased++;

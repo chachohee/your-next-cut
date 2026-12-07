@@ -85,8 +85,8 @@ export function EraseRecordsSheet() {
               내 기록을 지울까요?
             </h2>
             <p id="erase-sheet-body" className="t-body muted">
-              이 기기로 플레이한 기록과 엔딩 도감이 모두 지워지고 되돌릴 수 없어요. 이미 반영된 선택 비율은 누가
-              골랐는지 알 수 없는 합계라 남아요.
+              이 기기로 플레이한 기록과 엔딩 도감이 모두 지워지고 되돌릴 수 없어요. 로그인한 계정이면 계정도 함께
+              지워져요(탈퇴). 이미 반영된 선택 비율은 누가 골랐는지 알 수 없는 합계라 남아요.
             </p>
             {status === 'failed' && (
               <p className="t-caption erase-sheet__error" role="alert">
