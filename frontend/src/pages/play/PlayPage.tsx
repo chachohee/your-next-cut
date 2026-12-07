@@ -27,10 +27,13 @@ const afterDialogue = (scene: Scene) => (scene.choices.length > 0 ? 'choice' : '
 /** 서버 상태와 화면이 어긋난 경우: 다른 탭에서 진행됨, 이미 끝난 세션 등 → 세션을 다시 받아 맞춤 */
 const OUT_OF_SYNC = new Set(['CONCURRENT_CHOICE', 'SESSION_FINISHED', 'CHOICE_NOT_IN_CURRENT_SCENE', 'SCENE_NOT_AUTO_ADVANCE'])
 
-function PlayView({ initial }: { initial: PlayResponse }) {
+/** startAtChoice: 릴스에서 온 사람은 첫 장면 대사를 이미 봤으므로 선택지부터 (선택이 있는 장면일 때만) */
+function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtChoice: boolean }) {
   const { sessionId, episode } = initial
   const [current, setCurrent] = useState<Current>({ scene: initial.scene, progress: initial.progress })
-  const [phase, setPhase] = useState<Phase>({ kind: 'dialogue', index: 0 })
+  const [phase, setPhase] = useState<Phase>(() =>
+    startAtChoice && initial.scene.choices.length > 0 ? { kind: 'choice' } : { kind: 'dialogue', index: 0 },
+  )
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -189,8 +192,10 @@ export function PlayPage() {
   const navigate = useNavigate()
 
   // 시작 버튼이 넘겨준 첫 장면이 있으면 바로 씀. 새로고침·이어보기는 서버에서 다시 받음
-  const passed = location.state as PlayResponse | null
+  const passed = location.state as (PlayResponse & { startAtChoice?: boolean }) | null
   const fromStart = passed?.sessionId === Number(sessionId) ? passed : null
+  // state는 아래에서 바로 지우므로 처음 값만 기억 (새로고침하면 대사부터)
+  const [startAtChoice] = useState(() => fromStart?.startAtChoice === true)
   const { state, reload } = useApi(() => (fromStart ? Promise.resolve(fromStart) : fetchSession(sessionId)), sessionId)
 
   // 넘겨받은 첫 장면은 한 번만 쓰고 지움. 남겨 두면 새로고침했을 때 지난 장면이 다시 보임
@@ -223,5 +228,5 @@ export function PlayPage() {
     )
   }
 
-  return <PlayView key={state.data.sessionId} initial={state.data} />
+  return <PlayView key={state.data.sessionId} initial={state.data} startAtChoice={startAtChoice} />
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { fetchGenres, fetchStory } from '../api/catalog'
 import { ApiError } from '../api/client'
 import { fetchCurrentSession, startSession } from '../api/play'
@@ -75,19 +75,23 @@ function EndingSlots({ episode }: { episode: EpisodeSummary }) {
   )
 }
 
-function EpisodeActions({ episode }: { episode: EpisodeSummary }) {
+/**
+ * 릴스(첫 선택지 직전에서 끊김)를 보고 프로필 링크로 온 사람: `?from=reel`
+ * 영상에서 본 대사를 다시 넘기지 않게 첫 선택지부터 시작하는 버튼을 먼저 보여 줌. 세션은 버튼을 눌러야 만듦 (들어오기만 한 사람은 플레이 기록 없음)
+ */
+function EpisodeActions({ episode, fromReel }: { episode: EpisodeSummary; fromReel: boolean }) {
   const navigate = useNavigate()
   const current = useApi(() => fetchCurrentSession(episode.id), `current-${episode.id}`)
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState(false)
 
-  const start = async () => {
+  const start = async (startAtChoice: boolean) => {
     setStarting(true)
     setStartError(false)
     try {
       const play = await startSession(episode.id)
       // 첫 장면을 같이 넘겨서 플레이 화면이 다시 조회하지 않게
-      navigate(`/sessions/${play.sessionId}`, { state: play })
+      navigate(`/sessions/${play.sessionId}`, { state: { ...play, startAtChoice } })
     } catch {
       setStartError(true)
       setStarting(false)
@@ -98,8 +102,18 @@ function EpisodeActions({ episode }: { episode: EpisodeSummary }) {
 
   return (
     <div className="detail-cta">
-      <button type="button" className="btn btn--primary" onClick={start} disabled={starting}>
-        {starting ? '시작하는 중…' : `${episode.episodeNo}화 시작하기`}
+      {fromReel && (
+        <button type="button" className="btn btn--primary" onClick={() => start(true)} disabled={starting}>
+          {starting ? '시작하는 중…' : '릴스에서 이어서 · 첫 선택부터'}
+        </button>
+      )}
+      <button
+        type="button"
+        className={fromReel ? 'btn btn--ghost' : 'btn btn--primary'}
+        onClick={() => start(false)}
+        disabled={starting}
+      >
+        {starting && !fromReel ? '시작하는 중…' : fromReel ? '처음부터 보기' : `${episode.episodeNo}화 시작하기`}
       </button>
       {session && (
         <Link to={`/sessions/${session.sessionId}`} className="btn btn--ghost">
@@ -117,6 +131,8 @@ function EpisodeActions({ episode }: { episode: EpisodeSummary }) {
 
 function StoryDetailView({ story }: { story: StoryDetail }) {
   usePageTitle(story.title)
+  const [params] = useSearchParams()
+  const fromReel = params.get('from') === 'reel'
   const genres = useApi(fetchGenres, 'genres')
   const names = new Map(genres.state.status === 'done' ? genres.state.data.map((g) => [g.code, g.name]) : [])
   // 1차 출시는 작품마다 1화. 회차가 늘면 회차 목록을 따로 만듦
@@ -172,7 +188,7 @@ function StoryDetailView({ story }: { story: StoryDetail }) {
               </div>
             </dl>
             <EndingSlots episode={episode} />
-            <EpisodeActions episode={episode} />
+            <EpisodeActions episode={episode} fromReel={fromReel} />
           </>
         ) : (
           <p className="t-caption muted">공개된 회차가 아직 없어요.</p>
