@@ -35,6 +35,7 @@
 4. 엔딩 → 엔딩 도감 / 30%는 같은 작품을 한 번 더 플레이
 - 쉬는 시간은 ±30% 무작위, `THINK` 배율로 조절. 한 번 플레이가 1~2분
 - `step`: 동시에 플레이 중인 사람 **50 → 100 → 200 → 400명**, 단계마다 2분 유지 (약 12분)
+- `THINK=0.1`: 쉬는 시간을 10분의 1로 → 서버가 바쁜 조건 (코어 1개에서 초당 약 200건)
 - `smoke`: 5명 3분 (스크립트 점검용)
 
 ## 실행
@@ -59,4 +60,5 @@ docker compose -f loadtest/compose.yaml down               # 데이터는 tmpfs�
 - 벌써 보이는 것: 엔딩 분포를 세는 쿼리(`SELECT COUNT … FROM play_session WHERE episode_id = ? AND ending_scene_id …`)가 **한 번에 약 4만 행을 읽음**(12번에 48만 행, 평균 11ms). 인덱스 `(episode_id, ending_scene_id)`는 쓰지만 회차의 세션을 전부 세기 때문. 사람이 늘면 가장 먼저 커질 후보 → 본 실행에서 확인
 
 ## 결과
-본 실행(`step`) 뒤 [docs/04-operations](../04-operations)에 쿼리 튜닝 기록 템플릿으로 정리합니다. [ ]
+- [엔딩 분포를 요청마다 세지 않기 (2026-12-07)](../04-operations/2026-12-ending-stat-tuning.md): 두 번 평균 초당 처리 +21%, p95 1,412 → 437ms (쉬는 시간 0.1배, 코어 1개)
+- 사람 속도(`THINK=1`)로는 서버가 한가해 응답 시간 차이가 흔들림에 묻힘 → 응답 시간 비교는 `THINK=0.1 loadtest/run.sh step`으로

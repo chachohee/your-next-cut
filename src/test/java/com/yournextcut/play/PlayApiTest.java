@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.yournextcut.event.EventLog;
 import com.yournextcut.event.EventLogRepository;
 import com.yournextcut.event.EventType;
+import com.yournextcut.stat.EndingStatAggregator;
 import com.yournextcut.support.IntegrationTest;
 import com.yournextcut.support.PlayFixture;
 import com.yournextcut.support.QueryCounter;
@@ -23,6 +24,9 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @IntegrationTest
 class PlayApiTest {
+
+    @Autowired
+    EndingStatAggregator endingStatAggregator;
 
     @Autowired
     MockMvcTester mvc;
@@ -214,8 +218,9 @@ class PlayApiTest {
     @Test
     void 같은_엔딩을_다시_보면_isNew가_false이고_도달_비율은_전체_플레이_기준() {
         playToE1(me);
-        long second = playToE1(me);
         playToE2(other);
+        endingStatAggregator.recount(LocalDateTime.now()); // 1분마다 도는 집계 (E1 1번, E2 1번)
+        long second = playToE1(me); // 아직 집계 전이라 내 1번을 더함
 
         assertThat(mvc.get().uri("/api/sessions/{id}", second).header("X-Visitor-Id", me.getId().toString()))
                 .hasStatusOk()

@@ -6,7 +6,7 @@ import com.yournextcut.global.error.BusinessException;
 import com.yournextcut.global.error.ErrorCode;
 import com.yournextcut.global.media.MediaUrlResolver;
 import com.yournextcut.play.PlaySessionRepository;
-import com.yournextcut.play.dto.EndingReachCount;
+import com.yournextcut.stat.EndingStatQuery;
 import com.yournextcut.stat.Percentages;
 import com.yournextcut.story.Episode;
 import com.yournextcut.story.EpisodeRepository;
@@ -39,6 +39,7 @@ public class EndingCollectionService {
     private final SceneRepository sceneRepository;
     private final PlaySessionRepository playSessionRepository;
     private final MediaUrlResolver mediaUrlResolver;
+    private final EndingStatQuery endingStatQuery;
 
     public EndingCollectionResponse find(Long storyId, UUID visitorId) {
         if (!storyRepository.existsByIdAndStatus(storyId, PublishStatus.PUBLISHED)) {
@@ -54,9 +55,10 @@ public class EndingCollectionService {
 
         List<Scene> endings = sceneRepository.findEndings(episodeIds);
         Set<Long> mine = new HashSet<>(playSessionRepository.findMyEndingSceneIds(visitorId, episodeIds));
-        List<EndingReachCount> reaches = playSessionRepository.countEndingReaches(episodeIds);
-        Map<Long, Integer> percents = reachedPercents(endings, reaches);
-        long totalPlays = reaches.stream().mapToLong(EndingReachCount::reached).sum();
+        // 엔딩 분포는 1분마다 다시 세는 집계에서 (요청마다 회차의 세션을 전부 세지 않게, V6)
+        Map<Long, Long> reachedByScene = endingStatQuery.reachCounts(episodeIds);
+        Map<Long, Integer> percents = reachedPercents(endings, reachedByScene);
+        long totalPlays = reachedByScene.values().stream().mapToLong(Long::longValue).sum();
 
         List<EndingEntry> entries = endings.stream()
                 .map(ending -> toEntry(ending, mine.contains(ending.getId()), percents.get(ending.getId())))
@@ -77,10 +79,7 @@ public class EndingCollectionService {
     }
 
     /** 회차마다 엔딩 비율의 합이 100이 되게 (아무도 끝내지 않은 회차는 모두 0) */
-    private Map<Long, Integer> reachedPercents(List<Scene> endings, List<EndingReachCount> reaches) {
-        Map<Long, Long> reachedByScene = new HashMap<>();
-        reaches.forEach(r -> reachedByScene.put(r.endingSceneId(), r.reached()));
-
+    private Map<Long, Integer> reachedPercents(List<Scene> endings, Map<Long, Long> reachedByScene) {
         Map<Long, List<Scene>> byEpisode = new LinkedHashMap<>();
         endings.forEach(e -> byEpisode.computeIfAbsent(e.getEpisode().getId(), k -> new ArrayList<>()).add(e));
 

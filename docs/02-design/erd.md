@@ -14,6 +14,7 @@ erDiagram
     SCENE ||--o{ CHOICE : "to_scene"
     CHOICE ||--o{ CHOICE_LOG : picked
     CHOICE ||--|| CHOICE_STAT : aggregated
+    SCENE ||--o| ENDING_STAT : "ending reached"
     GENRE ||--o{ STORY : "primary_genre"
     PLAY_SESSION ||--o{ CHOICE_LOG : records
     VISITOR ||--o{ PLAY_SESSION : starts
@@ -109,10 +110,16 @@ erDiagram
         bigint pick_count
         datetime updated_at
     }
-    STAT_CHECKPOINT {
-        varchar name PK "CHOICE_STAT"
-        bigint last_log_id "여기까지 집계함"
+    ENDING_STAT {
+        bigint scene_id PK "엔딩 장면"
+        bigint episode_id FK
+        bigint reach_count
         datetime updated_at
+    }
+    STAT_CHECKPOINT {
+        varchar name PK "CHOICE_STAT, ENDING_STAT"
+        bigint last_log_id "여기까지 집계함 (CHOICE_STAT)"
+        datetime updated_at "ENDING_STAT은 마지막으로 다시 센 시각"
     }
     EVENT_LOG {
         bigint id PK
@@ -167,7 +174,10 @@ erDiagram
 - `play_session.current_scene_id`: 선택 API에서 "현재 장면의 선택지인지" 바로 확인하려고 둠. 없으면 매번 `choice_log` 마지막 줄을 따라가야 함. 끝나지 않은 세션을 `current_scene_id`로 묶으면 KPI "선택지별 이탈률"도 바로 나옴
 - 같은 세션에 선택 요청이 동시에 두 번 오면(더블 클릭) 둘 다 확인을 통과할 수 있음 → `play_session.version` + JPA `@Version`(낙관적 락)으로 두 번째 요청을 실패시킴
 - 엔딩 도감은 `play_session.ending_scene_id`를 `visitor_id`로 묶어 조회
-- 엔딩 분포(도감·엔딩 화면의 %)는 집계 테이블 없이 `play_session`을 `ending_scene_id`로 `GROUP BY`. 초기에는 세션 수가 적어 충분하고, 느려지면 운영 기록(04-operations)에 튜닝으로 남김
+- 엔딩 분포(도감·엔딩 화면의 %): 처음에는 집계 테이블 없이 요청마다 `play_session`을 `GROUP BY`. 부하 테스트에서 요청 1번에 약 4만 행(세션 10만 개일 때)을 읽는 게 보여 **`ending_stat` 집계 테이블**로 바꿈 (V6, [튜닝 기록](../04-operations/2026-12-ending-stat-tuning.md))
+  - 스케줄러가 1분마다 엔딩별 도착 수를 **처음부터 다시 셈**. 선택 비율처럼 새 기록만 더하지 않는 이유: 세션은 추가만 되는 로그가 아니라 "끝남"으로 바뀌는 행이고, 내 기록 지우기로 지워지기도 함
+  - 겹쳐 돌지 않게 `stat_checkpoint`의 `ENDING_STAT` 행을 `FOR UPDATE`로 잡고, 그 `updated_at`이 마지막으로 다시 센 시각
+  - 엔딩 화면은 방금 끝난 내 세션(마지막 집계보다 늦게 끝남)을 1건 더해서 계산
 
 ### 선택 비율 집계 (T-05)
 - `choice_log`는 추가만 하는 원본, `choice_stat`은 1분마다(`@Scheduled`) 갱신하는 집계
@@ -196,7 +206,8 @@ erDiagram
 | `episode` | UNIQUE `(story_id, episode_no)` | 회차 번호 중복 방지 |
 | `choice` | `(from_scene_id, sort_order)` | 장면의 선택지 조회, 그래프 검증 |
 | `play_session` | `(visitor_id, episode_id, finished_at)` | 이어보기, 엔딩 도감 |
-| `play_session` | `(episode_id, ending_scene_id)` | 엔딩 분포 |
+| `play_session` | `(episode_id, ending_scene_id)` | 엔딩 분포 다시 세기 (1분마다, V6 전에는 요청마다) |
+| `ending_stat` | `(episode_id)` | 회차의 엔딩 분포 읽기 |
 | `choice_log` | `(session_id)` | 내 경로(path) |
 | `choice_log` | `(choice_id, created_at)` | 기간별 선택 분석 |
 | `event_log` | `(event_type, created_at)` | KPI 집계 |
