@@ -82,6 +82,11 @@
   height: 120px;
 }
 
+/* 세로 그림의 가로 띠만 보임. 가운데를 자르면 이마가 잘려서 얼굴 쪽(위) 기준 (엔딩 화면과 같음) */
+.ending-card__thumb .scene-frame__image {
+  object-position: 50% 25%;
+}
+
 .ending-card__text {
   display: flex;
   flex-direction: column;

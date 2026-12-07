@@ -400,6 +400,14 @@
   inset: 0;
 }
 
+/*
+ * 엔딩 화면은 세로 그림의 위쪽 절반만 보여 줌. 가운데를 자르면 이마가 잘려서 얼굴이 있는 위쪽 기준으로 자름
+ * (그림 규칙: 얼굴은 위쪽 60% 안, image-prompts.md). 선택 결과의 띠 그림은 단서(바닥 발자국 등)가 가운데라 그대로
+ */
+.ending-screen__scene .scene-frame__image {
+  object-position: 50% 25%;
+}
+
 .ending-screen__fade {
   position: absolute;
   inset: auto 0 0;
