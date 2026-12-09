@@ -69,6 +69,8 @@ public class KakaoUnlinkClient {
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
             if (isNotLinked(e)) {
+                // 사용자가 카카오 쪽에서 먼저 끊은 경우. 실제로 -101이 오는지 확인하려고 남김 (회원번호는 남기지 않음)
+                log.info("카카오 연결 끊기: 이미 끊긴 회원(-101)이라 성공으로 처리");
                 return;
             }
             // 응답 본문에 회원번호가 들어 있을 수 있어 상태 코드만 남김

@@ -23,10 +23,14 @@ import org.springframework.transaction.annotation.Transactional;
         "app.stat.scheduler.enabled=false",
         "app.retention.scheduler.enabled=false",
         "app.admin.username=" + AdminTestAccount.USERNAME,
-        "app.admin.password-hash=" + AdminTestAccount.PASSWORD_HASH
+        "app.admin.password-hash=" + AdminTestAccount.PASSWORD_HASH,
+        // 카카오 연결 해제 웹훅이 확인하는 어드민 키 (실제 카카오 호출은 테스트마다 KakaoUnlinkClient를 가짜로 바꿈)
+        "app.kakao.admin-key=" + IntegrationTest.KAKAO_ADMIN_KEY
 })
 @AutoConfigureMockMvc
 @Transactional
 @Import({TestcontainersConfiguration.class, QueryCounter.class})
 public @interface IntegrationTest {
+
+    String KAKAO_ADMIN_KEY = "test-kakao-admin-key";
 }

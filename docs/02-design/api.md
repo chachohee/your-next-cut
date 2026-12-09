@@ -413,6 +413,16 @@
    "foundEndings": 1, "endingCount": 4, "lastPlayedAt": "2026-12-07T21:30:00" }]
 ```
 
+### 3.18 카카오 연결 해제 웹훅 — `GET·POST /api/auth/kakao/unlink`
+사용자가 **카카오 쪽에서** 이 서비스와의 연결을 끊으면(카카오계정 "연결된 서비스 관리"에서 끊기, 카카오계정 탈퇴, 카카오 고객센터 처리 등) 카카오가 부르는 주소. 우리 사이트 탈퇴(3.11)와 똑같이 그 회원과 대표 방문자의 기록을 지움. 화면에서 부르지 않음.
+
+- 카카오 콘솔: [앱] > [웹훅] > [연결 해제 웹훅]에 `https://yournextcut.com/api/auth/kakao/unlink` 등록 (배포 후, [deploy.md](../03-implementation/deploy.md) 처음 한 번 3-1). 카카오는 HTTPS 주소에만 보냄
+- 요청(카카오 문서): `Authorization: KakaoAK {대표 어드민 키}`, 파라미터 `app_id`, `user_id`(카카오 회원번호), `referrer_type`(`UNLINK_FROM_APPS`, `ACCOUNT_DELETE`, `FORCED_ACCOUNT_DELETE`, `UNLINK_FROM_ADMIN`, `INCOMPLETE_SIGN_UP`). GET(쿼리)·POST(폼) 둘 다 받음
+- 진짜 카카오 요청인지: `Authorization`이 우리 `KAKAO_ADMIN_KEY`와 정확히 같을 때만 처리. 틀리거나 없으면 **401**, 아무것도 지우지 않음. 어드민 키는 카카오와 우리 서버만 앎 → `KAKAO_ADMIN_KEY`는 반드시 **대표 어드민 키**
+- 응답: 카카오 요구대로 3초 안에 **200**(본문 없음). 회원이 없거나(이미 탈퇴) 지우다 실패해도 200. 카카오는 이 웹훅을 다시 보내 주지 않아서, 실패는 로그(`referrer_type`만, 회원번호 없음)로 남기고 남은 회원은 1년 미사용 삭제가 지움
+- 카카오에 연결 끊기(3.11)를 다시 부르지 않음: 이미 끊긴 상태. 우리 서버가 연결 끊기를 부른 경우에는 카카오가 이 웹훅을 보내지 않음
+- 이 기기의 화면: 지운 뒤 기기에 남은 방문자 ID로 요청하면 401 → 프론트가 새 익명 방문자를 받음 (지운 기록과 이어지지 않음)
+
 ## 4. 관리자 API (`/api/admin`)
 
 | Method | Path | 설명 |
