@@ -285,6 +285,14 @@ class MemberLoginApiTest {
                 .satisfies(json -> {
                     assertThat(json).extractingPath("$.linked").isEqualTo(true);
                     assertThat(json).extractingPath("$.provider").isEqualTo("KAKAO");
+                    assertThat(json).extractingPath("$.joinedAt").isNotNull();
+                    assertThat(json).extractingPath("$.lastLoginAt").isNotNull();
+                    assertThat(json).extractingPath("$.agreements.terms").isNotNull();
+                    assertThat(json).extractingPath("$.agreements.privacy").isNotNull();
+                    assertThat(json).extractingPath("$.agreements.age").isNotNull();
+                    // 로그인 식별자 원문·대표 방문자 UUID는 내보내지 않음
+                    assertThat(json).doesNotHavePath("$.providerUserId");
+                    assertThat(json).doesNotHavePath("$.visitorId");
                 });
     }
 
@@ -293,7 +301,11 @@ class MemberLoginApiTest {
         assertThat(mvc.get().uri("/api/me/account").header("X-Visitor-Id", device.toString()))
                 .hasStatusOk()
                 .bodyJson()
-                .hasPathSatisfying("$.linked", v -> assertThat(v).isEqualTo(false));
+                .satisfies(json -> {
+                    assertThat(json).extractingPath("$.linked").isEqualTo(false);
+                    assertThat(json).extractingPath("$.joinedAt").isNull();
+                    assertThat(json).extractingPath("$.agreements").isNull();
+                });
     }
 
     @Test

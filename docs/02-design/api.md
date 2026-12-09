@@ -76,7 +76,7 @@
 | 07 엔딩 도감 | `GET /me/endings?storyId=` |
 | 09 내 기록 지우기 | `DELETE /me` |
 | 10 로그인·가입 동의·로그인 완료 | `POST /auth/login/{provider}`, `GET /auth/result`, `GET·POST /auth/signup` |
-| 홈·엔딩 도감 아래 계정 상자 | `GET /me/account` |
+| 14 내 계정 (`/me`), 홈·엔딩 도감·보관함 아래 계정 상자 | `GET /me/account` (탈퇴는 `DELETE /me`) |
 | 11 보관함 (최근 플레이 + 나중에 볼 작품) | `GET /me/plays`, `GET /me/bookmarks` |
 | 02 작품 상세의 보관 버튼 | `GET·PUT·DELETE /me/bookmarks/{storyId}` |
 | 08 관리자 에디터 | `/api/admin/**` (4장) |
@@ -303,7 +303,7 @@
   - 1년 쓰지 않아 지울 때(InactiveVisitorCleaner)도 같은 규칙: 끊지 못한 회원은 그날 지우지 않고 다음 날 다시 시도
 - 남는 것: 이미 집계된 선택 비율(`choice_stat`). 누가 골랐는지 알 수 없는 합계
 - 방문자 헤더 필수. 이미 지운 ID면 401 `VISITOR_NOT_FOUND` → 프론트는 지울 게 없다는 뜻이라 성공으로 봄
-- 화면: 비회원은 "내 기록 지우기", 로그인한 기기는 같은 시트가 "탈퇴하기"로 보임(계정 상자의 "탈퇴하기"도 이 시트로 연결)
+- 화면: 비회원은 "내 기록 지우기", 로그인한 기기는 같은 시트가 "탈퇴하기"로 보임. 탈퇴는 내 계정 화면(`/me` → `/me/erase`, 시트를 내 계정 위에 띄움)에서 들어감. 푸터의 "내 기록 지우기"(`/me/records`)도 같은 시트
 - 프론트는 성공하면 `localStorage`의 방문자 ID를 지우고 홈을 새로 엶. 다음 요청 때 새 방문자를 발급받음 (지운 기록과 이어지지 않음)
 - 지우는 순간 같은 방문자의 플레이 요청이 동시에 오면: 지우기보다 먼저 끝난 요청은 같이 지워지고, 늦은 요청은 401 `VISITOR_NOT_FOUND` 또는 409 `CONCURRENT_CHOICE` ([choice-concurrency.md](../03-implementation/choice-concurrency.md) "내 기록 지우기와 겹칠 때")
 
@@ -363,14 +363,20 @@
 ```
 
 ### 3.15 내 계정 — `GET /api/me/account`
-이 기기가 회원으로 로그인돼 있는지(= 지금 방문자가 회원의 대표 방문자인지). 홈·엔딩 도감 아래 계정 상자가 씀.
+이 기기가 회원으로 로그인돼 있는지(= 지금 방문자가 회원의 대표 방문자인지)와, 회원이면 내 계정 화면(14)에 보여 줄 값. 계정 상자(홈·엔딩 도감·보관함 아래)와 내 계정 화면이 씀.
 
 ```json
-// 200
-{ "linked": true, "provider": "KAKAO" }
+// 200 회원
+{ "linked": true, "provider": "KAKAO",
+  "joinedAt": "2026-12-09T22:40:17", "lastLoginAt": "2026-12-09T22:40:17",
+  "agreements": { "terms": "2026-12-09T22:40:17", "privacy": "2026-12-09T22:40:17", "age": "2026-12-09T22:40:17" } }
 // 익명 방문자
-{ "linked": false, "provider": null }
+{ "linked": false, "provider": null, "joinedAt": null, "lastLoginAt": null, "agreements": null }
 ```
+
+- 서버가 가진 회원 정보를 그대로 보여 줌(처리방침에 적은 항목을 사용자가 직접 확인). 새로 받는 정보는 없음
+- 로그인 식별자 원문(카카오 회원번호·구글 sub)과 대표 방문자 UUID는 내보내지 않음: 화면에 쓸 일이 없음
+- `agreements`: 가입 때 받은 필수 동의 3개(이용약관, 개인정보 수집·이용, 만 14세 이상)의 시각. 지금은 가입 때 한 번에 받아 셋 다 같음
 
 ### 3.16 나중에 볼 작품 — `/api/me/bookmarks`
 작품을 보관함에 담아 두기. 엔딩 도감처럼 **방문자에 묶음**: 로그인하지 않아도 쓰고, 로그인하면 대표 방문자로 합쳐짐(3.12, 같은 작품은 하나만 남기고 먼저 담은 시각 유지). 내 기록 지우기·탈퇴·1년 삭제(3.11) 때 같이 지움.

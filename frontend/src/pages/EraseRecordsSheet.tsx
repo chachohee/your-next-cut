@@ -14,7 +14,8 @@ type Status = 'idle' | 'erasing' | 'done' | 'failed' | 'unlinkFailed'
  * 회원이면 탈퇴 문구로 바뀜. 버튼은 계정 확인과 상관없이 바로 누를 수 있음(서버가 회원 여부를 다시 판단함)
  * <dialog>.showModal(): 뒤 화면은 눌리지 않고, 키보드 포커스가 시트 안에서만 돌고, Esc로 닫힘(브라우저 기본 기능)
  */
-export function EraseRecordsSheet() {
+/** backTo: 취소하면 돌아갈 화면 (홈 위에 띄우면 '/', 내 계정 위에 띄우면 '/me') */
+export function EraseRecordsSheet({ backTo = '/' }: { backTo?: string }) {
   const navigate = useNavigate()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -35,7 +36,7 @@ export function EraseRecordsSheet() {
     if (status === 'done') homeRef.current?.focus()
   }, [status])
 
-  const close = () => navigate('/', { replace: true })
+  const close = () => navigate(backTo, { replace: true })
 
   // 지운 뒤에는 새로고침으로 홈을 다시 염: 뒤에 떠 있던 홈 화면과 메모리에 남은 값(엔딩 도감 수 등)이
   // 지우기 전 방문자 기준이라, 화면을 통째로 새로 그려야 확실히 비워짐

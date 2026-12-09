@@ -1,0 +1,110 @@
+/* 보관함(LibraryPage.css)과 같은 머리·여백 */
+.account-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 56px var(--space-20) var(--space-16);
+}
+
+.account-header h1,
+.account-header p {
+  margin: 0;
+}
+
+.account-header > a {
+  align-self: flex-start;
+  margin-bottom: var(--space-12);
+}
+
+.account-header__eyebrow {
+  color: var(--accent);
+}
+
+.account-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+  padding: var(--space-8) var(--space-20) var(--space-32);
+}
+
+.account-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.account-section h2,
+.account-section p {
+  margin: 0;
+}
+
+.account-section a:not(.btn) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.account-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-12) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.account-list dd {
+  margin: 0;
+  text-align: right;
+}
+
+.account-links {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.account-links a {
+  display: block;
+  padding: var(--space-12) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.account-section .account-links a {
+  text-decoration: none;
+}
+
+.account-login {
+  align-self: flex-start;
+}
+
+.account-actions {
+  align-items: flex-start;
+  gap: var(--space-20);
+}
+
+.account-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.account-confirm__row {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.account-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
