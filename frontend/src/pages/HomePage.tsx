@@ -98,6 +98,10 @@ export function HomePage() {
             )}
           </Link>
         </nav>
+        {/* 내 계정은 위 줄 오른쪽: 아래 줄(제목·보관함·도감)은 좁은 화면에서 자리가 없음 */}
+        <Link to="/me" className="t-label-sm muted home-header__account">
+          내 계정
+        </Link>
       </header>
 
       <nav className="genre-chips" aria-label="장르">

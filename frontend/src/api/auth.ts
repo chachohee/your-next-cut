@@ -13,7 +13,14 @@ export const PROVIDER_NAME: Record<Provider, string> = { KAKAO: '카카오', GOO
 
 export type LoginResult = { visitorId: string; newMember: boolean; mergedSessions: number }
 
-export type Account = { linked: boolean; provider?: Provider }
+/** 3.15 내 계정. 회원이 아니면 linked=false이고 나머지는 null */
+export type Account = {
+  linked: boolean
+  provider: Provider | null
+  joinedAt: string | null
+  lastLoginAt: string | null
+  agreements: { terms: string; privacy: string; age: string } | null
+}
 
 const RETURN_KEY = 'ync.loginReturn'
 
@@ -65,7 +72,7 @@ export async function signUp(): Promise<LoginResult> {
   return result
 }
 
-/** 3.15 이 기기가 회원으로 로그인돼 있는지 */
+/** 3.15 이 기기가 회원으로 로그인돼 있는지와 내 계정 화면 값 */
 export function fetchAccount(): Promise<Account> {
   return api<Account>('/me/account', { visitor: true })
 }

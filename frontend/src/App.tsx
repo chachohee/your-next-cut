@@ -12,6 +12,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { EndingCollectionPage } from './pages/EndingCollectionPage'
 import { EraseRecordsSheet } from './pages/EraseRecordsSheet'
 import { LibraryPage } from './pages/LibraryPage'
+import { MyAccountPage } from './pages/MyAccountPage'
 import { StoryDetailPage } from './pages/StoryDetailPage'
 import { PlayPage } from './pages/play/PlayPage'
 
@@ -44,6 +45,17 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/login/complete" element={<LoginCompletePage />} />
+      {/* 14 내 계정: 로그인 정보·동의 내역·로그아웃·탈퇴 */}
+      <Route path="/me" element={<MyAccountPage />} />
+      <Route
+        path="/me/erase"
+        element={
+          <>
+            <MyAccountPage />
+            <EraseRecordsSheet backTo="/me" />
+          </>
+        }
+      />
       {/* 09 내 기록 지우기: 홈 위에 확인 시트 */}
       <Route
         path="/me/records"

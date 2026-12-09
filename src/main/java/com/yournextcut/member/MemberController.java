@@ -85,12 +85,12 @@ public class MemberController {
         return result;
     }
 
-    /** 3.15 이 기기가 회원으로 로그인돼 있는지 (= 지금 방문자가 회원의 대표 방문자인지) */
+    /** 3.15 이 기기가 회원으로 로그인돼 있는지 (= 지금 방문자가 회원의 대표 방문자인지)와 내 계정 화면 값 */
     @GetMapping("/api/me/account")
     public AccountResponse account(@CurrentVisitor UUID visitorId) {
         return memberRepository.findByVisitorId(visitorId)
-                .map(member -> new AccountResponse(true, member.getProvider()))
-                .orElse(new AccountResponse(false, null));
+                .map(AccountResponse::of)
+                .orElseGet(AccountResponse::anonymous);
     }
 
     private static PendingSignup pending(HttpSession session) {
