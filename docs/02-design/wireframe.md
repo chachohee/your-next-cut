@@ -16,7 +16,7 @@
 | 관리자 에디터 | 장면 목록, 선택지 연결, 그래프 검증 결과 |
 | 로그인·가입 (2026-12-07) | 로그인(카카오·구글), 가입 동의(필수 3개), 로그인 완료(합친 기록 수). 홈·엔딩 도감·보관함 아래 계정 상자(로그인 / ○○ 계정으로 로그인됨 · 내 계정 ›). 탈퇴는 09 시트를 회원 문구로 씀. 로그인 버튼은 카카오·Google 버튼 가이드 색. Figma: [10 탈퇴](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=14-56)는 와이어프레임, [로그인](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=16-60)·[가입 동의](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=17-60)는 구현 화면을 가져온 것(아래 "회원 화면") |
 | 보관함 (2026-12-07) | 홈 위쪽 "보관함" 링크 → 최근 플레이(진행 중이면 이어보기, 끝났으면 본 엔딩) + 나중에 볼 작품. 작품 상세 위쪽에 "나중에 볼래요" 버튼(공유 옆). Figma: [보관함](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=15-60), 구현 화면을 가져온 것 |
-| 내 계정 (2026-12-09) | 홈 위쪽 오른쪽 "내 계정" → 로그인 정보(방식·가입·마지막 로그인), 동의 내역(약관·처리방침·만 14세, 각 시각), 내 기록(보관함·엔딩 도감), 로그아웃(한 번 더 확인), 탈퇴하기(09 시트를 내 계정 위에). 비회원이면 로그인 안내 + "이 기기 기록 지우기". Figma: [ ] (구현 화면을 가져올 예정) |
+| 내 계정 (2026-12-09) | 홈 위쪽 오른쪽 "내 계정" → 로그인 정보(방식·가입·마지막 로그인), 동의 내역(약관·처리방침·만 14세, 각 시각), 내 기록(보관함·엔딩 도감), 로그아웃(한 번 더 확인), 탈퇴하기(09 시트를 내 계정 위에). 비회원이면 로그인 안내 + "이 기기 기록 지우기". Figma: [14 내 계정 (회원)](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=28-60), [14 내 계정 (비회원)](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=26-60), 구현 화면을 가져온 것 |
 | 내 기록 지우기 | 홈 하단 링크 → 확인 시트. 플레이 기록·엔딩 도감 삭제, 집계된 선택 비율은 남음 ([compliance.md](../01-planning/compliance.md) 20번) |
 
 ## v0.2 변경 (2026-12-05)
@@ -64,10 +64,10 @@
 | Figma | 어떻게 만들었나 |
 |---|---|
 | [10 탈퇴](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=14-56) | 와이어프레임. 09 시트를 복제해 회원 문구·실패 문구, 홈 아래 계정 상자(로그인됨·로그아웃·탈퇴하기) |
-| [로그인](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=16-60), [가입 동의](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=17-60), [보관함](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=15-60) | 구현을 먼저 하고, 연습 환경(가짜 카카오 서버·연습 데이터)의 실제 화면을 Figma로 가져옴(`generate_figma_design`) |
+| [로그인](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=16-60), [가입 동의](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=17-60), [보관함](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=15-60), [14 내 계정](https://www.figma.com/design/0heIOVilPeWBQRlorGl7aI?node-id=28-60) | 구현을 먼저 하고, 연습 환경(가짜 카카오 서버·연습 데이터)의 실제 화면을 Figma로 가져옴(`generate_figma_design`) |
 
 - 왜 구현 화면을 가져왔나: Figma 무료(Starter) 요금제의 MCP 호출 한도(월 20회)에 걸려 와이어프레임을 다 그리지 못함. 가져오기는 한도에 들어가지 않음
 - 가져온 화면은 토큰·컴포넌트에 연결되지 않은 일반 프레임. 화면을 바꾸면 코드가 기준이고 Figma는 다시 가져옴
-- 14 내 계정(2026-12-09): 구현 먼저. 로그아웃·탈퇴가 계정 상자에서 내 계정 화면으로 옮겨감(계정 상자는 "내 계정 ›" 한 줄). 10 탈퇴 와이어프레임의 계정 상자는 옛 모양. Figma는 한도가 풀리면 다시 가져옴 [ ]
+- 14 내 계정(2026-12-09): 구현 먼저. 로그아웃·탈퇴가 계정 상자에서 내 계정 화면으로 옮겨감(계정 상자는 "내 계정 ›" 한 줄). 10 탈퇴 와이어프레임의 계정 상자는 옛 모양. Figma는 구현 화면을 가져옴(2026-12-09, 회원 화면은 로컬에서 실제 Google 로그인한 계정)
 - 카카오 버튼의 말풍선 심볼은 아직 비어 있음(앱 등록 때 콘솔에서 받는 파일, [ ]). 보관함의 그림·기록은 연습 데이터
 
