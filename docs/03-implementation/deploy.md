@@ -50,6 +50,11 @@
 - 로그: 모든 컨테이너 로그 10MB × 3개까지 (넘으면 오래된 것부터 지움). nginx 접속·오류 로그는 방문자 IP가 남아 파일(`logs/nginx/`)로 빼고 logrotate로 90일 뒤 지움 (개인정보처리방침 2번 "3개월")
 - 메모리: API 컨테이너 상한 2GB(힙 최대 1.5GB), MySQL 버퍼 풀 512MB → 6GB 서버에서도 여유. 12GB 서버면 `.env`의 `API_MEMORY_LIMIT`로 늘릴 수 있음
 
+### 3-1. 카카오·구글 로그인 (첫 배포 후)
+- 키 5개(`KAKAO_CLIENT_ID`·`SECRET`·`ADMIN_KEY`, `GOOGLE_CLIENT_ID`·`SECRET`)는 `.env`에 (2026-12-09 앱 등록, 운영 주소 `https://yournextcut.com/api/auth/oauth2/callback/{kakao,google}` 등록됨)
+- 카카오 콘솔 [앱] > [웹훅] > [연결 해제 웹훅]: `https://yournextcut.com/api/auth/kakao/unlink` 등록·사용함 ([api.md](../02-design/api.md) 3.18). `KAKAO_ADMIN_KEY`가 **대표 어드민 키**인지 확인(웹훅이 이 키로 옴). Cloudflare를 거쳐 들어오므로 서버 방화벽은 그대로
+- 구글 콘솔 [대상]: 테스트 → **프로덕션으로 게시**. [브랜딩]에 홈페이지·처리방침·약관 링크
+
 ### 4. GitHub Actions
 - 배포용 SSH 키를 따로 만듦: `ssh-keygen -t ed25519 -f deploy_key -N ""` → 공개 키는 서버 `~/.ssh/authorized_keys`에, 비밀 키는 Secret으로 (내 컴퓨터에서 지움)
 - **Secrets**: `DEPLOY_HOST`(서버 IP), `DEPLOY_USER`(예: `ubuntu`), `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`(이미 접속해 본 내 컴퓨터의 `ssh-keygen -F (서버 IP)` 결과 줄. 가짜 서버로 배포되지 않게 지문을 고정)
@@ -68,6 +73,7 @@
 - [ ] `backup.sh`를 한 번 돌려 R2 `backups/`에 파일이 생김, 수명 주기 규칙이 보임
 - [ ] 서버 IP로 직접 접속하면 막힘 (Cloudflare를 거쳐야만)
 - [ ] `~/your-next-cut/logs/nginx/access.log`에 접속이 남고 `/etc/logrotate.d/your-next-cut`가 있음 (90일 보관)
+- [ ] 카카오 연결 해제 웹훅: 카카오로 가입 → 카카오계정 "연결된 서비스 관리"에서 끊기 → 서버 로그에 `카카오 연결 해제 웹훅: 회원 탈퇴 처리`, 내 계정이 비회원으로 보임
 - [x] Cloudflare 이메일 라우팅: `contact@yournextcut.com` → 개인 메일, 테스트 메일이 도착함 (2026-12-06)
 - [ ] 처리방침·약관의 `[ 미정 ]` 없음: `frontend/src/pages/legal/operator.ts`에 운영자 성명·시행일, 처리방침에 R2 위치
 
