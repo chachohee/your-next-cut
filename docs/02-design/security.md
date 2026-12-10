@@ -111,7 +111,7 @@
 - **막는 방법**
   - React는 `{text}`로 넣으면 자동으로 이스케이프 → **`dangerouslySetInnerHTML`을 쓰지 않음**
   - API는 JSON만 응답 (서버에서 HTML을 만들지 않음)
-  - 응답 헤더에 CSP(`script-src 'self'`) 추가 (1단계 nginx, 2단계 CloudFront). ✅ 1단계 nginx에 추가: 운영 이미지로 띄운 화면(홈·로그인·그래프 에디터)에서 CSP 위반 없음, 허용하지 않은 주소로 요청하면 브라우저가 막음 (로컬 확인, deploy.md)
+  - 응답 헤더에 CSP(`script-src 'self'`, 예외는 Cloudflare Web Analytics beacon `static.cloudflareinsights.com` 하나) 추가 (1단계 nginx, 2단계 CloudFront). ✅ 1단계 nginx에 추가: 운영 이미지로 띄운 화면(홈·로그인·그래프 에디터)에서 CSP 위반 없음, 허용하지 않은 주소로 요청하면 브라우저가 막음 (로컬 확인, deploy.md)
 - **검증**: `<script>` 들어간 대사를 저장·조회해도 화면에 글자로만 보이는지. 서버 쪽은 ✅ (`AdminGraphApiTest`: 받은 글자 그대로 저장하고 JSON으로만 응답), 화면 쪽은 프론트 구현 때
 
 ## 12. 사진 아닌 파일 업로드 🔧

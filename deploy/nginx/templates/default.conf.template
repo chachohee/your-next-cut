@@ -22,7 +22,8 @@ server {
 
     # 보안 헤더 (security.md). location 안에서 add_header를 쓰면 이 값들이 빠지므로 location에서는 add_header를 쓰지 않음
     # CSP: 스크립트·스타일은 우리 파일만, 이미지·영상은 R2 공개 주소, 업로드(PUT)는 R2 저장소 주소만
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: ${MEDIA_ORIGIN}; media-src 'self' ${MEDIA_ORIGIN}; connect-src 'self' ${UPLOAD_ORIGIN}; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    # 예외: Cloudflare Web Analytics(무료, 쿠키 없음). Cloudflare가 페이지에 끼워 넣는 beacon 스크립트와 그 전송 주소만 허용
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: ${MEDIA_ORIGIN}; media-src 'self' ${MEDIA_ORIGIN}; connect-src 'self' ${UPLOAD_ORIGIN} https://cloudflareinsights.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
     add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
