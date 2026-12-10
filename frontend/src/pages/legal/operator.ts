@@ -8,5 +8,5 @@ export const OPERATOR = {
   /** Cloudflare 이메일 라우팅(무료)으로 개인 메일에 전달. 개인 메일 주소를 화면에 드러내지 않음 */
   email: 'contact@yournextcut.com',
   /** 시행일 = 첫 공개일 (YYYY-MM-DD) */
-  effectiveDate: undefined as string | undefined,
+  effectiveDate: '2026-12-10' as string | undefined,
 }
