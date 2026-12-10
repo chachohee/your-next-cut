@@ -112,6 +112,25 @@ Character reference sheet: one character, full body front view standing, neutral
 | mystery02 | E4 · 1 | **mystery02-E4-1** | — | A grainy black and white security camera monitor image, seen on a monitor screen: the elevator's back corner from above, a person in a deep hood facing the wall, face never visible, and from the gap at the front of the hoodie a tiny white cat paw and a small bell peek out. The viewer's finger points at that spot on the screen. CRT scanlines. |
 | mystery02 | E4 · 4 | 장면 그림으로 돌아감 | — | — |
 
+## 미스터리 대본을 다시 쓴 뒤 (2026-12-11)
+[mystery-02-script.md](mystery-02-script.md)를 "왜 거울에만 찍혔나" 중심으로 다시 쓰며 줄 번호가 바뀜. 위 표의 미스터리 줄 번호는 처음 판 기준이고, 지금 배치는 아래 표(스크립트 `lines2b.py`). 새로 만든 2장 포함
+
+| 이름 | 첨부 | 프롬프트 |
+|---|---|---|
+| **mystery02-S2A-film** | S2-A 장면 그림 | Extreme close-up of a grainy black and white security camera monitor image: the top corner of a brand-new elevator wall mirror. The mirror surface is clean and reflective; only in its very corner, a small triangle of clear protective plastic film that was not fully removed is curling up and away, catching a highlight. The curled film corner is clearly visible in the upper half. The rest of the mirror shows a dim reflection of the empty elevator. CRT scanlines, high contrast. No people. |
+| **mystery02-S4B-stairs** | S4-B 장면 그림 | A dim dormitory emergency staircase seen from above, concrete steps descending into darkness, a single green-white emergency light. On the edge of one step in the upper half of the frame, a few strands of white cat fur caught on the anti-slip strip. No people, no animals. Eerie silence. |
+
+| 장면 | 줄 → 그림 (`back` = 장면 그림으로 돌아감, 적지 않은 줄은 앞 그림을 이어 씀) |
+|---|---|
+| S1 | 6→mystery02-S1-1, 7→scene:S2-A, 9→mystery02-S1-9, 11→mystery02-S1-2, 12→back |
+| S2-A | 3→mystery02-S2-A-4, 4→mystery02-S2A-film, 5→back |
+| S3 | 7→mystery02-S3-5, 8→back |
+| S4-B | 3→mystery02-S4-B-3, 4→mystery02-S4B-stairs, 5→back |
+| E1 | 4→mystery02-E1-4, 5→back |
+| E2 | 3→mystery02-E2-3, 4→back |
+| E3 | 1→mystery02-E3-1, 3→back |
+| E4 | 1→mystery02-E4-1, 6→back |
+
 ## 만들어 보고 알게 된 것 (2026-12-11)
 - **컷이 나뉘거나 글자가 들어감**: 만화 그림체로 바꾸니 칸 나누기, 일본어 효과음, "30 DAYS LATER" 같은 자막, 문패 글자가 자주 생김 → 공통 문구에 "한 장, 칸·효과음·글자 없음"을 강하게 넣음 (위 공통 문구). 20장 중 10장을 다시 만듦
 - **같은 인물이 장면마다 달라짐** (코미디 E1 사서): 그 장면에 나오는 인물은 모두 기준 그림을 첨부
