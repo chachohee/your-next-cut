@@ -1,6 +1,5 @@
 package com.yournextcut.play.dto;
 
-import com.yournextcut.story.DialogueLine;
 import com.yournextcut.story.EndingResult;
 import com.yournextcut.story.MediaType;
 import java.util.List;
@@ -17,9 +16,13 @@ public record SceneResponse(
         @Nullable String summary,
         @Nullable String mediaUrl,
         @Nullable MediaType mediaType,
-        List<DialogueLine> dialogue,
+        List<Line> dialogue,
         List<ChoiceOption> choices,
         @Nullable Ending ending) {
+
+    /** 대사 한 줄. mediaUrl: 이 줄부터 바꿔 보여줄 그림 (null이면 앞 그림 그대로, 맨 앞이면 장면 그림) */
+    public record Line(@Nullable String speaker, String text, @Nullable String mediaUrl) {
+    }
 
     public record ChoiceOption(Long id, String key, String label) {
     }

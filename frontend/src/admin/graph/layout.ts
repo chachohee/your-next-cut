@@ -116,16 +116,37 @@ export function layoutGraph(graph: EpisodeGraph): Layout {
 /** 대사 입력: 한 줄에 하나, "화자: 대사". 화자 없이 쓰면 내레이션 */
 const SPEAKER_LINE = /^([^:\n]{1,30}):\s(.+)$/
 
-export function parseDialogue(text: string) {
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0)
-    .map((line) => {
-      const match = SPEAKER_LINE.exec(line)
-      return match ? { speaker: match[1].trim(), text: match[2].trim() } : { speaker: null, text: line }
-    })
+/** 그림 줄: [scenes/이름.webp]만 있는 줄. 다음 대사부터 이 그림 */
+const IMAGE_LINE = /^\[(scenes\/[^\]\s]+)\]$/
+
+type ParsedLine = { speaker: string | null; text: string; mediaKey: string | null }
+
+export function parseDialogue(text: string): ParsedLine[] {
+  const lines: ParsedLine[] = []
+  let pendingImage: string | null = null
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (line.length === 0) continue
+    const image = IMAGE_LINE.exec(line)
+    if (image) {
+      pendingImage = image[1] // 그림 줄이 연달아 있으면 마지막 것. 뒤에 대사가 없으면 버려짐
+      continue
+    }
+    const match = SPEAKER_LINE.exec(line)
+    const base = match ? { speaker: match[1].trim(), text: match[2].trim() } : { speaker: null, text: line }
+    lines.push({ ...base, mediaKey: pendingImage })
+    pendingImage = null
+  }
+  return lines
 }
 
-export const formatDialogue = (lines: { speaker: string | null; text: string }[]) =>
-  lines.map((l) => (l.speaker ? `${l.speaker}: ${l.text}` : l.text)).join('\n')
+/** 대사 칸에 그림 줄이 대사 없이 끝에 남았는지 (저장하면 버려지므로 알려 줌) */
+export function hasDanglingImage(text: string) {
+  const filled = text.split('\n').map((l) => l.trim()).filter((l) => l.length > 0)
+  return filled.length > 0 && IMAGE_LINE.test(filled[filled.length - 1])
+}
+
+export const formatDialogue = (lines: { speaker: string | null; text: string; mediaKey?: string | null }[]) =>
+  lines
+    .flatMap((l) => [...(l.mediaKey ? [`[${l.mediaKey}]`] : []), l.speaker ? `${l.speaker}: ${l.text}` : l.text])
+    .join('\n')

@@ -201,6 +201,41 @@ class AdminGraphApiTest {
     }
 
     @Test
+    void 대사_줄마다_그림을_붙이면_그_줄부터_바꿔_보여줄_주소를_준다() {
+        PlayFixture f = PlayFixture.create(em, true); // 공개 뒤에도 그림은 바꿀 수 있음 (문구·미디어)
+
+        assertThat(mvc.patch().uri("/api/admin/scenes/{id}", f.s1.getId()).with(admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"code": "S1", "dialogue": [{"text": "첫 줄"},
+                          {"speaker": "하진", "text": "둘째 줄", "mediaKey": "scenes/s1-hajin.webp"}]}
+                        """))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(mvc.get().uri("/api/admin/episodes/{id}/graph", f.episode.getId()).with(admin()))
+                .bodyJson()
+                .hasPathSatisfying("$.scenes[0].dialogue[0].mediaKey", v -> assertThat(v).isNull())
+                .hasPathSatisfying("$.scenes[0].dialogue[1].mediaKey", v -> assertThat(v).isEqualTo("scenes/s1-hajin.webp"))
+                .hasPathSatisfying("$.scenes[0].dialogue[1].mediaUrl",
+                        v -> assertThat(v).asString().endsWith("/scenes/s1-hajin.webp"));
+    }
+
+    @Test
+    void 대사_그림은_정해진_형식의_이미지만_받는다() {
+        PlayFixture f = PlayFixture.create(em, false);
+
+        for (String key : new String[]{"scenes/s1.mp4", "covers/s1.webp", "scenes/../etc.webp", "https://evil.example/a.webp"}) {
+            assertThat(mvc.patch().uri("/api/admin/scenes/{id}", f.s1.getId()).with(admin())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            {"code": "S1", "dialogue": [{"text": "줄", "mediaKey": "%s"}]}
+                            """.formatted(key)))
+                    .as(key)
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @Test
     void 없는_장면_선택지는_404() {
         assertThat(mvc.patch().uri("/api/admin/scenes/{id}", 999_999).with(admin())
                 .contentType(MediaType.APPLICATION_JSON).content(scene("S1", null, null)))

@@ -14,3 +14,21 @@ export function preloadImage(url?: string | null, mediaType?: 'IMAGE' | 'VIDEO' 
   const timeout = new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))
   return Promise.race([loaded, timeout])
 }
+
+type Framed = {
+  mediaUrl?: string | null
+  mediaType?: 'IMAGE' | 'VIDEO' | null
+  dialogue: { mediaUrl?: string | null }[]
+}
+
+/**
+ * 대사 index번째 줄에서 보여줄 그림: 그 줄까지 마지막으로 그림을 붙인 줄의 그림, 없으면 장면 그림(영상일 수 있음).
+ * 대사 줄 그림은 이미지만 받음 (api.md 4.2)
+ */
+export function frameAt(scene: Framed, index: number): { url: string | null; type: 'IMAGE' | 'VIDEO' | null } {
+  for (let i = Math.min(index, scene.dialogue.length - 1); i >= 0; i--) {
+    const url = scene.dialogue[i].mediaUrl
+    if (url) return { url, type: 'IMAGE' }
+  }
+  return { url: scene.mediaUrl ?? null, type: scene.mediaType ?? null }
+}
