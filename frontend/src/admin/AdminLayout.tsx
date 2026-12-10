@@ -1,43 +1,126 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
 import { useApi } from '../hooks/useApi'
 import { fetchAdminGenres, fetchAdminStories, fetchMe, logout, setUnauthorizedHandler } from './api'
 import type { AdminContext } from './adminContext'
-import type { AdminMe } from './types'
+import type { AdminGenre, AdminMe, AdminStorySummary } from './types'
 import './admin.css'
 
 const loadSidebar = () => Promise.all([fetchAdminStories(), fetchAdminGenres()])
 
 const PASSWORD_PATH = '/admin/password'
 
+/** 작품이 몇 개 이상이면 제목 검색 칸을 보임 */
+const SEARCH_FROM = 6
+
+type GenreGroup = { code: string; name: string; stories: AdminStorySummary[] }
+
+/** 대표 장르별로 묶음. 장르 관리의 순서대로, 작품이 없는 장르는 빼고. 장르 목록에 없는 코드는 맨 뒤 */
+function groupByGenre(stories: AdminStorySummary[], genres: AdminGenre[]): GenreGroup[] {
+  const order = [...genres].sort((a, b) => a.sortOrder - b.sortOrder)
+  const groups: GenreGroup[] = order.map((g) => ({ code: g.code, name: g.name, stories: [] }))
+  for (const story of stories) {
+    let group = groups.find((g) => g.code === story.primaryGenreCode)
+    if (!group) {
+      group = { code: story.primaryGenreCode, name: story.primaryGenreCode, stories: [] }
+      groups.push(group)
+    }
+    group.stories.push(story)
+  }
+  return groups.filter((g) => g.stories.length > 0)
+}
+
+function StoryLink({ story }: { story: AdminStorySummary }) {
+  return (
+    <li>
+      <NavLink to={`/admin/stories/${story.id}`} className="admin-nav-item">
+        <span>{story.title}</span>
+        {story.status === 'DRAFT' && <span className="t-label-sm admin-nav-item__meta">DRAFT</span>}
+      </NavLink>
+    </li>
+  )
+}
+
 function Sidebar({ me, reloadKey }: { me: AdminMe; reloadKey: number }) {
   const { state } = useApi(loadSidebar, `sidebar-${reloadKey}`)
   const [stories, genres] = state.status === 'done' ? state.data : [[], []]
+  const location = useLocation()
+  const [query, setQuery] = useState('')
+  // 펼친 장르
+  const [opened, setOpened] = useState<Set<string>>(() => new Set())
+
+  const groups = useMemo(() => groupByGenre(stories, genres), [stories, genres])
+  const currentId = Number(location.pathname.match(/^\/admin\/stories\/(\d+)/)?.[1] ?? NaN)
+  const currentGenre = stories.find((s) => s.id === currentId)?.primaryGenreCode
+  // 다른 작품 화면으로 들어오면 그 작품의 장르를 펼침 (렌더 중 한 번만, 접는 건 사용자 마음)
+  const [seenGenre, setSeenGenre] = useState<string | undefined>(undefined)
+  if (currentGenre !== seenGenre) {
+    setSeenGenre(currentGenre)
+    if (currentGenre && !opened.has(currentGenre)) setOpened(new Set(opened).add(currentGenre))
+  }
+  const keyword = query.trim().toLowerCase()
+  const matches = keyword ? stories.filter((s) => s.title.toLowerCase().includes(keyword)) : []
+
+  const toggle = (code: string, open: boolean) =>
+    setOpened((prev) => {
+      const next = new Set(prev)
+      if (open) next.add(code)
+      else next.delete(code)
+      return next
+    })
 
   return (
     <nav className="admin-sidebar" aria-label="관리자 메뉴">
       <h2 className="t-label-sm muted">STORIES</h2>
-      <ul>
-        {stories.map((story) => (
-          <li key={story.id}>
-            <NavLink to={`/admin/stories/${story.id}`} className="admin-nav-item">
-              <span>{story.title}</span>
-              <span className="t-label-sm admin-nav-item__meta">
-                {story.status === 'DRAFT' && 'DRAFT · '}
-                {story.primaryGenreCode.slice(0, 3)}
-              </span>
-            </NavLink>
-          </li>
-        ))}
-        {me.permissions.includes('STORY_EDIT') && (
+      {stories.length >= SEARCH_FROM && (
+        <input
+          type="search"
+          className="admin-sidebar__search"
+          placeholder="작품 제목 검색"
+          aria-label="작품 제목 검색"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
+      {keyword ? (
+        <ul aria-label="검색 결과">
+          {matches.map((story) => (
+            <StoryLink key={story.id} story={story} />
+          ))}
+          {matches.length === 0 && <li className="t-caption muted admin-sidebar__empty">맞는 작품이 없어요.</li>}
+        </ul>
+      ) : (
+        <div className="admin-sidebar__groups">
+          {groups.map((group) => (
+            <details
+              key={group.code}
+              className="admin-genre-group"
+              open={opened.has(group.code)}
+              onToggle={(e) => toggle(group.code, e.currentTarget.open)}
+            >
+              <summary className="admin-nav-item admin-genre-group__summary">
+                <span>{group.name}</span>
+                <span className="t-label-sm admin-nav-item__meta">{group.stories.length}</span>
+              </summary>
+              <ul>
+                {group.stories.map((story) => (
+                  <StoryLink key={story.id} story={story} />
+                ))}
+              </ul>
+            </details>
+          ))}
+        </div>
+      )}
+      {me.permissions.includes('STORY_EDIT') && (
+        <ul>
           <li>
             <NavLink to="/admin/stories/new" className="admin-nav-item">
               + 새 작품
             </NavLink>
           </li>
-        )}
-      </ul>
+        </ul>
+      )}
       {state.status === 'error' && <p className="t-caption muted">목록을 불러오지 못했어요.</p>}
 
       <h2 className="t-label-sm muted">MANAGE</h2>
