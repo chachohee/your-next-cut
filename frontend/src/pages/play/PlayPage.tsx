@@ -17,7 +17,11 @@ import { ResultPanel } from './ResultPanel'
 import './PlayPage.css'
 
 /** 화면 단계: 03 대사 → 04 선택 → 05 결과 → (다음 장면의 03) … → 엔딩 장면이면 바로 06 엔딩 */
-type Phase = { kind: 'dialogue'; index: number } | { kind: 'choice' } | { kind: 'result'; response: ChooseResponse }
+type Phase =
+  | { kind: 'dialogue'; index: number }
+  | { kind: 'choice' }
+  | { kind: 'result'; response: ChooseResponse }
+  | { kind: 'ending' }
 
 type Current = { scene: Scene; progress: Progress }
 
@@ -25,7 +29,7 @@ type Current = { scene: Scene; progress: Progress }
 const TAP_GUARD_MS = 250
 
 /** 장면의 대사를 다 본 뒤에 올 것. 선택지가 없으면 자동 진행(합류 장면 등). 엔딩 장면은 대사 대신 엔딩 화면 */
-const afterDialogue = (scene: Scene) => (scene.choices.length > 0 ? 'choice' : 'advance')
+const afterDialogue = (scene: Scene) => (scene.ending ? 'ending' : scene.choices.length > 0 ? 'choice' : 'advance')
 
 /** 서버 상태와 화면이 어긋난 경우: 다른 탭에서 진행됨, 이미 끝난 세션 등 → 세션을 다시 받아 맞춤 */
 const OUT_OF_SYNC = new Set(['CONCURRENT_CHOICE', 'SESSION_FINISHED', 'CHOICE_NOT_IN_CURRENT_SCENE', 'SCENE_NOT_AUTO_ADVANCE'])
@@ -34,8 +38,13 @@ const OUT_OF_SYNC = new Set(['CONCURRENT_CHOICE', 'SESSION_FINISHED', 'CHOICE_NO
 function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtChoice: boolean }) {
   const { sessionId, episode } = initial
   const [current, setCurrent] = useState<Current>({ scene: initial.scene, progress: initial.progress })
+  // 끝난 세션을 새로고침·이어보기로 열면 엔딩 화면부터 (대사는 엔딩 화면 본문에도 있음)
   const [phase, setPhase] = useState<Phase>(() =>
-    startAtChoice && initial.scene.choices.length > 0 ? { kind: 'choice' } : { kind: 'dialogue', index: 0 },
+    initial.scene.ending
+      ? { kind: 'ending' }
+      : startAtChoice && initial.scene.choices.length > 0
+        ? { kind: 'choice' }
+        : { kind: 'dialogue', index: 0 },
   )
   const [busy, setBusy] = useState(false)
   // 실수로 빠르게 두 번 탭하면 대사 하나를 못 보고 넘어감 → 바로 직전 탭과 너무 가까우면 무시
@@ -57,7 +66,8 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
 
   const show = (next: Current) => {
     setCurrent(next)
-    setPhase({ kind: 'dialogue', index: 0 })
+    // 엔딩 장면도 대사 카드로 한 줄씩 넘긴 뒤 엔딩 화면 (줄마다 그림이 바뀜). 대사가 없으면 바로
+    setPhase(next.scene.ending && next.scene.dialogue.length === 0 ? { kind: 'ending' } : { kind: 'dialogue', index: 0 })
   }
 
   const handleError = async (error: unknown) => {
@@ -100,7 +110,9 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
         })
       return
     }
-    if (afterDialogue(scene) === 'choice') setPhase({ kind: 'choice' })
+    const after = afterDialogue(scene)
+    if (after === 'ending') setPhase({ kind: 'ending' })
+    else if (after === 'choice') setPhase({ kind: 'choice' })
     else
       run(async () => {
         const moved = await advance(sessionId)
@@ -152,8 +164,8 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
     )
   }
 
-  // 엔딩 장면: 결과에서 "결말 보기"를 눌렀거나, 끝난 세션을 새로고침·이어보기로 열었을 때
-  if (scene.ending) {
+  // 엔딩 화면: 엔딩 장면의 대사를 다 넘겼거나, 끝난 세션을 새로고침·이어보기로 열었을 때
+  if (scene.ending && phase.kind === 'ending') {
     return <EndingView episode={episode} scene={scene} ending={scene.ending} />
   }
 
