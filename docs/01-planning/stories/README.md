@@ -15,3 +15,4 @@
 대본·이미지
 - 대본(관리자 화면에 옮겨 넣는 기준): [romance-01-script.md](romance-01-script.md), [mystery-01-script.md](mystery-01-script.md)
 - 장면 이미지 준비표(캐릭터 기준 그림, 장면별 프롬프트): [image-prompts.md](image-prompts.md)
+- 대사 컷 준비표(어느 대사에서 그림을 바꿀지, 새 그림 프롬프트): [line-cuts.md](line-cuts.md)
