@@ -35,6 +35,11 @@
   border: 0;
   background: transparent;
   cursor: pointer;
+  /* 화면 전체를 덮는 버튼이라 모바일 탭 하이라이트가 화면 전체를 번쩍이게 함(새로고침처럼 보임) → 끔.
+     키보드 포커스 테두리(:focus-visible)는 그대로 */
+  -webkit-tap-highlight-color: transparent;
+  /* 대사를 빠르게 두 번 탭해도 화면이 확대되지 않게 */
+  touch-action: manipulation;
 }
 
 .play-screen__tap:focus-visible {
