@@ -7,6 +7,8 @@ type Props = {
   total: number
   /** 이 대사 다음에 오는 것: 다음 대사 / 선택지 / 다음 장면 */
   next: 'line' | 'choice' | 'advance'
+  /** 앞 대사로. 장면 첫 대사면 없음 */
+  onPrev?: () => void
 }
 
 const NEXT_HINT = {
@@ -16,7 +18,7 @@ const NEXT_HINT = {
 } as const
 
 /** 하단 대사 카드. 말하는 사람이 없으면 내레이션 */
-export function DialogueCard({ sceneCode, line, index, total, next }: Props) {
+export function DialogueCard({ sceneCode, line, index, total, next, onPrev }: Props) {
   return (
     <div className="dialogue-card">
       <div className="dialogue-card__head">
@@ -27,8 +29,15 @@ export function DialogueCard({ sceneCode, line, index, total, next }: Props) {
         {line.text}
       </p>
       <div className="dialogue-card__foot t-label-sm">
-        <span className="muted">
-          {index + 1} / {total}
+        <span className="dialogue-card__count">
+          {onPrev && (
+            <button type="button" className="dialogue-card__prev" onClick={onPrev}>
+              <span aria-hidden="true">◀ </span>이전
+            </button>
+          )}
+          <span className="muted">
+            {index + 1} / {total}
+          </span>
         </span>
         <span>
           {NEXT_HINT[next]} <span aria-hidden="true">▾</span>

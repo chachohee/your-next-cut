@@ -5,6 +5,7 @@ import type { Ending, PlayEpisode, Scene } from '../../api/types'
 import { SceneFrame } from '../../components/SceneFrame'
 import { pad } from '../../format'
 import { themeOf } from '../../theme'
+import { useExitToStory } from './useExitToStory'
 
 /** 추리물 판정. 정답이 없는 장르(result null)는 표시하지 않음 */
 const VERDICT = {
@@ -22,6 +23,7 @@ type Props = {
 /** 06 엔딩 */
 export function EndingView({ episode, scene, ending }: Props) {
   const navigate = useNavigate()
+  const exit = useExitToStory(episode.storyId)
   const [restarting, setRestarting] = useState(false)
   const [error, setError] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -37,7 +39,8 @@ export function EndingView({ episode, scene, ending }: Props) {
     setError(false)
     try {
       const play = await startSession(episode.episodeId)
-      navigate(`/sessions/${play.sessionId}`, { state: play })
+      // 지난 세션 엔딩 위에 쌓지 않음: 뒤로 가기가 지난 엔딩이 아니라 들어오기 전 화면으로 가게
+      navigate(`/sessions/${play.sessionId}`, { replace: true, state: play })
     } catch {
       setError(true)
       setRestarting(false)
@@ -58,9 +61,9 @@ export function EndingView({ episode, scene, ending }: Props) {
       </div>
 
       <div className="ending-screen__top">
-        <Link to={`/stories/${episode.storyId}`} className="t-label-sm">
+        <button type="button" className="t-label-sm ending-screen__exit" onClick={exit}>
           {episode.storyTitle} · EP.{pad(episode.episodeNo)}
-        </Link>
+        </button>
         <span className="t-label ending-screen__the-end">THE END</span>
       </div>
 

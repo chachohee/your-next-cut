@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { advance, choose, fetchSession } from '../../api/play'
@@ -21,6 +21,9 @@ type Phase = { kind: 'dialogue'; index: number } | { kind: 'choice' } | { kind: 
 
 type Current = { scene: Scene; progress: Progress }
 
+/** 이 시간 안의 두 번째 탭은 무시 (ms). 읽고 넘기는 속도보다 충분히 짧게 */
+const TAP_GUARD_MS = 250
+
 /** 장면의 대사를 다 본 뒤에 올 것. 선택지가 없으면 자동 진행(합류 장면 등). 엔딩 장면은 대사 대신 엔딩 화면 */
 const afterDialogue = (scene: Scene) => (scene.choices.length > 0 ? 'choice' : 'advance')
 
@@ -35,6 +38,8 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
     startAtChoice && initial.scene.choices.length > 0 ? { kind: 'choice' } : { kind: 'dialogue', index: 0 },
   )
   const [busy, setBusy] = useState(false)
+  // 실수로 빠르게 두 번 탭하면 대사 하나를 못 보고 넘어감 → 바로 직전 탭과 너무 가까우면 무시
+  const lastTap = useRef(0)
   const [notice, setNotice] = useState('')
   // 컷 전환: 바로 앞 그림을 아래에 깔아 두고 새 그림이 그 위로 나타나게 (배경색이 비치며 번쩍이지 않게)
   const [cut, setCut] = useState<{ url: string | null; under: string | null }>({ url: null, under: null })
@@ -80,6 +85,9 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
 
   const next = () => {
     if (phase.kind !== 'dialogue') return
+    const now = Date.now()
+    if (now - lastTap.current < TAP_GUARD_MS) return
+    lastTap.current = now
     if (phase.index < dialogue.length - 1) {
       const to = phase.index + 1
       const nextFrame = frameAt(scene, to)
@@ -101,6 +109,11 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
         await preloadImage(opening.url, opening.type)
         show({ scene: moved.scene, progress: moved.progress })
       })
+  }
+
+  // 같은 장면 안에서만 앞 대사로. 지난 장면은 이미 고른 선택이 기록돼 있어 돌아가지 않음
+  const prev = () => {
+    if (phase.kind === 'dialogue' && phase.index > 0) setPhase({ kind: 'dialogue', index: phase.index - 1 })
   }
 
   const pick = (choice: Choice) =>
@@ -190,6 +203,7 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
               index={phase.index}
               total={dialogue.length}
               next={phase.index < dialogue.length - 1 ? 'line' : afterDialogue(scene)}
+              onPrev={phase.index > 0 ? prev : undefined}
             />
           )}
         </>
@@ -202,6 +216,7 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
           lastLine={dialogue.at(-1)?.text}
           busy={busy}
           onChoose={pick}
+          onReread={dialogue.length > 0 ? () => setPhase({ kind: 'dialogue', index: dialogue.length - 1 }) : undefined}
         />
       )}
 
