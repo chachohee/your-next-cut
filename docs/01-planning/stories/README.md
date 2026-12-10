@@ -7,11 +7,20 @@
 | 로맨스 | 우산 하나 거리 | 감정: 정답 없이 관계가 달라짐 | [romance-01.md](romance-01.md) |
 | 미스터리·추리 | 정전 3분 | 판단: 단서를 모아 범인을 지목, 정답이 있음 | [mystery-01.md](mystery-01.md) |
 
+## 2차 작품 (기획, 2026-12-10)
+1차 두 작품이 무난하다는 피드백 → 요즘 밈을 응용한 코미디, 그림 속 단서로 푸는 기괴한 미스터리. 그림체도 작품마다 다르게 (1차는 매끈한 애니풍이라 AI 기본 그림처럼 보임)
+
+| 장르 | 작품 (가제) | 재미 포인트 | 그림체 | 문서 |
+|---|---|---|---|---|
+| 코미디 | 열람실에서 누가 돌아왔게 | 밈 형식("누가 돌아왔게~?", "L을 가져가") + 반복 개그 엔딩 | 개그 만화 컬러 | [comedy-01.md](comedy-01.md) |
+| 미스터리·추리 | 4층에서 내린 사람 | 단서를 대사보다 그림에 둠, 기괴하지만 초자연 없음 | 흑백 망가 | [mystery-02.md](mystery-02.md) |
+
 공통 규칙 (Notion P-04)
 - 1화 기준 플레이어당 선택 3회, 엔딩 4개
 - 수렴형 분기: 중간에 한 번 합류시켜 장면 수를 통제
 - 인물·배경은 모두 창작, 이미지는 AI 생성
 
 대본·이미지
-- 대본(관리자 화면에 옮겨 넣는 기준): [romance-01-script.md](romance-01-script.md), [mystery-01-script.md](mystery-01-script.md)
+- 대본(관리자 화면에 옮겨 넣는 기준): [romance-01-script.md](romance-01-script.md), [mystery-01-script.md](mystery-01-script.md), [comedy-01-script.md](comedy-01-script.md), [mystery-02-script.md](mystery-02-script.md)
 - 장면 이미지 준비표(캐릭터 기준 그림, 장면별 프롬프트): [image-prompts.md](image-prompts.md)
+- 대사 컷 준비표(어느 대사에서 그림을 바꿀지, 새 그림 프롬프트): [line-cuts.md](line-cuts.md)

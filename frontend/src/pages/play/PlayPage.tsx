@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { advance, choose, fetchSession } from '../../api/play'
@@ -17,12 +17,19 @@ import { ResultPanel } from './ResultPanel'
 import './PlayPage.css'
 
 /** 화면 단계: 03 대사 → 04 선택 → 05 결과 → (다음 장면의 03) … → 엔딩 장면이면 바로 06 엔딩 */
-type Phase = { kind: 'dialogue'; index: number } | { kind: 'choice' } | { kind: 'result'; response: ChooseResponse }
+type Phase =
+  | { kind: 'dialogue'; index: number }
+  | { kind: 'choice' }
+  | { kind: 'result'; response: ChooseResponse }
+  | { kind: 'ending' }
 
 type Current = { scene: Scene; progress: Progress }
 
+/** 이 시간 안의 두 번째 탭은 무시 (ms). 읽고 넘기는 속도보다 충분히 짧게 */
+const TAP_GUARD_MS = 250
+
 /** 장면의 대사를 다 본 뒤에 올 것. 선택지가 없으면 자동 진행(합류 장면 등). 엔딩 장면은 대사 대신 엔딩 화면 */
-const afterDialogue = (scene: Scene) => (scene.choices.length > 0 ? 'choice' : 'advance')
+const afterDialogue = (scene: Scene) => (scene.ending ? 'ending' : scene.choices.length > 0 ? 'choice' : 'advance')
 
 /** 서버 상태와 화면이 어긋난 경우: 다른 탭에서 진행됨, 이미 끝난 세션 등 → 세션을 다시 받아 맞춤 */
 const OUT_OF_SYNC = new Set(['CONCURRENT_CHOICE', 'SESSION_FINISHED', 'CHOICE_NOT_IN_CURRENT_SCENE', 'SCENE_NOT_AUTO_ADVANCE'])
@@ -31,10 +38,17 @@ const OUT_OF_SYNC = new Set(['CONCURRENT_CHOICE', 'SESSION_FINISHED', 'CHOICE_NO
 function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtChoice: boolean }) {
   const { sessionId, episode } = initial
   const [current, setCurrent] = useState<Current>({ scene: initial.scene, progress: initial.progress })
+  // 끝난 세션을 새로고침·이어보기로 열면 엔딩 화면부터 (대사는 엔딩 화면 본문에도 있음)
   const [phase, setPhase] = useState<Phase>(() =>
-    startAtChoice && initial.scene.choices.length > 0 ? { kind: 'choice' } : { kind: 'dialogue', index: 0 },
+    initial.scene.ending
+      ? { kind: 'ending' }
+      : startAtChoice && initial.scene.choices.length > 0
+        ? { kind: 'choice' }
+        : { kind: 'dialogue', index: 0 },
   )
   const [busy, setBusy] = useState(false)
+  // 실수로 빠르게 두 번 탭하면 대사 하나를 못 보고 넘어감 → 바로 직전 탭과 너무 가까우면 무시
+  const lastTap = useRef(0)
   const [notice, setNotice] = useState('')
   // 컷 전환: 바로 앞 그림을 아래에 깔아 두고 새 그림이 그 위로 나타나게 (배경색이 비치며 번쩍이지 않게)
   const [cut, setCut] = useState<{ url: string | null; under: string | null }>({ url: null, under: null })
@@ -52,7 +66,8 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
 
   const show = (next: Current) => {
     setCurrent(next)
-    setPhase({ kind: 'dialogue', index: 0 })
+    // 엔딩 장면도 대사 카드로 한 줄씩 넘긴 뒤 엔딩 화면 (줄마다 그림이 바뀜). 대사가 없으면 바로
+    setPhase(next.scene.ending && next.scene.dialogue.length === 0 ? { kind: 'ending' } : { kind: 'dialogue', index: 0 })
   }
 
   const handleError = async (error: unknown) => {
@@ -80,6 +95,9 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
 
   const next = () => {
     if (phase.kind !== 'dialogue') return
+    const now = Date.now()
+    if (now - lastTap.current < TAP_GUARD_MS) return
+    lastTap.current = now
     if (phase.index < dialogue.length - 1) {
       const to = phase.index + 1
       const nextFrame = frameAt(scene, to)
@@ -92,7 +110,9 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
         })
       return
     }
-    if (afterDialogue(scene) === 'choice') setPhase({ kind: 'choice' })
+    const after = afterDialogue(scene)
+    if (after === 'ending') setPhase({ kind: 'ending' })
+    else if (after === 'choice') setPhase({ kind: 'choice' })
     else
       run(async () => {
         const moved = await advance(sessionId)
@@ -101,6 +121,11 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
         await preloadImage(opening.url, opening.type)
         show({ scene: moved.scene, progress: moved.progress })
       })
+  }
+
+  // 같은 장면 안에서만 앞 대사로. 지난 장면은 이미 고른 선택이 기록돼 있어 돌아가지 않음
+  const prev = () => {
+    if (phase.kind === 'dialogue' && phase.index > 0) setPhase({ kind: 'dialogue', index: phase.index - 1 })
   }
 
   const pick = (choice: Choice) =>
@@ -139,8 +164,8 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
     )
   }
 
-  // 엔딩 장면: 결과에서 "결말 보기"를 눌렀거나, 끝난 세션을 새로고침·이어보기로 열었을 때
-  if (scene.ending) {
+  // 엔딩 화면: 엔딩 장면의 대사를 다 넘겼거나, 끝난 세션을 새로고침·이어보기로 열었을 때
+  if (scene.ending && phase.kind === 'ending') {
     return <EndingView episode={episode} scene={scene} ending={scene.ending} />
   }
 
@@ -190,6 +215,7 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
               index={phase.index}
               total={dialogue.length}
               next={phase.index < dialogue.length - 1 ? 'line' : afterDialogue(scene)}
+              onPrev={phase.index > 0 ? prev : undefined}
             />
           )}
         </>
@@ -202,6 +228,7 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
           lastLine={dialogue.at(-1)?.text}
           busy={busy}
           onChoose={pick}
+          onReread={dialogue.length > 0 ? () => setPhase({ kind: 'dialogue', index: dialogue.length - 1 }) : undefined}
         />
       )}
 
