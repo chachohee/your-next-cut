@@ -32,7 +32,8 @@
 ```
 gh release create v1.0.1 --target main --generate-notes
 ```
-태그와 GitHub 릴리스(그 사이 PR 목록)가 같이 생기고, 태그가 올라가면 배포가 시작됨
+태그와 GitHub 릴리스(그 사이 PR 목록)가 같이 생기고, 태그가 올라가면 배포가 시작됨. 버전마다 `release/X.Y` 브랜치를 남기고 패치는 거기서 냄 ([branch-strategy.md](branch-strategy.md))
+- PR 제목에 `@Immutable` 같은 어노테이션은 백틱으로 감쌈. 릴리스 노트에 그대로 들어가 GitHub 사용자 멘션이 됨
 - **PATCH** (`v1.0.1`): 버그 수정, 문구·스타일
 - **MINOR** (`v1.1.0`): 새 기능, 하위 호환되는 DB 마이그레이션
 - **MAJOR** (`v2.0.0`): 데이터·URL 구조가 크게 바뀌어 이전 버전으로 되돌릴 수 없을 때
