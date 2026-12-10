@@ -14,19 +14,39 @@ gitGraph
     checkout dev
     merge feature/story-api
     checkout main
-    merge dev tag: "v0.1.0"
+    merge dev tag: "v1.0.0"
+    branch release/1.0
+    checkout release/1.0
+    commit id: "hotfix" tag: "v1.0.1"
+    checkout main
+    merge release/1.0
+    checkout dev
+    merge release/1.0
 ```
 
 | 브랜치 | 역할 | 만드는 곳 → 합치는 곳 |
 |---|---|---|
-| `main` | 배포된 버전. 여기에 합쳐지면 운영 배포 | — |
+| `main` | 최신 버전. 여기에 합친 뒤 버전 태그를 올리면 운영 배포 | — |
+| `release/X.Y` | 그 버전 줄(`v1.0.x`)을 남기는 브랜치. 패치는 여기서 냄 | `vX.Y.0` 태그에서 만듦 |
 | `dev` | 다음 배포를 모으는 통합 브랜치 | — |
 | `feature/*` | 기능 개발 (예: `feature/story-api`) | dev → dev |
 | `docs/*` | 문서 작업 | dev → dev |
 | `fix/*` | 버그 수정 | dev → dev |
-| `hotfix/*` | 운영 긴급 수정 | main → main, dev 둘 다 |
+| `hotfix/*` | 운영 긴급 수정 | release/X.Y → release/X.Y, 그다음 main·dev에도 |
 
 ## 규칙
 - 작업은 항상 `dev`에서 브랜치를 만들고, **PR로만** `dev`에 합칩니다. 혼자 하는 프로젝트여도 PR에 변경 이유를 남깁니다.
-- 배포할 때 `dev` → `main` PR을 만들고, 합친 뒤 버전 태그(`v0.1.0`)를 붙입니다.
+- 배포할 때 `dev` → `main` PR을 만들고, 합친 뒤 버전 태그를 올립니다. 태그가 올라가면 배포가 시작됩니다 ([deploy.md](deploy.md) "버전 올리기")
+- **새 기능 버전**(`v1.1.0`, `v2.0.0`): main에서 태그 → 그 태그에서 `release/1.1` 브랜치를 만듦
+  ```
+  gh release create v1.1.0 --target main --generate-notes
+  git push origin v1.1.0^{commit}:refs/heads/release/1.1
+  ```
+- **패치**(`v1.0.1`): `release/1.0`에서 `hotfix/*` → PR로 `release/1.0` → 그 브랜치에서 태그
+  ```
+  gh release create v1.0.1 --target release/1.0 --generate-notes
+  ```
+  고친 내용이 다음 버전에서 빠지지 않게 `release/1.0` → `main`, `release/1.0` → `dev` PR도 만듦
+- `release/*`, `main`, `dev`는 머지해도 지우지 않습니다 (저장소의 "머지 후 브랜치 자동 삭제"는 꺼 둠)
+- 버전 번호: 버그 수정은 PATCH, 새 기능은 MINOR, 되돌릴 수 없는 큰 변경은 MAJOR
 - 커밋 메시지: `타입: 내용` (feat, fix, docs, refactor, test, chore)
