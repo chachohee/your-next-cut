@@ -82,17 +82,18 @@ gh release create v1.0.1 --target main --generate-notes
 - **Secrets**: `DEPLOY_HOST`(서버 고정 IP), `DEPLOY_USER`(`ubuntu`), `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`(이미 접속해 본 내 컴퓨터의 `ssh-keygen -F (서버 IP)` 결과 줄. 가짜 서버로 배포되지 않게 지문을 고정. `ssh-keyscan` 결과와 같은지 확인) ✅ 2026-12-10
 - **Variables**: `DEPLOY_PLATFORM=linux/amd64` ✅ (기본값도 amd64. ARM 서버면 `linux/arm64`), `DEPLOY_ENABLED=true`(원본 인증서를 서버에 넣은 뒤)
 
-### 5. 백업 예약 (서버에서 `crontab -e`)
+### 5. 백업 예약 (서버에서 `crontab -e`) ✅ 2026-12-10
 ```
 30 4 * * * $HOME/your-next-cut/backup.sh >> $HOME/your-next-cut/backup.log 2>&1
 ```
+- R2 토큰은 올리기만 됨(목록 조회는 AccessDenied). 올라갔는지는 Cloudflare R2 화면의 `backups/`에서 확인
 - 기록 지우기: 매일 새벽 5시 API가 스스로 1년 쓰지 않은 방문자 기록을 지움 (cron 설정 없음, 백업 뒤라 지운 기록도 백업에는 최대 30일 남음 — 처리방침 2번)
 
 ### 6. 첫 배포 후 확인 ⏳
-- [ ] 사이트·관리자 로그인이 열림, 수정 이력의 IP가 내 IP (Cloudflare IP가 아님)
-- [ ] 관리자 화면에서 파일 올리기 → R2에 올라가고 화면에 보임
+- [x] 사이트·관리자 로그인이 열림 (2026-12-10), 수정 이력의 IP가 내 IP (Cloudflare IP가 아님)
+- [x] 관리자 화면에서 파일 올리기 → R2에 올라가고 화면에 보임 (2026-12-10, 두 작품 그림 22장)
 - [ ] 서명과 다른 형식·크기로 올리면 R2가 거절 (security.md 12번)
-- [ ] `backup.sh`를 한 번 돌려 R2 `backups/`에 파일이 생김, 수명 주기 규칙이 보임
+- [x] `backup.sh`를 한 번 돌려 R2 `backups/`에 파일이 생김 (2026-12-10 서버에서 성공, R2 화면 확인은 [ ]), 수명 주기 규칙이 보임
 - [ ] 서버 IP로 직접 접속하면 막힘 (Cloudflare를 거쳐야만)
 - [ ] `~/your-next-cut/logs/nginx/access.log`에 접속이 남고 `/etc/logrotate.d/your-next-cut`가 있음 (90일 보관)
 - [ ] 카카오 연결 해제 웹훅: 카카오로 가입 → 카카오계정 "연결된 서비스 관리"에서 끊기 → 서버 로그에 `카카오 연결 해제 웹훅: 회원 탈퇴 처리`, 내 계정이 비회원으로 보임
