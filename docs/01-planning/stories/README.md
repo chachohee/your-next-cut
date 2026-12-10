@@ -15,12 +15,20 @@
 | 코미디 | 열람실에서 누가 돌아왔게 | 밈 형식("누가 돌아왔게~?", "L을 가져가") + 반복 개그 엔딩 | 개그 만화 컬러 | [comedy-01.md](comedy-01.md) |
 | 미스터리·추리 | 4층에서 내린 사람 | 단서를 대사보다 그림에 둠, 기괴하지만 초자연 없음 | 흑백 망가 | [mystery-02.md](mystery-02.md) |
 
+## 3차 작품 (기획, 2026-12-11)
+2차 두 작품이 "엥?" 스럽고 안 웃긴다는 피드백 → 설정 구멍(미스터리), 밈을 말로 설명함(코미디). 이번엔 **수수께끼 하나·답 하나**, **고를수록 꼬이는 상황 개그**로 새로 씀
+
+| 장르 | 작품 (가제) | 재미 포인트 | 문서 |
+|---|---|---|---|
+| 미스터리·추리 | 3시 7분, 열렸습니다 | 무섭게 시작해 따뜻하게 풀리는 한 가지 진상, 숨겨진 엔딩은 행동으로 직접 확인 | [mystery-03.md](mystery-03.md) |
+| 코미디 | 읽음 1이 사라지기 전에 | 오발송 수습이 매번 일을 키움, 교수님 쪽 반전 | [comedy-02.md](comedy-02.md) |
+
 공통 규칙 (Notion P-04)
 - 1화 기준 플레이어당 선택 3회, 엔딩 4개
 - 수렴형 분기: 중간에 한 번 합류시켜 장면 수를 통제
 - 인물·배경은 모두 창작, 이미지는 AI 생성
 
 대본·이미지
-- 대본(관리자 화면에 옮겨 넣는 기준): [romance-01-script.md](romance-01-script.md), [mystery-01-script.md](mystery-01-script.md), [comedy-01-script.md](comedy-01-script.md), [mystery-02-script.md](mystery-02-script.md)
+- 대본(관리자 화면에 옮겨 넣는 기준): [romance-01-script.md](romance-01-script.md), [mystery-01-script.md](mystery-01-script.md), [comedy-01-script.md](comedy-01-script.md), [mystery-02-script.md](mystery-02-script.md), [mystery-03-script.md](mystery-03-script.md), [comedy-02-script.md](comedy-02-script.md)
 - 장면 이미지 준비표(캐릭터 기준 그림, 장면별 프롬프트): [image-prompts.md](image-prompts.md) · 2차 작품(그림체·인물·장면·대사 컷): [image-prompts-2.md](image-prompts-2.md)
 - 대사 컷 준비표(어느 대사에서 그림을 바꿀지, 새 그림 프롬프트): [line-cuts.md](line-cuts.md)
