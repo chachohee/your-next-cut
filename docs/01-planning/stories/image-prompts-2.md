@@ -136,7 +136,7 @@ Character reference sheet: one character, full body front view standing, neutral
 
 | 이름 | 첨부 | 프롬프트 |
 |---|---|---|
-| **comedy01-tofu** | S1 장면 그림, boram | At the library entrance gate, Boram stares in total disbelief at a block of plain white tofu in a clear unlabeled pack that the viewer holds out solemnly with both hands (plain grey sleeves). Boram's glasses slip, sweat drop. Deadpan absurd. |
+| **comedy01-tofu** | S1 장면 그림, boram | At the library entrance gate, The viewer's hands (plain grey sleeves) raise a block of plain white tofu in a clear unlabeled pack high up, at Boram's face height, like a sacred trophy, in the upper half of the frame. Boram stares at the tofu in total disbelief, glasses slipping, sweat drop. The lower 40% is only the dim floor and gate. Deadpan absurd. |
 | **comedy01-cart** | S2-B 장면 그림, boram | First-person POV from inside the bottom shelf of a library book return cart, the viewer folded up among books, looking up through the cart's metal bars at Boram pushing the cart handle with a dead-tired face. Library shelves pass by. |
 | **comedy01-barcode** | S2-B 장면 그림, librarian | First-person POV looking up from inside the bottom shelf of a library return cart: the expressionless librarian bends down and aims a handheld barcode scanner at the viewer, red scanner light, glasses glinting. Deadpan absurd. |
 | **comedy01-moonwalk** | S4-A 장면 그림, taepung | Taepung moonwalking smoothly in white socks down the library aisle between desks, eyes closed in smug bliss, one hand making an L on his forehead; his sneakers are placed neatly side by side on the floor behind him. Motion lines. |
@@ -160,4 +160,5 @@ Character reference sheet: one character, full body front view standing, neutral
 - **단서 개수가 틀림** (미스터리 S2-B 우산 5개): 4개·6개로 자주 나옴 → "exactly 5 (five), not 4, not 6, 한 줄로 떨어져 세울 수 있게"로 적고 여러 장 중 고름. 그림을 만든 뒤 단서표([mystery-02-script.md](mystery-02-script.md))대로 하나씩 확인
 - **단서가 대사 카드에 가려짐**: 우산꽂이가 화면 아래쪽에 그려짐 → "낮은 눈높이에서, 우산꽂이가 위쪽 절반을 채우게"로 구도를 지정
 - **대사 컷이 다음 장면을 먼저 보여 줌** (미스터리 E3-1·E4-1): 문이 열리기 전 줄인데 방 안의 그릇이, 정체를 말하기 전 줄인데 서윤 얼굴이 나옴 → "아직 닫힌 문, 안은 안 보임"처럼 그 줄 시점에서 보이면 안 되는 것을 적음. 19장 중 3장 다시 만듦
+- **개그의 핵심 물건도 위쪽 60%에** (코미디 두부): 손에 든 물건은 화면 아래에 그려지기 쉬워 대사 카드에 가려짐 → "얼굴 높이로 들어 올림"을 적음
 - **기존 그림을 첨부하면 그 그림체가 따라옴**: 새 그림체 시험·기준 그림은 1차 그림을 첨부하지 않음
