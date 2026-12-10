@@ -14,16 +14,28 @@
 | `deploy/compose.yaml` | 서버에서 띄우는 구성: MySQL + API + nginx. DB 포트는 밖으로 열지 않음 |
 | `deploy/.env.example` | 서버의 `.env` 예시 (실제 값은 서버에만) |
 | `deploy/backup.sh` | DB 백업 (서버 7일치 + R2 `backups/`) |
-| `.github/workflows/deploy.yml` | main에 합쳐지면 이미지를 만들어 서버에 보내고 교체 |
+| `.github/workflows/deploy.yml` | 버전 태그(`v1.0.0`)를 올리면 이미지를 만들어 서버에 보내고 교체 |
 
 ### 배포 흐름
-1. main에 머지 → GitHub Actions가 서버 CPU(x86, `linux/amd64`)용 이미지 2개를 만듦
+1. dev → main 머지 → **버전 태그를 올림**(아래 "버전 올리기") → GitHub Actions가 서버 CPU(x86, `linux/amd64`)용 이미지 2개를 만듦. 이미지 이름도 그 버전(`your-next-cut-api:v1.0.0`)
 2. 이미지를 파일로 묶어 SSH로 서버에 보냄 (이미지 저장소를 쓰지 않음: 비공개 저장소 용량·토큰이 필요 없음)
 3. 서버에서 `docker compose up -d` → Spring이 뜰 때 Flyway 마이그레이션 → API 응답을 확인하면 끝. 3분 안에 안 뜨면 실패로 표시하고 로그를 남김
 4. 되돌리기용으로 최근 3개 버전의 이미지만 서버에 남김
 
 - 교체하는 몇 초~수십 초 동안 접속이 끊길 수 있음 (서버 1대라 무중단 배포는 하지 않음)
 - 저장소 변수 `DEPLOY_ENABLED=true`를 넣기 전에는 배포가 돌지 않음
+- main에 머지만 해서는 배포하지 않음. 같은 버전을 다시 배포하려면 Actions → deploy → Run workflow에서 그 태그를 고름
+- dev → main PR을 머지할 때 dev 브랜치를 지우지 않음 (저장소 설정 "머지 후 브랜치 자동 삭제"는 꺼 둠. 기능 브랜치는 `gh pr merge --delete-branch`로 지움)
+
+### 버전 올리기
+`vMAJOR.MINOR.PATCH` (예: `v1.0.0`). main에 머지한 뒤:
+```
+gh release create v1.0.1 --target main --generate-notes
+```
+태그와 GitHub 릴리스(그 사이 PR 목록)가 같이 생기고, 태그가 올라가면 배포가 시작됨
+- **PATCH** (`v1.0.1`): 버그 수정, 문구·스타일
+- **MINOR** (`v1.1.0`): 새 기능, 하위 호환되는 DB 마이그레이션
+- **MAJOR** (`v2.0.0`): 데이터·URL 구조가 크게 바뀌어 이전 버전으로 되돌릴 수 없을 때
 
 ## 처음 한 번 (계정이 필요해서 직접)
 
@@ -90,7 +102,7 @@
 서버에서 compose 명령을 쓸 때는 먼저 `cd ~/your-next-cut && export IMAGE_TAG=$(cat current-tag)`
 
 - **로그**: `docker compose logs -f api`
-- **되돌리기**: `docker images your-next-cut-api`로 이전 버전 확인 → `IMAGE_TAG=(이전) docker compose up -d && echo (이전) > current-tag`
+- **되돌리기**: 서버에 최근 3개 버전이 남아 있음. `docker images your-next-cut-api`로 확인 → `IMAGE_TAG=v1.0.0 docker compose up -d && echo v1.0.0 > current-tag`. 더 오래된 버전은 Actions → deploy → Run workflow에서 그 태그를 골라 다시 배포
   - DB 마이그레이션은 되돌아가지 않음. 마이그레이션은 컬럼·테이블을 더하기만 해서 이전 코드도 대부분 뜨지만, 지우거나 이름을 바꾼 버전이면 백업에서 복원
 - **복원**: API를 멈추고(`docker compose stop api`) →
   `gunzip -c backups/(파일).sql.gz | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" your_next_cut'` → `docker compose start api`
