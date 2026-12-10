@@ -100,7 +100,10 @@ export function PrivacyPage() {
       <p>처리하는 정보를 다른 회사나 사람에게 제공하지 않습니다.</p>
 
       <h2>5. 처리 위탁과 국외 이전</h2>
-      <p>서비스 운영을 위해 아래 업체의 서버·네트워크를 씁니다. 위 1번의 정보가 이 업체의 국외 시설에 저장되거나 지나갑니다.</p>
+      <p>
+        서비스 운영을 위해 아래 업체의 서버·네트워크를 씁니다. 위 1번의 정보가 이 업체의 시설에 저장되거나 지나가며,
+        저장 위치가 국외인 경우 국외 이전에 해당합니다.
+      </p>
       <table>
         <thead>
           <tr>
@@ -112,10 +115,10 @@ export function PrivacyPage() {
         </thead>
         <tbody>
           <tr>
-            <td>Oracle Corporation (미국)</td>
+            <td>Amazon Web Services, Inc. (미국)</td>
             <td>서비스 서버·데이터베이스</td>
-            <td>일본 (오사카)</td>
-            <td>oracle.com/legal/privacy 문의 양식</td>
+            <td>대한민국 (서울)</td>
+            <td>aws.amazon.com/privacy 문의 양식</td>
           </tr>
           <tr>
             <td>Cloudflare, Inc. (미국)</td>

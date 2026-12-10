@@ -13,7 +13,7 @@
 | Backend | Java 25, Spring Boot 4, Spring Data JPA (+ 통계·검증은 직접 SQL) |
 | Database | MySQL 8, Flyway |
 | Frontend | React, TypeScript, Vite, PWA |
-| Infra | Docker, GitHub Actions, nginx. 1단계 무료(Oracle Cloud Always Free + Cloudflare R2) → 2단계 AWS(EC2·S3·CloudFront). S3 코드는 AWS SDK로 쓰고 엔드포인트만 설정으로 바꿈 ([architecture.md](docs/02-design/architecture.md)) |
+| Infra | Docker, GitHub Actions, nginx. 1단계 AWS Lightsail 서울 2GB(x86) + Cloudflare R2 → 2단계 AWS(EC2·S3·CloudFront). S3 코드는 AWS SDK로 쓰고 엔드포인트만 설정으로 바꿈 ([architecture.md](docs/02-design/architecture.md)) |
 
 ## 빌드·실행
 - JDK 25, Docker 실행 중이어야 합니다. (로컬 MySQL과 테스트 DB 모두 Docker로 띄움)

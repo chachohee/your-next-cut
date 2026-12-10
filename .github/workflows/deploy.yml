@@ -21,12 +21,12 @@ jobs:
     if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     env:
-      # Oracle 무료 서버는 ARM. 다른 서버면 저장소 변수 DEPLOY_PLATFORM으로 바꿈 (예: linux/amd64)
-      PLATFORM: ${{ vars.DEPLOY_PLATFORM || 'linux/arm64' }}
+      # Lightsail 서버는 x86. ARM 서버(예: Oracle A1, EC2 t4g)면 저장소 변수 DEPLOY_PLATFORM=linux/arm64
+      PLATFORM: ${{ vars.DEPLOY_PLATFORM || 'linux/amd64' }}
       TAG: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-      # 빌드는 러너 CPU에서 하고, 실행 단계의 짧은 명령(사용자 만들기 등)만 ARM 에뮬레이션
+      # 러너와 다른 CPU(ARM)용으로 만들 때만 쓰임: 실행 단계의 짧은 명령(사용자 만들기 등)만 에뮬레이션
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 

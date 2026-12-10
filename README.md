@@ -35,7 +35,7 @@
 | Backend | Java 25, Spring Boot 4, Spring Data JPA |
 | Database | MySQL 8, Flyway |
 | Frontend | React, TypeScript, Vite, PWA |
-| Infra | Docker, GitHub Actions, nginx / 1단계 무료: Oracle Cloud Always Free + Cloudflare R2 → 2단계: AWS EC2·S3·CloudFront ([아키텍처](docs/02-design/architecture.md)) |
+| Infra | Docker, GitHub Actions, nginx / 1단계: AWS Lightsail 서울(2GB, 월 $12) + Cloudflare(DNS·HTTPS) + R2 → 2단계: AWS EC2·S3·CloudFront ([아키텍처](docs/02-design/architecture.md)) |
 
 ## 로컬 실행
 

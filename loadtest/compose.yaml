@@ -1,6 +1,6 @@
 # 부하 테스트용 로컬 구성 (docs/03-implementation/load-test.md)
 # 운영 구성(deploy/compose.yaml)과 같은 이미지·MySQL 설정·API 메모리 상한을 쓰고, 서버 크기는 CPU 코어 고정으로 흉내 냄
-#   CPUSET=0   → API와 MySQL이 코어 1개를 나눠 씀 (Oracle A1 1 OCPU)
+#   CPUSET=0   → API와 MySQL이 코어 1개를 나눠 씀 (작은 서버를 흉내)
 #   CPUSET=0-1 → 코어 2개 (2 OCPU)
 # 다른 점: nginx(web)는 Cloudflare 인증서가 필요해 빼고 API에 바로 보냄. 이미지·미디어는 R2가 주므로 API 부하와 무관
 # 실행: docker compose -f loadtest/compose.yaml up -d --build (레포 루트에서)
