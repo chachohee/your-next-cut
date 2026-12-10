@@ -1,0 +1,67 @@
+.legal-page__header {
+  padding: var(--space-20) var(--space-24) 0;
+}
+
+.legal-page__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-24);
+  flex: 1;
+}
+
+.legal-page__body > * {
+  margin: 0;
+}
+
+.legal-page__body h2 {
+  margin-top: var(--space-20);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.legal-page__body p,
+.legal-page__body li,
+.legal-page__body td,
+.legal-page__body th {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.legal-page__body ul {
+  padding-left: 1.2em;
+}
+
+.legal-page__body table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.legal-page__body th,
+.legal-page__body td {
+  padding: var(--space-8);
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-page__body th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.legal-undecided {
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* 문장 안의 링크는 색만으로 구분하지 않고 밑줄 (WCAG 1.4.1) */
+.legal-page__body a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

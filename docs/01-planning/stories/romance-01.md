@@ -2,6 +2,8 @@
 
 **로그라인** 매일 도서관 같은 자리에 앉는 그 사람. 오늘 비가 오는데, 그 사람에게 우산이 없다.
 
+대본: [romance-01-script.md](romance-01-script.md)
+
 ```mermaid
 flowchart TD
     S1([S1. 비 오는 도서관 앞, 우산 없는 그 사람])

@@ -1,0 +1,236 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { fetchGenres, fetchStory } from '../api/catalog'
+import { ApiError } from '../api/client'
+import { fetchCurrentSession, startSession } from '../api/play'
+import type { EpisodeSummary, StoryDetail } from '../api/types'
+import { SceneFrame } from '../components/SceneFrame'
+import { SiteFooter } from '../components/SiteFooter'
+import { BookmarkButton } from '../components/BookmarkButton'
+import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { genreLabel, pad } from '../format'
+import { themeOf } from '../theme'
+import { NotFoundPage } from './NotFoundPage'
+import './StoryDetailPage.css'
+
+/** 컷 번호 = 지금까지 한 선택 수 + 1 (플레이 화면 상단 바와 같은 기준) */
+const cutNo = (choicesMade: number) => pad(choicesMade + 1)
+
+function ShareButton({ title }: { title: string }) {
+  const [message, setMessage] = useState('')
+
+  const share = async () => {
+    const url = window.location.href
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      setMessage('링크를 복사했어요')
+    } catch (error) {
+      // 공유 창을 닫은 경우(AbortError)는 그냥 둠
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('공유하지 못했어요')
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="detail-nav__link" onClick={share}>
+        공유
+      </button>
+      <span className="visually-hidden" role="status">
+        {message}
+      </span>
+      {message && (
+        <span className="detail-toast t-caption" aria-hidden="true">
+          {message}
+        </span>
+      )}
+    </>
+  )
+}
+
+function EndingSlots({ episode }: { episode: EpisodeSummary }) {
+  const found = episode.myEndingCount ?? 0
+  return (
+    <section className="detail-endings" aria-labelledby="endings-title">
+      <div className="detail-endings__head">
+        <h2 id="endings-title" className="t-label">
+          ENDINGS
+        </h2>
+        <span className="t-label-sm muted">
+          {found} / {episode.endingCount} 발견
+        </span>
+      </div>
+      {/* 어떤 엔딩을 봤는지는 엔딩 도감에서. 여기서는 개수만 (못 본 엔딩은 이름도 숨김) */}
+      <ul className="detail-endings__slots" aria-hidden="true">
+        {Array.from({ length: episode.endingCount }, (_, i) => (
+          <li key={i} className={i < found ? 'is-found' : undefined}>
+            {i < found ? '✓' : '?'}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * 릴스(첫 선택지 직전에서 끊김)를 보고 프로필 링크로 온 사람: `?from=reel`
+ * 영상에서 본 대사를 다시 넘기지 않게 첫 선택지부터 시작하는 버튼을 먼저 보여 줌. 세션은 버튼을 눌러야 만듦 (들어오기만 한 사람은 플레이 기록 없음)
+ */
+function EpisodeActions({ episode, fromReel }: { episode: EpisodeSummary; fromReel: boolean }) {
+  const navigate = useNavigate()
+  const current = useApi(() => fetchCurrentSession(episode.id), `current-${episode.id}`)
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState(false)
+
+  const start = async (startAtChoice: boolean) => {
+    setStarting(true)
+    setStartError(false)
+    try {
+      const play = await startSession(episode.id)
+      // 첫 장면을 같이 넘겨서 플레이 화면이 다시 조회하지 않게
+      navigate(`/sessions/${play.sessionId}`, { state: { ...play, startAtChoice } })
+    } catch {
+      setStartError(true)
+      setStarting(false)
+    }
+  }
+
+  const session = current.state.status === 'done' ? current.state.data : null
+
+  return (
+    <div className="detail-cta">
+      {fromReel && (
+        <button type="button" className="btn btn--primary" onClick={() => start(true)} disabled={starting}>
+          {starting ? '시작하는 중…' : '릴스에서 이어서 · 첫 선택부터'}
+        </button>
+      )}
+      <button
+        type="button"
+        className={fromReel ? 'btn btn--ghost' : 'btn btn--primary'}
+        onClick={() => start(false)}
+        disabled={starting}
+      >
+        {starting && !fromReel ? '시작하는 중…' : fromReel ? '처음부터 보기' : `${episode.episodeNo}화 시작하기`}
+      </button>
+      {session && (
+        <Link to={`/sessions/${session.sessionId}`} className="btn btn--ghost">
+          이어보기 · CUT {cutNo(session.choicesMade)}부터
+        </Link>
+      )}
+      {startError && (
+        <p className="t-caption detail-error" role="alert">
+          시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function StoryDetailView({ story }: { story: StoryDetail }) {
+  usePageTitle(story.title)
+  const [params] = useSearchParams()
+  const fromReel = params.get('from') === 'reel'
+  const genres = useApi(fetchGenres, 'genres')
+  const names = new Map(genres.state.status === 'done' ? genres.state.data.map((g) => [g.code, g.name]) : [])
+  // 1차 출시는 작품마다 1화. 회차가 늘면 회차 목록을 따로 만듦
+  const episode = story.episodes[0]
+
+  return (
+    <div className="screen story-detail" data-theme={themeOf(story.primaryGenre)}>
+      <div className="detail-hero">
+        <SceneFrame imageUrl={story.coverUrl} placeholder="SCENE" corners="top" />
+        <span className="detail-hero__fade" aria-hidden="true" />
+        <nav className="detail-nav" aria-label="작품">
+          <Link to="/" className="detail-nav__link">
+            <span aria-hidden="true">← </span>홈
+          </Link>
+          <span className="detail-nav__group">
+            <BookmarkButton storyId={story.id} className="detail-nav__link" />
+            <ShareButton title={story.title} />
+          </span>
+        </nav>
+      </div>
+
+      <main className="detail-content">
+        <div className="detail-heading">
+          <p className="t-label detail-heading__meta">
+            {genreLabel(story.primaryGenre)}
+            {episode && <> · EP.{pad(episode.episodeNo)}</>}
+          </p>
+          <h1 className="t-display-xl">{story.title}</h1>
+          <p className="t-body">{story.logline}</p>
+        </div>
+
+        {names.size > 0 && (
+          <ul className="detail-tags" aria-label="장르">
+            {story.genres.map((code) => (
+              <li key={code} className="chip">
+                #{names.get(code) ?? code}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {episode ? (
+          <>
+            <dl className="detail-stats">
+              <div>
+                <dt className="t-caption muted">선택</dt>
+                <dd>{episode.choiceCount}</dd>
+              </div>
+              <div>
+                <dt className="t-caption muted">엔딩</dt>
+                <dd>{episode.endingCount}</dd>
+              </div>
+              <div>
+                <dt className="t-caption muted">회차</dt>
+                <dd>{story.episodes.length}</dd>
+              </div>
+            </dl>
+            <EndingSlots episode={episode} />
+            <EpisodeActions episode={episode} fromReel={fromReel} />
+          </>
+        ) : (
+          <p className="t-caption muted">공개된 회차가 아직 없어요.</p>
+        )}
+      </main>
+
+      <SiteFooter />
+    </div>
+  )
+}
+
+export function StoryDetailPage() {
+  const { storyId = '' } = useParams()
+  const { state, reload } = useApi(() => fetchStory(storyId), storyId)
+
+  if (state.status === 'error') {
+    if (state.error instanceof ApiError && state.error.status === 404) {
+      return <NotFoundPage message="찾는 작품이 없거나 아직 공개되지 않았어요." />
+    }
+    return (
+      <div className="screen">
+        <main className="page-message" role="alert">
+          <p className="t-caption muted">작품을 불러오지 못했어요.</p>
+          <button type="button" className="chip" onClick={reload}>
+            다시 시도
+          </button>
+        </main>
+      </div>
+    )
+  }
+
+  if (state.status === 'loading') {
+    return (
+      <div className="screen">
+        <p className="t-caption muted page-message">불러오는 중…</p>
+      </div>
+    )
+  }
+
+  return <StoryDetailView story={state.data} />
+}

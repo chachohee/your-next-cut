@@ -1,0 +1,197 @@
+.home-header {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 56px var(--space-20) var(--space-16);
+}
+
+.home-header h1,
+.home-header p {
+  margin: 0;
+}
+
+.home-header__links {
+  display: flex;
+  gap: var(--space-16);
+}
+
+.home-header__dex {
+  padding-bottom: var(--space-4);
+}
+
+.home-header__account {
+  position: absolute;
+  top: 48px;
+  right: var(--space-20);
+  padding: var(--space-8) 0; /* 누르는 영역 24px 이상 (글자가 작음) */
+}
+
+.home-header__count {
+  margin-left: 2px;
+  color: var(--accent);
+}
+
+/* 장르 칩: 가로 스크롤 */
+.genre-chips {
+  display: flex;
+  gap: var(--space-8);
+  padding: 0 var(--space-20) var(--space-8);
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding: var(--space-20) var(--space-20) var(--space-32);
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+.home-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-24) 0;
+}
+
+.home-message p {
+  margin: 0;
+}
+
+.story-list,
+.soon-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.story-meta {
+  margin: 0;
+}
+
+/* 대표 작품: 큰 카드 */
+.featured-card {
+  position: relative;
+  display: block;
+  height: 300px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  color: var(--on-scene);
+}
+
+.featured-card .scene-frame {
+  position: absolute;
+  inset: 0;
+}
+
+.featured-card__fade {
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--scene) 95%, transparent));
+}
+
+.featured-card__tag {
+  position: absolute;
+  top: var(--space-20);
+  left: var(--space-20);
+  padding: var(--space-4) var(--space-8);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.featured-card__text {
+  position: absolute;
+  inset: auto var(--space-16) var(--space-20);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.featured-card__text h3,
+.featured-card__text p {
+  margin: 0;
+}
+
+.featured-card__logline {
+  opacity: 0.85;
+}
+
+.featured-card .story-meta {
+  color: var(--scene-accent);
+}
+
+/* 나머지 작품: 썸네일 + 글 */
+.row-card {
+  display: flex;
+  gap: 14px;
+}
+
+.row-card__thumb {
+  flex: none;
+  width: 104px;
+  height: 130px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.row-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.row-card__text h3,
+.row-card__text p {
+  margin: 0;
+}
+
+.row-card__genre {
+  color: var(--accent);
+}
+
+.row-card .story-meta {
+  color: var(--ink-muted);
+}
+
+.featured-card:hover h3,
+.row-card:hover h3 {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 준비 중 장르 */
+.soon-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-8);
+}
+
+.soon-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 14px var(--space-12);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+}

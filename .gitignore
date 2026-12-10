@@ -7,3 +7,17 @@ out/
 node_modules/
 dist/
 .env
+HELP.md
+.vscode/
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+application-local.yml
+
+# 배포 확인 때 생기는 백업 파일 (deploy/backup.sh)
+backups/
+
+# 부하 테스트 결과 원본 (정리한 값은 docs/04-operations에)
+loadtest/results/

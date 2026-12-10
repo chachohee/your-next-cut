@@ -1,0 +1,25 @@
+.account-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0 var(--space-20) var(--space-20);
+  padding: var(--space-16);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.account-box p {
+  margin: 0;
+}
+
+.account-box__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.account-box__link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

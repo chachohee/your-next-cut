@@ -1,0 +1,66 @@
+/*
+ * Figma 와이어프레임 v0.2 토큰 그대로.
+ * 테마는 data-theme 속성으로 바꿈: 작품의 대표 장르 → base / romance / mystery
+ * 글자색(ink, ink-muted, accent)은 bg·surface·surface-2 어느 배경 위에서도 WCAG AA 4.5:1 이상 (compliance.md 14번)
+ */
+:root,
+[data-theme='base'] {
+  --bg: #f3f1ec;
+  --surface: #ffffff;
+  --surface-2: #e9e6df;
+  --ink: #17161a;
+  --ink-muted: #6a6762;
+  --line: #d8d4cb;
+  --accent: #bd3722;
+  --on-accent: #ffffff;
+  --scene: #2a2826;
+  --on-scene: #f3f1ec;
+  /* 장면 위 강조 글자. 강조색이 장면 배경과 대비가 낮으면(4.5:1 미만) 장면 글자색을 씀 */
+  --scene-accent: var(--on-scene);
+}
+
+[data-theme='romance'] {
+  --bg: #f5eee6;
+  --surface: #fffaf4;
+  --surface-2: #efe3d8;
+  --ink: #2b2124;
+  --ink-muted: #706367;
+  --line: #e3d4c8;
+  --accent: #b03f55;
+  --on-accent: #ffffff;
+  --scene: #56626e;
+  --on-scene: #f5eee6;
+  --scene-accent: var(--on-scene);
+}
+
+[data-theme='mystery'] {
+  --bg: #101114;
+  --surface: #1a1c21;
+  --surface-2: #24272d;
+  --ink: #eceae3;
+  --ink-muted: #8c8f96;
+  --line: #30333a;
+  --accent: #e3b23c;
+  --on-accent: #101114;
+  --scene: #08090b;
+  --on-scene: #eceae3;
+  --scene-accent: var(--accent); /* 10.15:1 */
+}
+
+:root {
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --radius-sm: 4px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+
+  /* 글꼴은 모든 테마 공통. IBM Plex Mono에는 한글이 없어서 한글은 Sans KR로 넘어감 */
+  --font-display: 'Hahmlet', serif;
+  --font-sans: 'IBM Plex Sans KR', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Sans KR', monospace;
+}

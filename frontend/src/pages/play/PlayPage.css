@@ -1,0 +1,494 @@
+/* ---------- 03 장면 · 04 선택: 장면이 화면을 꽉 채움 ---------- */
+.play-screen {
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--scene);
+  color: var(--on-scene);
+}
+
+.play-screen__scene {
+  position: absolute;
+  inset: 0;
+}
+
+.play-screen__fade {
+  position: absolute;
+  inset: 50% 0 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--scene) 90%, transparent));
+  pointer-events: none;
+}
+
+/* 선택 단계: 아래쪽을 화면 배경색으로 덮고 선택지를 올림 */
+.play-screen.is-choice .play-screen__fade {
+  inset: 30% 0 0;
+  background: linear-gradient(transparent, var(--bg) 40%);
+}
+
+/* 화면 전체가 '다음으로' 버튼 */
+.play-screen__tap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.play-screen__tap:focus-visible {
+  outline-offset: -4px;
+}
+
+.play-screen__tap:disabled {
+  cursor: progress;
+}
+
+/* ---------- 상단 바 ---------- */
+.cut-bar {
+  position: absolute;
+  inset: 44px 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 var(--space-20);
+  color: var(--on-scene);
+}
+
+.cut-bar__exit {
+  padding: var(--space-8) 0;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.cut-bar__steps {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.cut-bar__steps > span {
+  width: 22px;
+  height: 4px;
+  background: var(--on-scene);
+  opacity: 0.3; /* 남은 선택: 지난 선택(불투명)과 확실히 구분 */
+}
+
+.cut-bar__steps > span.is-done {
+  background: var(--scene-accent);
+  opacity: 1;
+}
+
+/* ---------- 대사 카드 ---------- */
+.dialogue-card {
+  position: absolute;
+  inset: auto var(--space-16) 36px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: 18px var(--space-20) var(--space-16);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink);
+  /* 카드를 눌러도 아래 '다음으로' 버튼이 받게 */
+  pointer-events: none;
+}
+
+.dialogue-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 22px;
+}
+
+.dialogue-card__speaker {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--accent);
+}
+
+.dialogue-card__text {
+  margin: 0;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+}
+
+.dialogue-card__text.is-narration {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.dialogue-card__foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--space-4);
+}
+
+/* ---------- 04 선택 ---------- */
+.choice-panel {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100% - 96px);
+  overflow-y: auto;
+  padding: var(--space-24) var(--space-24) var(--space-32);
+  color: var(--ink);
+}
+
+.choice-panel h2,
+.choice-panel p {
+  margin: 0;
+}
+
+.choice-panel h2:focus {
+  outline: none;
+}
+
+.choice-panel__step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
+}
+
+.choice-panel__rule {
+  width: 40px;
+  height: 1px;
+  background: currentColor;
+}
+
+.choice-panel__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 6px 3px 3px 0;
+  list-style: none;
+}
+
+.choice-button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: var(--space-16) 18px var(--space-16) var(--space-16);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice-button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.choice-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.choice-button__key {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+/* ---------- 05 결과 ---------- */
+.play-result__strip {
+  position: relative;
+  height: 250px;
+  flex: none;
+}
+
+.play-result__strip .scene-frame {
+  position: absolute;
+  inset: 0;
+}
+
+.play-result__fade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 120px;
+  background: linear-gradient(transparent, var(--bg));
+}
+
+.result-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 0 var(--space-24) 34px;
+}
+
+.result-panel h2,
+.result-panel h3,
+.result-panel p {
+  margin: 0;
+}
+
+.result-panel h2:focus {
+  outline: none;
+}
+
+.result-panel__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.result-panel__step {
+  color: var(--accent);
+}
+
+.result-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 6px 0 0;
+  list-style: none;
+}
+
+.result-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  color: var(--ink-muted);
+}
+
+.result-row.is-mine {
+  color: var(--ink);
+}
+
+.result-row__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.result-row__tag {
+  display: inline-block;
+  margin-left: var(--space-8);
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--bg);
+  vertical-align: 2px;
+}
+
+.result-row__percent {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.result-row__track {
+  display: block;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.result-row__track > span {
+  display: block;
+  height: 100%;
+  background: var(--ink-muted);
+}
+
+.result-row.is-mine .result-row__track > span {
+  background: var(--accent);
+}
+
+.my-path {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.my-path__cuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+/* 컷 칩 사이의 '—' */
+.my-path__cuts li {
+  position: relative;
+  padding: 5px 8px;
+  border-radius: 2px;
+}
+
+.my-path__cuts li + li::before {
+  content: '—';
+  position: absolute;
+  left: -17px;
+  color: var(--ink-muted);
+}
+
+.my-path__cuts li.is-past {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.my-path__cuts li.is-current {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.my-path__cuts li.is-future {
+  border: 1px dashed var(--line);
+  color: var(--ink-muted);
+}
+
+.result-panel__next {
+  margin-top: auto;
+}
+
+/* ---------- 알림 ---------- */
+.play-notice {
+  position: absolute;
+  inset: 104px var(--space-20) auto;
+  z-index: 3;
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* ---------- 06 엔딩 ---------- */
+.ending-screen {
+  position: relative;
+}
+
+.ending-screen__scene {
+  position: relative;
+  height: 440px;
+  flex: none;
+}
+
+.ending-screen__scene .scene-frame {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+ * 엔딩 화면은 세로 그림의 위쪽 절반만 보여 줌. 가운데를 자르면 이마가 잘려서 얼굴이 있는 위쪽 기준으로 자름
+ * (그림 규칙: 얼굴은 위쪽 60% 안, image-prompts.md). 선택 결과의 띠 그림은 단서(바닥 발자국 등)가 가운데라 그대로
+ */
+.ending-screen__scene .scene-frame__image {
+  object-position: 50% 25%;
+}
+
+.ending-screen__fade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 220px;
+  background: linear-gradient(transparent, var(--bg));
+}
+
+.ending-screen__top {
+  position: absolute;
+  inset: 44px 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 var(--space-20);
+  color: var(--on-scene);
+}
+
+.ending-screen__the-end {
+  color: var(--scene-accent);
+}
+
+.ending-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: -40px;
+  padding: 0 var(--space-24) 34px;
+  position: relative;
+}
+
+.ending-panel h1,
+.ending-panel p {
+  margin: 0;
+}
+
+.ending-panel h1:focus {
+  outline: none;
+}
+
+.ending-panel__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.ending-panel__new {
+  padding: var(--space-4) var(--space-8);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ending-panel__verdict {
+  align-self: flex-start;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+
+.ending-panel__verdict > span {
+  margin-right: 4px;
+  color: var(--accent);
+}
+
+.ending-panel strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ending-panel__reached .t-label {
+  margin-left: 6px;
+  color: var(--ink);
+}
+
+.ending-panel__cta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-top: 6px;
+}
+
+.ending-panel__error {
+  color: var(--accent);
+}

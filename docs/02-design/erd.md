@@ -1,6 +1,7 @@
 # ERD
 
-> 결정 근거: Notion T-02, T-04, T-05, T-10
+> 결정 근거: Notion T-02, T-04, T-05, T-10 · API 명세에 맞춰 컬럼 추가 (2026-12-01, [api.md](api.md) 5장)
+> 실제 스키마: [V1__create_tables.sql](../../src/main/resources/db/migration/V1__create_tables.sql) 이후 V2~V7 (컬럼 길이·NULL 여부는 이 파일들이 기준)
 
 ```mermaid
 erDiagram
@@ -13,15 +14,26 @@ erDiagram
     SCENE ||--o{ CHOICE : "to_scene"
     CHOICE ||--o{ CHOICE_LOG : picked
     CHOICE ||--|| CHOICE_STAT : aggregated
+    SCENE ||--o| ENDING_STAT : "ending reached"
+    GENRE ||--o{ STORY : "primary_genre"
     PLAY_SESSION ||--o{ CHOICE_LOG : records
     VISITOR ||--o{ PLAY_SESSION : starts
     VISITOR ||--o{ EVENT_LOG : emits
+    VISITOR ||--o| MEMBER : represents
+    VISITOR ||--o{ STORY_BOOKMARK : saves
+    STORY ||--o{ STORY_BOOKMARK : saved
+    ADMIN_ACCOUNT ||--o{ ADMIN_PERMISSION : granted
+    ADMIN_ACCOUNT ||--o{ ADMIN_AUDIT_LOG : acts
 
     STORY {
         bigint id PK
         varchar title
+        varchar logline
+        varchar cover_key "S3 key"
+        bigint primary_genre_id FK "대표 장르 1개"
         varchar status "DRAFT, PUBLISHED"
         datetime created_at
+        datetime updated_at
     }
     GENRE {
         bigint id PK
@@ -32,34 +44,68 @@ erDiagram
     STORY_GENRE {
         bigint story_id PK,FK
         bigint genre_id PK,FK
-        boolean is_primary "대표 장르 1개"
     }
     EPISODE {
         bigint id PK
         bigint story_id FK
-        int episode_no
+        int episode_no "작품 안에서 UK"
         varchar title
-        bigint start_scene_id FK
-        varchar status
+        bigint start_scene_id FK "NULL 허용, 공개 시 필수"
+        int choice_count "공개 시 채움 (V3)"
+        int ending_count "공개 시 채움 (V3)"
+        varchar status "DRAFT, PUBLISHED"
+        datetime published_at
+        datetime created_at
+        datetime updated_at
     }
     SCENE {
         bigint id PK
         bigint episode_id FK
-        varchar media_url "S3 key"
-        text dialogue
+        bigint next_scene_id FK "선택지 없이 자동 진행할 장면 (V4)"
+        varchar code "S1, S2-A, E2 (회차 안에서 UK)"
+        varchar summary "에디터용 한 줄 요약"
+        varchar media_key "S3 key"
+        varchar media_type "IMAGE, VIDEO"
+        json dialogue "대사 여러 줄"
         boolean is_ending
-        varchar ending_code "엔딩일 때만"
+        varchar ending_title "엔딩일 때만"
+        varchar ending_hint "도감 힌트"
+        varchar ending_result "CORRECT, PARTIAL, WRONG, 정답 없는 장르는 NULL"
+        boolean is_hidden_ending
+        datetime created_at
+        datetime updated_at
     }
     CHOICE {
         bigint id PK
         bigint from_scene_id FK
         bigint to_scene_id FK
+        char choice_key "A, B"
         varchar label
         int sort_order
+        datetime created_at
+        datetime updated_at
+    }
+    MEMBER {
+        bigint id PK
+        varchar provider "KAKAO, GOOGLE"
+        varchar provider_user_id "카카오 회원번호, 구글 sub"
+        char visitor_id FK "대표 방문자, UNIQUE"
+        datetime terms_agreed_at
+        datetime privacy_agreed_at
+        datetime age_confirmed_at "만 14세 이상"
+        datetime created_at
+        datetime last_login_at
+    }
+    STORY_BOOKMARK {
+        char visitor_id PK "FK"
+        bigint story_id PK "FK"
+        datetime created_at
     }
     VISITOR {
         char id PK "UUID, 비로그인"
         varchar first_utm_source
+        varchar first_utm_medium
+        varchar first_utm_campaign
         datetime first_seen_at
     }
     PLAY_SESSION {
@@ -67,8 +113,10 @@ erDiagram
         char visitor_id FK
         bigint episode_id FK
         datetime started_at
+        bigint current_scene_id FK "선택 검증용"
         datetime finished_at
         bigint ending_scene_id FK
+        int version "낙관적 락"
     }
     CHOICE_LOG {
         bigint id PK
@@ -81,6 +129,17 @@ erDiagram
         bigint pick_count
         datetime updated_at
     }
+    ENDING_STAT {
+        bigint scene_id PK "엔딩 장면"
+        bigint episode_id FK
+        bigint reach_count
+        datetime updated_at
+    }
+    STAT_CHECKPOINT {
+        varchar name PK "CHOICE_STAT, ENDING_STAT"
+        bigint last_log_id "여기까지 집계함 (CHOICE_STAT)"
+        datetime updated_at "ENDING_STAT은 마지막으로 다시 센 시각"
+    }
     EVENT_LOG {
         bigint id PK
         char visitor_id FK
@@ -89,12 +148,109 @@ erDiagram
         json payload
         datetime created_at
     }
+    ADMIN_ACCOUNT {
+        bigint id PK
+        varchar username UK "루트(환경 변수)는 DB에 없음"
+        varchar password_hash "BCrypt"
+        boolean enabled "지우지 않고 비활성화"
+        boolean password_change_required "임시 비밀번호면 true"
+        int session_version "비활성화·비밀번호 초기화·변경 때 +1 → 이전 세션 끊김"
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+    }
+    ADMIN_PERMISSION {
+        bigint admin_id PK,FK
+        varchar permission PK "STORY_EDIT, EPISODE_PUBLISH, GENRE_MANAGE, METRICS_VIEW"
+    }
+    ADMIN_AUDIT_LOG {
+        bigint id PK
+        bigint admin_id "루트·로그인 실패면 NULL"
+        varchar actor_username "그때의 아이디 (로그인 시도는 입력한 값)"
+        boolean root
+        varchar method
+        varchar path "대상 id 포함"
+        int status
+        json request_body "비밀번호는 ***"
+        varchar ip
+        datetime created_at
+    }
 ```
 
 ## 설계 메모
+
+### 구조
 - 장르는 enum이 아니라 `genre` 테이블: 관리자 화면에서 배포 없이 장르 추가 (Notion P-11)
-- 작품 1개에 장르 여러 개(로맨스+코미디 등) → `story_genre` N:M, 목록 화면용 대표 장르는 `is_primary`
-- `choice_log`는 추가만 하는 원본, `choice_stat`은 스케줄러가 갱신하는 집계 (T-05)
-- 인덱스 후보: `choice_log (choice_id, created_at)`, `event_log (event_type, created_at)`, `play_session (visitor_id)`
+- 작품 1개에 장르 여러 개(로맨스+코미디 등)는 `story_genre` N:M 태그로, 대표 장르는 `story.primary_genre_id` FK로 둠. `story_genre.is_primary` 방식은 "대표는 1개"를 DB가 막지 못해서 바꿈. 대표 장르도 `story_genre`에 같이 넣음
+- 엔딩 정보(`ending_title`, `ending_hint`, `ending_result`)는 엔딩 장면에만 값이 있어 `scene`에 둠. 엔딩이 장면당 1개라 별도 테이블로 나누지 않음
+- 미디어는 URL이 아니라 S3 key(`media_key`)만 저장하고, 응답할 때 CloudFront 주소를 붙임 → CDN 도메인이 바뀌어도 데이터는 그대로
+- `episode.start_scene_id`와 `scene.episode_id`가 서로를 가리킴 → 회차를 먼저 만들고 장면을 추가한 뒤 시작 장면을 지정하므로 `start_scene_id`는 NULL 허용, 공개 검증에서 필수로 확인
+- `created_at`, `updated_at`은 JPA Auditing으로 채움
+- `episode.choice_count`, `ending_count`: 작품 목록·상세의 "선택 N회 · 엔딩 N개". 선택 횟수는 그래프를 따라가야 나오는 값이라 조회 때마다 계산하지 않고, **공개할 때 그래프 검증 결과로 한 번 저장**함. 공개된 회차는 구조를 바꿀 수 없어서(공개 후 수정 규칙) 값이 어긋나지 않음 (V3)
+
+### 플레이
+- `scene.next_scene_id`: 선택지 없이 넘어가는 장면(합류 등)의 다음 장면. 플레이어가 고른 게 아니라서 `choice`에 넣지 않음 → 선택 비율·선택 횟수 검증에 섞이지 않음. 이동은 `POST /sessions/{id}/advance` (V4)
+- `play_session.current_scene_id`: 선택 API에서 "현재 장면의 선택지인지" 바로 확인하려고 둠. 없으면 매번 `choice_log` 마지막 줄을 따라가야 함. 끝나지 않은 세션을 `current_scene_id`로 묶으면 KPI "선택지별 이탈률"도 바로 나옴
+- 같은 세션에 선택 요청이 동시에 두 번 오면(더블 클릭) 둘 다 확인을 통과할 수 있음 → `play_session.version` + JPA `@Version`(낙관적 락)으로 두 번째 요청을 실패시킴
 - 엔딩 도감은 `play_session.ending_scene_id`를 `visitor_id`로 묶어 조회
-- 스토리 그래프 검증: 재귀 CTE로 `start_scene_id`에서 도달 가능한 장면 탐색 (T-04)
+- 엔딩 분포(도감·엔딩 화면의 %): 처음에는 집계 테이블 없이 요청마다 `play_session`을 `GROUP BY`. 부하 테스트에서 요청 1번에 약 4만 행(세션 10만 개일 때)을 읽는 게 보여 **`ending_stat` 집계 테이블**로 바꿈 (V6, [튜닝 기록](../04-operations/2026-12-ending-stat-tuning.md))
+  - 스케줄러가 1분마다 엔딩별 도착 수를 **처음부터 다시 셈**. 선택 비율처럼 새 기록만 더하지 않는 이유: 세션은 추가만 되는 로그가 아니라 "끝남"으로 바뀌는 행이고, 내 기록 지우기로 지워지기도 함
+  - 겹쳐 돌지 않게 `stat_checkpoint`의 `ENDING_STAT` 행을 `FOR UPDATE`로 잡고, 그 `updated_at`이 마지막으로 다시 센 시각
+  - 엔딩 화면은 방금 끝난 내 세션(마지막 집계보다 늦게 끝남)을 1건 더해서 계산
+
+### 선택 비율 집계 (T-05)
+- `choice_log`는 추가만 하는 원본, `choice_stat`은 1분마다(`@Scheduled`) 갱신하는 집계
+- 매번 전체를 다시 세지 않고 **새로 쌓인 로그만 더함**. `stat_checkpoint.last_log_id`에 어디까지 셌는지 기록
+  0. `stat_checkpoint` 행을 `SELECT … FOR UPDATE`로 잠금 → 서버가 여러 대여도 집계가 한 번에 하나씩만 돎
+  1. `last_log_id` 다음부터, **5초 이전에 쌓인 로그까지만** 읽어 `choice_id`별로 셈
+  2. `INSERT … SELECT … ON DUPLICATE KEY UPDATE pick_count = pick_count + n.picks`로 더함
+  3. 읽은 마지막 id로 `last_log_id` 갱신 (0~3을 한 트랜잭션으로)
+- 5초 여유를 두는 이유: AUTO_INCREMENT id는 커밋 순서와 다를 수 있음. 늦게 커밋된 작은 id를 이미 지나쳐서 빠뜨리지 않게 함
+- "5초 전"은 DB의 `NOW()`가 아니라 애플리케이션 시간으로 계산: `created_at`을 애플리케이션이 넣으므로 같은 기준으로 비교해야 DB 서버 시간대가 달라도 어긋나지 않음
+- `FOR UPDATE`가 없으면 두 서버가 같은 `last_log_id`를 읽고 같은 로그를 각자 더함 → 실측 6만 5천 건이 정확히 두 배로 집계됨 ([구현 노트](../03-implementation/choice-stat-aggregation.md))
+
+### 회원 (V7, [api.md](api.md) 3.12~3.15)
+- **회원 1명 = 대표 방문자 1개** (`member.visitor_id` UNIQUE). 플레이 기록·엔딩 도감은 지금처럼 `visitor`에 묶여 있고, 회원과 기록을 직접 잇지 않음
+  - 다른 기기에서 로그인하면 그 기기 방문자의 세션·이벤트를 대표 방문자로 옮기고(`UPDATE … SET visitor_id`, 선택 기록은 세션을 따라감) 빈 방문자를 지움. 그 기기도 대표 UUID를 씀
+  - 다른 방법(방문자 여러 개가 회원을 가리키고 조회를 회원 기준으로)은 플레이·도감 쿼리를 모두 바꿔야 해서 고르지 않음. 이 방식은 바뀌는 곳이 로그인 때 합치기 한 곳
+  - 합치기의 잠금 순서·격리 수준은 내 기록 지우기와 같음(세션 → 방문자, READ COMMITTED): 그 기기에서 진행 중인 선택·시작 요청과 서로 기다리다 멈추지 않게
+- 로그인 식별자만 저장: `UNIQUE (provider, provider_user_id)`. 닉네임·이메일은 받지 않음 (compliance.md 7번)
+- 동의 시각 3개(이용약관, 개인정보 수집·이용, 만 14세 이상)는 가입할 때 같이 넣음. 동의 전에는 행을 만들지 않음
+- 내 기록 지우기·1년 쓰지 않은 기록 지우기는 대표 방문자를 지울 때 회원도 지움(탈퇴). `last_login_at`도 "쓰는 중" 판단에 넣음
+
+### 보관함 (V8, [api.md](api.md) 3.16·3.17)
+- 나중에 볼 작품(`story_bookmark`)은 엔딩 도감과 같이 방문자에 묶음 → 로그인 없이 쓰고, 로그인하면 `VisitorMerger`가 대표 방문자로 옮김(겹치면 하나만), 지우기·탈퇴 때 같이 지움
+- 내 플레이 목록은 새 테이블 없이 `play_session`에서 회차마다 가장 최근 세션을 고름 (`idx_play_session_visitor` 사용)
+- 담기는 `INSERT … SELECT … ON DUPLICATE KEY UPDATE`: 공개 작품인지 확인과 중복 처리를 한 문장으로. `INSERT IGNORE`는 FK 오류까지 경고로 삼켜서 쓰지 않음
+
+### 관리자 계정 (Notion T-14)
+- 루트는 환경 변수라 테이블에 없음. `admin_audit_log.admin_id`는 FK를 걸지 않음(루트·로그인 실패는 NULL, 계정은 지우지 않으므로 끊긴 참조가 생기지 않음). 아이디가 바뀌지 않아 `actor_username`으로도 찾을 수 있음
+- 이력은 추가만 하고 수정·삭제 API가 없음. 오래된 기록은 1년에 한 번 S3로 옮기고 지움, S3에서 5년 뒤 자동 삭제 ([api.md](api.md) 4.0-4)
+
+### 공개 후 수정 규칙
+- 회차가 공개(PUBLISHED)되면 **문구와 미디어만 수정** 가능: 대사, 선택지 문구, 장면 요약, 엔딩 제목·힌트, 미디어
+- 장면·선택지 추가/삭제, 선택지 연결 대상(`to_scene_id`)·순서 변경, 시작 장면 변경, 장면 번호·자동 진행·엔딩 여부·판정·숨김 변경은 막음 (API 409 `EPISODE_PUBLISHED`, [api.md](api.md) 4.1 표)
+- 이유: 이미 쌓인 `choice_log`와 통계가 실제로 있었던 그래프와 어긋나지 않게. 구조를 바꾸려면 새 회차로 만듦
+
+### 인덱스·제약
+| 테이블 | 인덱스 | 쓰는 곳 |
+|---|---|---|
+| `scene` | UNIQUE `(episode_id, code)` | 장면 번호 중복 방지 |
+| `episode` | UNIQUE `(story_id, episode_no)` | 회차 번호 중복 방지 |
+| `choice` | `(from_scene_id, sort_order)` | 장면의 선택지 조회, 그래프 검증 |
+| `play_session` | `(visitor_id, episode_id, finished_at)` | 이어보기, 엔딩 도감 |
+| `play_session` | `(episode_id, ending_scene_id)` | 엔딩 분포 다시 세기 (1분마다, V6 전에는 요청마다) |
+| `ending_stat` | `(episode_id)` | 회차의 엔딩 분포 읽기 |
+| `choice_log` | `(session_id)` | 내 경로(path) |
+| `choice_log` | `(choice_id, created_at)` | 기간별 선택 분석 |
+| `event_log` | `(event_type, created_at)` | KPI 집계 |
+| `admin_account` | UNIQUE `(username)` | 아이디 중복 방지 |
+| `member` | UNIQUE `(provider, provider_user_id)` | 로그인 식별자로 회원 찾기, 중복 가입 방지 |
+| `member` | UNIQUE `(visitor_id)` | 대표 방문자 하나에 회원 하나, 내 계정 조회 |
+| `story_bookmark` | PK `(visitor_id, story_id)` | 같은 작품은 한 번만, 내 보관함 조회 |
+| `story_bookmark` | `(story_id)` | FK |
+| `admin_audit_log` | `(actor_username, id)` | 관리자별 이력 (최신순 페이지) |
+
+### 그래프 검증
+- 재귀 CTE로 `start_scene_id`에서 도달 가능한 장면 탐색과 경로별 선택 횟수 계산 (T-04). 간선은 `choice` + `scene.next_scene_id`. 규칙은 [api.md](api.md) 4.2
+- 공개와 구조 편집은 `episode` 행을 `FOR UPDATE`로 잠가 순서대로 처리

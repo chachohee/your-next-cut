@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 다음 컷은 네가: 지금 컷(위)에서 다음 컷 두 개로 갈라지고, 하나(채운 것)를 내가 고름. 색은 base 테마 토큰(ink, bg, accent)
+       안드로이드가 원·둥근 사각형으로 잘라도 보이게 그림은 가운데 80% 안에 둠 -->
+  <rect width="512" height="512" fill="#17161a"/>
+  <g transform="translate(256 256) scale(0.82) translate(-256 -256)">
+    <rect x="148" y="96" width="216" height="140" rx="16" fill="none" stroke="#f3f1ec" stroke-width="26"/>
+    <path d="M256 236 V276 M256 276 L168 326 M256 276 L344 326" fill="none" stroke="#f3f1ec" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="104" y="326" width="128" height="88" rx="14" fill="none" stroke="#f3f1ec" stroke-width="22"/>
+    <rect x="280" y="326" width="128" height="88" rx="14" fill="#d9432b" stroke="#d9432b" stroke-width="22"/>
+  </g>
+</svg>

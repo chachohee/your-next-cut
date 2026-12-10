@@ -1,0 +1,49 @@
+# 부하 테스트용 로컬 구성 (docs/03-implementation/load-test.md)
+# 운영 구성(deploy/compose.yaml)과 같은 이미지·MySQL 설정·API 메모리 상한을 쓰고, 서버 크기는 CPU 코어 고정으로 흉내 냄
+#   CPUSET=0   → API와 MySQL이 코어 1개를 나눠 씀 (작은 서버를 흉내)
+#   CPUSET=0-1 → 코어 2개 (2 OCPU)
+# 다른 점: nginx(web)는 Cloudflare 인증서가 필요해 빼고 API에 바로 보냄. 이미지·미디어는 R2가 주므로 API 부하와 무관
+# 실행: docker compose -f loadtest/compose.yaml up -d --build (레포 루트에서)
+name: ync-loadtest
+
+services:
+  mysql:
+    image: mysql:8.4
+    cpuset: ${CPUSET:-0}
+    environment:
+      MYSQL_DATABASE: your_next_cut
+      MYSQL_USER: loadtest
+      MYSQL_PASSWORD: loadtest
+      MYSQL_ROOT_PASSWORD: loadtest-root
+      TZ: Asia/Seoul
+    # 운영과 같은 설정 + 쿼리별 통계(performance_schema, MySQL 기본 켜짐)를 테스트 뒤에 읽음
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_0900_ai_ci', '--innodb-buffer-pool-size=512M']
+    ports:
+      - '127.0.0.1:3309:3306' # 시드·쿼리 통계용. 개발 DB(3307)·연습 DB(3308)와 안 겹치게
+    tmpfs:
+      - /var/lib/mysql # 테스트가 끝나면 데이터가 남지 않게 (버리는 DB)
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: ..
+    image: your-next-cut-api:loadtest
+    cpuset: ${CPUSET:-0}
+    mem_limit: 2g # 운영 기본값과 같음 (deploy/compose.yaml API_MEMORY_LIMIT)
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/your_next_cut
+      SPRING_DATASOURCE_USERNAME: loadtest
+      SPRING_DATASOURCE_PASSWORD: loadtest
+      ADMIN_USERNAME: loadtest
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-} # 비어 있으면 관리자 로그인이 막혀 seed.py가 실패 (사용법은 seed.py 맨 위)
+      SESSION_COOKIE_SECURE: 'false' # http://localhost로 관리자 로그인(시드)
+      MEDIA_BASE_URL: http://localhost/media # 시드는 가짜 key만 넣음 (파일 없음)
+      TZ: Asia/Seoul
+    ports:
+      - '127.0.0.1:18080:8080'

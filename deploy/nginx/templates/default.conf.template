@@ -1,0 +1,61 @@
+# 도메인 하나 구조 (Notion T-13, architecture.md 1단계): /api/*는 Spring으로, 나머지는 빌드된 화면 파일
+# ${MEDIA_ORIGIN}·${UPLOAD_ORIGIN}은 컨테이너가 뜰 때 환경 변수로 채워짐 (정의된 변수만 바뀌고 $host 같은 nginx 변수는 그대로)
+
+include /etc/nginx/cloudflare-real-ip.conf;
+
+server {
+    # HTTPS는 Cloudflare가 사용자 쪽을 맡고, Cloudflare → 서버 구간은 Cloudflare 원본 인증서로 (Full strict, deploy.md)
+    listen 443 ssl;
+    http2 on;
+    server_name _;
+    server_tokens off;
+
+    ssl_certificate /etc/nginx/certs/origin.pem;
+    ssl_certificate_key /etc/nginx/certs/origin.key;
+
+    root /usr/share/nginx/html;
+
+    # 접속·오류 로그에는 방문자 IP가 남음 → 파일로 남기고 서버의 logrotate가 하루마다 나눠 90일 뒤 지움
+    # (개인정보처리방침 2번 "서버 접속 기록 3개월", setup-server.sh). Docker 로그는 날짜 기준으로 지울 수 없어서 파일로 뺌
+    access_log /var/log/nginx/site/access.log;
+    error_log /var/log/nginx/site/error.log warn;
+
+    # 보안 헤더 (security.md). location 안에서 add_header를 쓰면 이 값들이 빠지므로 location에서는 add_header를 쓰지 않음
+    # CSP: 스크립트·스타일은 우리 파일만, 이미지·영상은 R2 공개 주소, 업로드(PUT)는 R2 저장소 주소만
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: ${MEDIA_ORIGIN}; media-src 'self' ${MEDIA_ORIGIN}; connect-src 'self' ${UPLOAD_ORIGIN}; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    location /api/ {
+        proxy_pass http://api:8080;
+        proxy_set_header Host $host;
+        # 받은 X-Forwarded-For에 덧붙이지 않고 덮어씀: 브라우저가 보낸 값으로 IP를 속일 수 없음 (architecture.md 실제 IP)
+        # $remote_addr는 Cloudflare를 거친 요청이면 실제 사용자 IP (cloudflare-real-ip.conf)
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        # Spring Security도 같은 헤더를 넣으므로 두 번 나가지 않게 Spring 쪽 것을 뺌
+        proxy_hide_header Strict-Transport-Security;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header X-Frame-Options;
+    }
+
+    # 빌드 파일은 이름에 내용 해시가 붙어 바뀌면 이름도 바뀜 → 오래 캐시
+    location /assets/ {
+        expires 1y;
+    }
+
+    # PWA 설치 정보. nginx 기본 형식 목록에 webmanifest가 없어 직접 지정 (index.html처럼 캐시하지 않음)
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        expires -1;
+    }
+
+    # 화면 주소(/admin/login 등)는 모두 index.html로 (React Router). index.html은 캐시하지 않아 배포하면 바로 새 화면
+    # sw.js(서비스 워커)도 여기서 캐시 없이 나감 → 배포하면 브라우저가 새 워커를 바로 받음
+    location / {
+        expires -1;
+        try_files $uri /index.html;
+    }
+}

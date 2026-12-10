@@ -1,0 +1,140 @@
+// 서버 응답 타입 (api.md 3장). 서버 record와 필드 이름을 맞춤
+
+export type Genre = {
+  code: string
+  name: string
+  storyCount: number
+}
+
+export type StorySummary = {
+  id: number
+  title: string
+  logline: string
+  thumbnailUrl?: string | null
+  primaryGenre: string
+  genres: string[]
+  episodeCount: number
+  choiceCount: number
+  endingCount: number
+}
+
+export type EpisodeSummary = {
+  id: number
+  episodeNo: number
+  title: string
+  choiceCount: number
+  endingCount: number
+  /** 내가 본 엔딩 수 (같은 엔딩 여러 번은 1개). 방문자 헤더가 없으면 null */
+  myEndingCount?: number | null
+}
+
+export type StoryDetail = {
+  id: number
+  title: string
+  logline: string
+  coverUrl?: string | null
+  primaryGenre: string
+  genres: string[]
+  episodes: EpisodeSummary[]
+}
+
+export type CurrentSession = {
+  sessionId: number
+  currentSceneCode: string
+  choicesMade: number
+}
+
+export type DialogueLine = {
+  speaker?: string | null
+  text: string
+}
+
+export type Choice = {
+  id: number
+  key: string
+  label: string
+}
+
+export type Ending = {
+  code: string
+  /** 회차의 엔딩 중 몇 번째인지 (엔딩 도감과 같은 순서) */
+  endingNo: number
+  /** 회차의 엔딩 수 */
+  totalEndings: number
+  title: string
+  /** 추리물 판정. 정답이 없는 장르는 null */
+  result?: 'CORRECT' | 'PARTIAL' | 'WRONG' | null
+  /** 이 방문자가 처음 본 엔딩인지 */
+  isNew: boolean
+  /** 끝까지 플레이한 사람 중 이 엔딩에 도달한 비율 */
+  reachedPercent: number
+}
+
+export type Scene = {
+  id: number
+  code: string
+  /** 장면 한 줄 요약. 장면 이미지의 대체 텍스트 */
+  summary?: string | null
+  mediaUrl?: string | null
+  mediaType?: 'IMAGE' | 'VIDEO' | null
+  dialogue: DialogueLine[]
+  choices: Choice[]
+  ending?: Ending | null
+}
+
+export type Progress = { choicesMade: number; totalChoices: number }
+
+/** 플레이 중인 작품 정보: 테마 색, 나가기 링크, 상단 표시 */
+export type PlayEpisode = {
+  episodeId: number
+  storyId: number
+  storyTitle: string
+  primaryGenre: string
+  episodeNo: number
+}
+
+export type PlayResponse = {
+  sessionId: number
+  episode: PlayEpisode
+  scene: Scene
+  progress: Progress
+}
+
+export type ChoiceResultOption = {
+  choiceId: number
+  label: string
+  percent: number
+  mine: boolean
+}
+
+export type ChooseResponse = {
+  /** 선택 비율. 1분마다 집계 + 방금 고른 내 선택 1표 */
+  result: { totalPicks: number; options: ChoiceResultOption[] }
+  /** 지나온 장면 코드 */
+  path: string[]
+  nextScene: Scene
+  progress: Progress
+}
+
+export type EndingEntry = {
+  episodeNo: number
+  code: string
+  found: boolean
+  /** 본 엔딩만 옴 (못 본 엔딩의 제목·썸네일·판정은 서버가 보내지 않음) */
+  title?: string
+  thumbnailUrl?: string
+  result?: 'CORRECT' | 'PARTIAL' | 'WRONG'
+  /** 못 본 엔딩만 옴 */
+  hint?: string
+  hidden: boolean
+  reachedPercent: number
+}
+
+export type EndingCollection = {
+  storyId: number
+  found: number
+  total: number
+  /** 엔딩에 도달한 세션 수 */
+  totalPlays: number
+  endings: EndingEntry[]
+}
