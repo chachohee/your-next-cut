@@ -8,10 +8,12 @@ type Props = {
   lastLine?: string
   busy: boolean
   onChoose: (choice: Choice) => void
+  /** 마지막 대사로 돌아가 다시 읽기 */
+  onReread?: () => void
 }
 
 /** 04 선택. 다른 사람들의 비율은 고른 뒤에만 보여서 다수결에 끌려가지 않게 */
-export function ChoicePanel({ choices, progress, lastLine, busy, onChoose }: Props) {
+export function ChoicePanel({ choices, progress, lastLine, busy, onChoose, onReread }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   // 대사 → 선택으로 바뀌면 키보드·스크린리더 포커스를 질문으로
@@ -42,6 +44,11 @@ export function ChoicePanel({ choices, progress, lastLine, busy, onChoose }: Pro
         ))}
       </ul>
       <p className="t-caption muted">{busy ? '기록하는 중…' : '다른 사람들의 선택은 고른 뒤에 공개돼요'}</p>
+      {onReread && (
+        <button type="button" className="choice-panel__reread t-label-sm" onClick={onReread} disabled={busy}>
+          <span aria-hidden="true">◀ </span>대사 다시 보기
+        </button>
+      )}
     </section>
   )
 }
