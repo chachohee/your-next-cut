@@ -6,6 +6,8 @@ import com.yournextcut.event.EventLog;
 import com.yournextcut.event.EventLogRepository;
 import com.yournextcut.event.EventType;
 import com.yournextcut.stat.EndingStatAggregator;
+import com.yournextcut.story.DialogueLine;
+import com.yournextcut.story.Scene;
 import com.yournextcut.support.IntegrationTest;
 import com.yournextcut.support.PlayFixture;
 import com.yournextcut.support.QueryCounter;
@@ -56,6 +58,23 @@ class PlayApiTest {
         em.persist(other);
         em.flush();
         em.clear();
+    }
+
+    @Test
+    void 대사_줄에_그림이_있으면_그_줄의_그림_주소를_같이_준다() {
+        Scene s1 = em.find(Scene.class, f.s1.getId());
+        s1.changeText("S1 요약", List.of(new DialogueLine(null, "첫 줄"),
+                new DialogueLine("하진", "둘째 줄", "scenes/s1-hajin.webp")), null, null);
+        em.flush();
+        em.clear();
+
+        assertThat(start(me))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .hasPathSatisfying("$.scene.dialogue[0].mediaUrl", v -> assertThat(v).isNull())
+                .hasPathSatisfying("$.scene.dialogue[1].speaker", v -> assertThat(v).isEqualTo("하진"))
+                .hasPathSatisfying("$.scene.dialogue[1].mediaUrl",
+                        v -> assertThat(v).asString().endsWith("/scenes/s1-hajin.webp"));
     }
 
     @Test

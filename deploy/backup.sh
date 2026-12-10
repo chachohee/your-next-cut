@@ -3,6 +3,8 @@
 # 서버가 통째로 사라져도(무료 서버 회수 등) R2에서 되살릴 수 있게 서버 밖에도 둠
 set -euo pipefail
 cd "$(dirname "$0")"
+# 덤프에 회원·플레이 기록이 들어 있어 나만 읽게 (폴더 700, 파일 600)
+umask 077
 # compose.yaml이 이미지 버전을 요구함. 지금 떠 있는 버전은 배포가 current-tag에 남김
 export IMAGE_TAG="${IMAGE_TAG:-$(cat current-tag)}"
 

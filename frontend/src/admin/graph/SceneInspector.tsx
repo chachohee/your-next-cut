@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   changeStartScene,
   errorMessage,
@@ -11,7 +11,7 @@ import {
 } from '../api'
 import type { EndingResult, EpisodeGraph, GraphChoice, GraphScene, SceneRequest } from '../types'
 import { MediaUploadButton } from '../MediaUploadButton'
-import { formatDialogue, parseDialogue } from './layout'
+import { formatDialogue, hasDanglingImage, parseDialogue } from './layout'
 
 type Props = {
   graph: EpisodeGraph
@@ -311,6 +311,7 @@ function Choices({
 /** 오른쪽 패널: 고른 장면 편집 (Figma 08 오른쪽). 저장 버튼으로 화면 값을 통째로 보냄 */
 export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange, notify }: Props) {
   const [form, setForm] = useState(() => toForm(scene))
+  const dialogueRef = useRef<HTMLTextAreaElement>(null)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<Message>(null)
   const published = graph.status === 'PUBLISHED'
@@ -356,6 +357,17 @@ export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange
 
   const others = graph.scenes.filter((s) => s.id !== scene.id)
   const dialogueLines = parseDialogue(form.dialogue).length
+
+  /** 커서가 있는 대사 줄 앞에 그림 줄을 넣음: 그 대사부터 이 그림 */
+  const insertImageLine = (key: string) => {
+    const text = form.dialogue
+    const cursor = dialogueRef.current?.selectionStart ?? text.length
+    const lineStart = text.lastIndexOf('\n', cursor - 1) + 1
+    const atEnd = text.trim().length === 0 || lineStart >= text.length
+    const insert = atEnd ? `${text.length > 0 && !text.endsWith('\n') ? '\n' : ''}[${key}]\n` : `[${key}]\n`
+    const at = atEnd ? text.length : lineStart
+    set('dialogue', text.slice(0, at) + insert + text.slice(at))
+  }
 
   return (
     <div className="inspector">
@@ -405,13 +417,27 @@ export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange
           <label className="admin-field">
             <span className="t-label-sm muted">대사 · {dialogueLines}줄 (50줄까지)</span>
             <textarea
+              ref={dialogueRef}
               className="inspector__dialogue"
               value={form.dialogue}
               rows={6}
               onChange={(e) => set('dialogue', e.target.value)}
             />
-            <span className="t-caption muted">한 줄에 하나씩 "화자: 대사". 화자 없이 쓰면 내레이션이에요.</span>
+            <span className="t-caption muted">
+              한 줄에 하나씩 "화자: 대사". 화자 없이 쓰면 내레이션이에요. [scenes/이름.webp]만 있는 줄을 넣으면 다음 대사부터 그
+              그림으로 바뀌어요.
+            </span>
+            {hasDanglingImage(form.dialogue) && (
+              <span className="t-caption admin-error">마지막 그림 줄 뒤에 대사가 없어요. 저장하면 이 그림은 빠져요.</span>
+            )}
           </label>
+          <MediaUploadButton
+            purpose="SCENE"
+            imageOnly
+            label="대사에 그림 넣기"
+            disabled={!canEdit}
+            onUploaded={insertImageLine}
+          />
 
           <label className="inspector__switch">
             <input

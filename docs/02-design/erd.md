@@ -66,7 +66,7 @@ erDiagram
         varchar summary "에디터용 한 줄 요약"
         varchar media_key "S3 key"
         varchar media_type "IMAGE, VIDEO"
-        json dialogue "대사 여러 줄"
+        json dialogue "대사 여러 줄 (speaker, text, 줄 그림 mediaKey)"
         boolean is_ending
         varchar ending_title "엔딩일 때만"
         varchar ending_hint "도감 힌트"

@@ -4,6 +4,7 @@ import com.yournextcut.global.media.MediaUrlResolver;
 import com.yournextcut.play.dto.SceneResponse;
 import com.yournextcut.play.dto.SceneResponse.ChoiceOption;
 import com.yournextcut.play.dto.SceneResponse.Ending;
+import com.yournextcut.play.dto.SceneResponse.Line;
 import com.yournextcut.stat.EndingStatQuery;
 import com.yournextcut.stat.Percentages;
 import com.yournextcut.story.ChoiceRepository;
@@ -37,7 +38,9 @@ class SceneAssembler {
                 scene.getSummary(),
                 mediaUrlResolver.toUrl(scene.getMediaKey()),
                 scene.getMediaType(),
-                scene.getDialogue() == null ? List.of() : scene.getDialogue(),
+                scene.getDialogue() == null ? List.of() : scene.getDialogue().stream()
+                        .map(l -> new Line(l.speaker(), l.text(), mediaUrlResolver.toUrl(l.mediaKey())))
+                        .toList(),
                 choices,
                 scene.isEnding() ? ending(session, scene) : null);
     }

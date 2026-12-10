@@ -12,6 +12,9 @@ public final class MediaKeys {
     /** 장면 이미지·영상: scenes/7c1e…webp */
     public static final String SCENE = "scenes/[a-z0-9][a-z0-9-]{0,63}\\.(webp|png|jpg|mp4)";
 
+    /** 대사 줄마다 바꾸는 그림(이미지만): 장면 이미지와 같은 폴더 */
+    public static final String SCENE_IMAGE = "scenes/[a-z0-9][a-z0-9-]{0,63}\\.(webp|png|jpg)";
+
     /** 작품 표지(이미지만): covers/7c1e…webp */
     public static final String COVER = "covers/[a-z0-9][a-z0-9-]{0,63}\\.(webp|png|jpg)";
 
