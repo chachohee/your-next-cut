@@ -131,10 +131,34 @@ Character reference sheet: one character, full body front view standing, neutral
 | E3 | 1→mystery02-E3-1, 3→back |
 | E4 | 1→mystery02-E4-1, 6→back |
 
+## 코미디 대본을 다시 쓴 뒤 (2026-12-11)
+[comedy-01-script.md](comedy-01-script.md)를 더 황당하게 다시 쓰며 새 개그(두부, 반납 카트, 양말 문워크, 형광펜 심사, 포스트잇)에 맞는 컷 6장을 더 만듦. 줄 번호도 바뀌어 지금 배치는 아래 표(스크립트 `lines2c.py`)
+
+| 이름 | 첨부 | 프롬프트 |
+|---|---|---|
+| **comedy01-tofu** | S1 장면 그림, boram | At the library entrance gate, The viewer's hands (plain grey sleeves) raise a block of plain white tofu in a clear unlabeled pack high up, at Boram's face height, like a sacred trophy, in the upper half of the frame. Boram stares at the tofu in total disbelief, glasses slipping, sweat drop. The lower 40% is only the dim floor and gate. Deadpan absurd. |
+| **comedy01-cart** | S2-B 장면 그림, boram | First-person POV from inside the bottom shelf of a library book return cart, the viewer folded up among books, looking up through the cart's metal bars at Boram pushing the cart handle with a dead-tired face. Library shelves pass by. |
+| **comedy01-barcode** | S2-B 장면 그림, librarian | First-person POV looking up from inside the bottom shelf of a library return cart: the expressionless librarian bends down and aims a handheld barcode scanner at the viewer, red scanner light, glasses glinting. Deadpan absurd. |
+| **comedy01-moonwalk** | S4-A 장면 그림, taepung | Taepung moonwalking smoothly in white socks down the library aisle between desks, eyes closed in smug bliss, one hand making an L on his forehead; his sneakers are placed neatly side by side on the floor behind him. Motion lines. |
+| **comedy01-scores** | S4-A 장면 그림, boram | Rows of students at reading room desks, all completely deadpan, each holding up a single highlighter pen vertically like a judge's score paddle (yellow, pink, lime). In the front row Boram, sweating and ashamed, holds up a green highlighter highest of all. |
+| **comedy01-postits** | S4-B 장면 그림, taepung | Taepung frozen stiff at the window seat, eyes wide, sweat flying, desperately hiding a thick stack of blank yellow sticky notes behind his back, a few blank notes fluttering to the floor. Comic guilt. |
+
+| 장면 | 줄 → 그림 |
+|---|---|
+| S1 | 2→comedy01-S1-2, 3→back, 5→comedy01-tofu, 8→back |
+| S2-A | 1→comedy01-S2-A-1, 3→back, 6→comedy01-S2-A-5 |
+| S2-B | 2→comedy01-cart, 4→comedy01-barcode, 6→back |
+| S3 | 6→comedy01-S3-6, 7→comedy01-S3-7, 8→back |
+| S4-A | 1→comedy01-S4-A-1, 2→back, 3→comedy01-moonwalk, 5→comedy01-scores, 8→back |
+| S4-B | 4→comedy01-S4-B-4, 5→back, 8→comedy01-postits |
+| E1 | 3→comedy01-E1-3, 5→back |
+| E4 | 2→comedy01-E4-2, 4→back |
+
 ## 만들어 보고 알게 된 것 (2026-12-11)
 - **컷이 나뉘거나 글자가 들어감**: 만화 그림체로 바꾸니 칸 나누기, 일본어 효과음, "30 DAYS LATER" 같은 자막, 문패 글자가 자주 생김 → 공통 문구에 "한 장, 칸·효과음·글자 없음"을 강하게 넣음 (위 공통 문구). 20장 중 10장을 다시 만듦
 - **같은 인물이 장면마다 달라짐** (코미디 E1 사서): 그 장면에 나오는 인물은 모두 기준 그림을 첨부
 - **단서 개수가 틀림** (미스터리 S2-B 우산 5개): 4개·6개로 자주 나옴 → "exactly 5 (five), not 4, not 6, 한 줄로 떨어져 세울 수 있게"로 적고 여러 장 중 고름. 그림을 만든 뒤 단서표([mystery-02-script.md](mystery-02-script.md))대로 하나씩 확인
 - **단서가 대사 카드에 가려짐**: 우산꽂이가 화면 아래쪽에 그려짐 → "낮은 눈높이에서, 우산꽂이가 위쪽 절반을 채우게"로 구도를 지정
 - **대사 컷이 다음 장면을 먼저 보여 줌** (미스터리 E3-1·E4-1): 문이 열리기 전 줄인데 방 안의 그릇이, 정체를 말하기 전 줄인데 서윤 얼굴이 나옴 → "아직 닫힌 문, 안은 안 보임"처럼 그 줄 시점에서 보이면 안 되는 것을 적음. 19장 중 3장 다시 만듦
+- **개그의 핵심 물건도 위쪽 60%에** (코미디 두부): 손에 든 물건은 화면 아래에 그려지기 쉬워 대사 카드에 가려짐 → "얼굴 높이로 들어 올림"을 적음
 - **기존 그림을 첨부하면 그 그림체가 따라옴**: 새 그림체 시험·기준 그림은 1차 그림을 첨부하지 않음
