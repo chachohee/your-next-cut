@@ -2,6 +2,8 @@
 
 도구: Google Gemini 앱 (나노바나나 2, 무료로 시작 — compliance.md 19번). 대본은 [romance-01-script.md](romance-01-script.md), [mystery-01-script.md](mystery-01-script.md)
 
+장면 안에서 대사 줄마다 바꾸는 그림(v1.2.0)은 [line-cuts.md](line-cuts.md)
+
 ## 만드는 순서
 1. **캐릭터 기준 그림**을 인물마다 1장씩 만듦 (정면·전신, 흰 배경). 마음에 들 때까지 다시 만들고 저장
 2. 장면마다 **기준 그림을 같이 첨부**하고 아래 공통 스타일 + 장면 프롬프트를 넣음 → 얼굴·머리·옷이 유지됨
