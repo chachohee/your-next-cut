@@ -131,6 +131,29 @@ Character reference sheet: one character, full body front view standing, neutral
 | E3 | 1→mystery02-E3-1, 3→back |
 | E4 | 1→mystery02-E4-1, 6→back |
 
+## 코미디 대본을 다시 쓴 뒤 (2026-12-11)
+[comedy-01-script.md](comedy-01-script.md)를 더 황당하게 다시 쓰며 새 개그(두부, 반납 카트, 양말 문워크, 형광펜 심사, 포스트잇)에 맞는 컷 6장을 더 만듦. 줄 번호도 바뀌어 지금 배치는 아래 표(스크립트 `lines2c.py`)
+
+| 이름 | 첨부 | 프롬프트 |
+|---|---|---|
+| **comedy01-tofu** | S1 장면 그림, boram | At the library entrance gate, Boram stares in total disbelief at a block of plain white tofu in a clear unlabeled pack that the viewer holds out solemnly with both hands (plain grey sleeves). Boram's glasses slip, sweat drop. Deadpan absurd. |
+| **comedy01-cart** | S2-B 장면 그림, boram | First-person POV from inside the bottom shelf of a library book return cart, the viewer folded up among books, looking up through the cart's metal bars at Boram pushing the cart handle with a dead-tired face. Library shelves pass by. |
+| **comedy01-barcode** | S2-B 장면 그림, librarian | First-person POV looking up from inside the bottom shelf of a library return cart: the expressionless librarian bends down and aims a handheld barcode scanner at the viewer, red scanner light, glasses glinting. Deadpan absurd. |
+| **comedy01-moonwalk** | S4-A 장면 그림, taepung | Taepung moonwalking smoothly in white socks down the library aisle between desks, eyes closed in smug bliss, one hand making an L on his forehead; his sneakers are placed neatly side by side on the floor behind him. Motion lines. |
+| **comedy01-scores** | S4-A 장면 그림, boram | Rows of students at reading room desks, all completely deadpan, each holding up a single highlighter pen vertically like a judge's score paddle (yellow, pink, lime). In the front row Boram, sweating and ashamed, holds up a green highlighter highest of all. |
+| **comedy01-postits** | S4-B 장면 그림, taepung | Taepung frozen stiff at the window seat, eyes wide, sweat flying, desperately hiding a thick stack of blank yellow sticky notes behind his back, a few blank notes fluttering to the floor. Comic guilt. |
+
+| 장면 | 줄 → 그림 |
+|---|---|
+| S1 | 2→comedy01-S1-2, 3→back, 5→comedy01-tofu, 8→back |
+| S2-A | 1→comedy01-S2-A-1, 3→back, 6→comedy01-S2-A-5 |
+| S2-B | 2→comedy01-cart, 4→comedy01-barcode, 6→back |
+| S3 | 6→comedy01-S3-6, 7→comedy01-S3-7, 8→back |
+| S4-A | 1→comedy01-S4-A-1, 2→back, 3→comedy01-moonwalk, 5→comedy01-scores, 8→back |
+| S4-B | 4→comedy01-S4-B-4, 5→back, 8→comedy01-postits |
+| E1 | 3→comedy01-E1-3, 5→back |
+| E4 | 2→comedy01-E4-2, 4→back |
+
 ## 만들어 보고 알게 된 것 (2026-12-11)
 - **컷이 나뉘거나 글자가 들어감**: 만화 그림체로 바꾸니 칸 나누기, 일본어 효과음, "30 DAYS LATER" 같은 자막, 문패 글자가 자주 생김 → 공통 문구에 "한 장, 칸·효과음·글자 없음"을 강하게 넣음 (위 공통 문구). 20장 중 10장을 다시 만듦
 - **같은 인물이 장면마다 달라짐** (코미디 E1 사서): 그 장면에 나오는 인물은 모두 기준 그림을 첨부
