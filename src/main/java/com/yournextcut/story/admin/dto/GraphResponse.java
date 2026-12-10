@@ -1,7 +1,6 @@
 package com.yournextcut.story.admin.dto;
 
 import com.yournextcut.story.Choice;
-import com.yournextcut.story.DialogueLine;
 import com.yournextcut.story.EndingResult;
 import com.yournextcut.story.Episode;
 import com.yournextcut.story.MediaType;
@@ -36,7 +35,7 @@ public record GraphResponse(
             Long id,
             String code,
             @Nullable String summary,
-            List<DialogueLine> dialogue,
+            List<LineItem> dialogue,
             @Nullable String mediaKey,
             @Nullable String mediaUrl,
             @Nullable MediaType mediaType,
@@ -48,11 +47,18 @@ public record GraphResponse(
             boolean isHiddenEnding) {
 
         public static SceneItem of(Scene s, Function<String, String> mediaUrl) {
-            return new SceneItem(s.getId(), s.getCode(), s.getSummary(), s.getDialogue(), s.getMediaKey(),
+            List<LineItem> lines = s.getDialogue() == null ? List.of() : s.getDialogue().stream()
+                    .map(l -> new LineItem(l.speaker(), l.text(), l.mediaKey(), mediaUrl.apply(l.mediaKey())))
+                    .toList();
+            return new SceneItem(s.getId(), s.getCode(), s.getSummary(), lines, s.getMediaKey(),
                     mediaUrl.apply(s.getMediaKey()), s.getMediaType(),
                     s.getNextScene() == null ? null : s.getNextScene().getId(),
                     s.isEnding(), s.getEndingTitle(), s.getEndingHint(), s.getEndingResult(), s.isHiddenEnding());
         }
+    }
+
+    /** 대사 한 줄. mediaKey가 있으면 이 줄부터 그 그림 (mediaUrl은 에디터 미리보기용) */
+    public record LineItem(@Nullable String speaker, String text, @Nullable String mediaKey, @Nullable String mediaUrl) {
     }
 
     public record ChoiceItem(Long id, Long fromSceneId, Long toSceneId, String choiceKey, String label, int sortOrder) {

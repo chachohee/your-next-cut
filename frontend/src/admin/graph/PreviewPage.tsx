@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { SceneFrame } from '../../components/SceneFrame'
 import { useApi } from '../../hooks/useApi'
+import { frameAt } from '../../media'
 import { DialogueCard } from '../../pages/play/DialogueCard'
 import '../../pages/play/PlayPage.css'
 import { themeOf } from '../../theme'
@@ -42,6 +43,8 @@ function Preview({ graph, genreCode }: { graph: EpisodeGraph; genreCode: string 
     : []
   const inDialogue = scene !== undefined && pos !== null && pos.line < scene.dialogue.length
 
+  const frame = scene && pos ? frameAt(scene, pos.line) : undefined
+
   let after: 'line' | 'choice' | 'advance' = 'advance'
   if (scene && pos && pos.line < scene.dialogue.length - 1) after = 'line'
   else if (choices.length > 0) after = 'choice'
@@ -79,8 +82,9 @@ function Preview({ graph, genreCode }: { graph: EpisodeGraph; genreCode: string 
               </h1>
               <div className="play-screen__scene">
                 <SceneFrame
-                  imageUrl={scene.mediaUrl}
-                  mediaType={scene.mediaType}
+                  key={frame?.url ?? 'none'}
+                  imageUrl={frame?.url}
+                  mediaType={frame?.type}
                   alt={scene.summary ?? ''}
                   placeholder={`SCENE ${scene.code}`}
                   corners="top"

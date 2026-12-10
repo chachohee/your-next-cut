@@ -6,7 +6,7 @@ import type { Choice, ChooseResponse, PlayResponse, Progress, Scene } from '../.
 import { SceneFrame } from '../../components/SceneFrame'
 import { useApi } from '../../hooks/useApi'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { preloadImage } from '../../media'
+import { frameAt, preloadImage } from '../../media'
 import { themeOf } from '../../theme'
 import { NotFoundPage } from '../NotFoundPage'
 import { ChoicePanel } from './ChoicePanel'
@@ -36,9 +36,18 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
   )
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  // 컷 전환: 바로 앞 그림을 아래에 깔아 두고 새 그림이 그 위로 나타나게 (배경색이 비치며 번쩍이지 않게)
+  const [cut, setCut] = useState<{ url: string | null; under: string | null }>({ url: null, under: null })
 
   const { scene, progress } = current
   const dialogue = scene.dialogue
+
+  // 지금 장면의 대사 줄 그림을 미리 받아 둠 (지금 장면 것만이라 스포일러 아님). 넘길 때 기다림 없이 바뀜
+  useEffect(() => {
+    scene.dialogue.forEach((line) => {
+      if (line.mediaUrl) void preloadImage(line.mediaUrl, 'IMAGE')
+    })
+  }, [scene])
   usePageTitle(scene.ending ? `${scene.ending.title} · ${episode.storyTitle}` : `${episode.storyTitle} ${episode.episodeNo}화`)
 
   const show = (next: Current) => {
@@ -72,7 +81,15 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
   const next = () => {
     if (phase.kind !== 'dialogue') return
     if (phase.index < dialogue.length - 1) {
-      setPhase({ kind: 'dialogue', index: phase.index + 1 })
+      const to = phase.index + 1
+      const nextFrame = frameAt(scene, to)
+      if (nextFrame.url === frameAt(scene, phase.index).url) setPhase({ kind: 'dialogue', index: to })
+      // 그림이 바뀌는 줄: 그림이 준비된 뒤 넘김 (보통 위에서 미리 받아 둬서 바로)
+      else
+        run(async () => {
+          await preloadImage(nextFrame.url, nextFrame.type)
+          setPhase({ kind: 'dialogue', index: to })
+        })
       return
     }
     if (afterDialogue(scene) === 'choice') setPhase({ kind: 'choice' })
@@ -80,7 +97,8 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
       run(async () => {
         const moved = await advance(sessionId)
         // 이미지가 준비된 뒤 장면을 바꿈 (기다리는 동안 busy라 버튼은 '불러오는 중')
-        await preloadImage(moved.scene.mediaUrl, moved.scene.mediaType)
+        const opening = frameAt(moved.scene, 0)
+        await preloadImage(opening.url, opening.type)
         show({ scene: moved.scene, progress: moved.progress })
       })
   }
@@ -90,18 +108,20 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
       const response = await choose(sessionId, choice.id)
       // 결과 화면 위쪽에 다음 장면이 바로 보이게. 여기서 받아 두면 '다음' 뒤 장면 화면도 기다림 없음
       // 고르지 않은 쪽 장면 이미지는 미리 받지 않음: 네트워크 탭에서 보이면 스포일러
-      await preloadImage(response.nextScene.mediaUrl, response.nextScene.mediaType)
+      const opening = frameAt(response.nextScene, 0)
+      await preloadImage(opening.url, opening.type)
       setPhase({ kind: 'result', response })
     })
 
   if (phase.kind === 'result') {
     const { response } = phase
+    const opening = frameAt(response.nextScene, 0)
     return (
       <div className="screen play-result" data-theme={themeOf(episode.primaryGenre)}>
         <div className="play-result__strip">
           <SceneFrame
-            imageUrl={response.nextScene.mediaUrl}
-            mediaType={response.nextScene.mediaType}
+            imageUrl={opening.url}
+            mediaType={opening.type}
             alt={response.nextScene.summary ?? ''}
             placeholder={`SCENE ${response.nextScene.code}`}
             corners="top"
@@ -125,6 +145,9 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
   }
 
   const line = phase.kind === 'dialogue' ? dialogue[phase.index] : undefined
+  // 선택 단계는 마지막 대사의 그림을 그대로
+  const frame = frameAt(scene, phase.kind === 'dialogue' ? phase.index : dialogue.length - 1)
+  if (cut.url !== frame.url) setCut({ url: frame.url, under: cut.url })
 
   return (
     <div className={`screen play-screen is-${phase.kind}`} data-theme={themeOf(episode.primaryGenre)}>
@@ -132,9 +155,14 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
         {episode.storyTitle} {episode.episodeNo}화
       </h1>
       <div className="play-screen__scene">
+        {cut.under && cut.under !== frame.url && (
+          <img className="play-screen__under" src={cut.under} alt="" aria-hidden="true" />
+        )}
+        {/* 그림이 바뀌면 새로 그려 짧게 나타나게(컷 전환). 같은 그림이면 그대로 */}
         <SceneFrame
-          imageUrl={scene.mediaUrl}
-          mediaType={scene.mediaType}
+          key={frame.url ?? 'none'}
+          imageUrl={frame.url}
+          mediaType={frame.type}
           alt={scene.summary ?? ''}
           placeholder={`SCENE ${scene.code}`}
           corners="top"

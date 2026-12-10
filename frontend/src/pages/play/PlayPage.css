@@ -497,3 +497,33 @@
 .ending-panel__error {
   color: var(--accent);
 }
+
+/* 대사 줄에서 그림이 바뀔 때(컷 전환): 앞 그림을 아래에 깔고 새 그림이 그 위로 짧게 나타남(크로스페이드).
+   움직임 줄이기를 켜면 바로 바뀜 */
+.play-screen__under {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.play-screen__scene .scene-frame {
+  background: transparent;
+}
+
+.play-screen__scene .scene-frame__image {
+  animation: scene-cut-in 0.25s ease-out;
+}
+
+@keyframes scene-cut-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-screen__scene .scene-frame__image {
+    animation: none;
+  }
+}

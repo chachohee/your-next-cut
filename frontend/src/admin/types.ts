@@ -95,7 +95,8 @@ export type AuditLogPage = { items: AuditLogEntry[]; nextBeforeId: number | null
 // ---------- 그래프 에디터 (api.md 4.1, 4.2) ----------
 export type EndingResult = 'CORRECT' | 'PARTIAL' | 'WRONG'
 
-export type DialogueLine = { speaker: string | null; text: string }
+/** mediaKey: 이 줄부터 바꿔 보여줄 그림 (mediaUrl은 응답에만, 미리보기용) */
+export type DialogueLine = { speaker: string | null; text: string; mediaKey?: string | null; mediaUrl?: string | null }
 
 export type GraphScene = {
   id: number
