@@ -1,7 +1,8 @@
-# 배포 (1단계: Oracle Cloud 무료 서버 + Cloudflare)
+# 배포 (1단계: AWS Lightsail 서버 + Cloudflare)
 
-구성은 [architecture.md](../02-design/architecture.md) 1단계, 결정은 Notion T-15.
-**Oracle Cloud는 서버를 빌리는 곳이고, DB는 그 서버 안의 MySQL 그대로**입니다 (Oracle Database를 쓰지 않음).
+구성은 [architecture.md](../02-design/architecture.md) 1단계, 결정은 Notion T-15·T-19·T-20.
+**서버는 AWS Lightsail 서울(2GB) 한 대이고, DB는 그 서버 안의 MySQL 그대로**입니다.
+처음에는 Oracle Cloud 무료 서버로 정했지만 오사카 리전에 4일 동안 자리가 나지 않아(378번 시도) 2026-12-10에 옮겼습니다.
 
 ## 파일
 | 파일 | 하는 일 |
@@ -16,7 +17,7 @@
 | `.github/workflows/deploy.yml` | main에 합쳐지면 이미지를 만들어 서버에 보내고 교체 |
 
 ### 배포 흐름
-1. main에 머지 → GitHub Actions가 서버 CPU(ARM)용 이미지 2개를 만듦
+1. main에 머지 → GitHub Actions가 서버 CPU(x86, `linux/amd64`)용 이미지 2개를 만듦
 2. 이미지를 파일로 묶어 SSH로 서버에 보냄 (이미지 저장소를 쓰지 않음: 비공개 저장소 용량·토큰이 필요 없음)
 3. 서버에서 `docker compose up -d` → Spring이 뜰 때 Flyway 마이그레이션 → API 응답을 확인하면 끝. 3분 안에 안 뜨면 실패로 표시하고 로그를 남김
 4. 되돌리기용으로 최근 3개 버전의 이미지만 서버에 남김
@@ -38,17 +39,25 @@
 - **수명 주기 규칙**: `audit-logs/` 5년 뒤 삭제(api.md 4.0-4), `backups/` 30일 뒤 삭제
 - API 토큰: **이 버킷만, 객체 읽기·쓰기** → `.env`의 `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`
 
-### 3. Oracle Cloud 서버
-- 인스턴스: Ubuntu 24.04, `VM.Standard.A1.Flex`(ARM). 다른 CPU(AMD)로 만들면 저장소 변수 `DEPLOY_PLATFORM=linux/amd64`
-- 방화벽(보안 목록): **443은 Cloudflare IP 범위에서만**(`cloudflare-real-ip.conf`에 있는 범위), 22는 SSH 키 로그인만
-- **서버 준비 스크립트** (내 컴퓨터에서 한 줄): `ssh -i ~/.ssh/oracle_yournextcut ubuntu@(IP) 'bash -s' < deploy/setup-server.sh`
+### 3. AWS Lightsail 서버 ✅ (2026-12-10)
+- **계정**: AWS 유료 플랜(예전 계정 때문에 신규 크레딧 대상 아님 → 첫날부터 과금). 루트 MFA, 예산 알림 월 $15(85%·100%·예상 100%). 휴대폰 콘솔 앱은 보기 전용 IAM 사용자, CLI는 Lightsail만 다루는 IAM 사용자
+- **인스턴스** `yournextcut`: 서울 `ap-northeast-2a`, Ubuntu 24.04, $12 요금제(2GB 메모리, 2 vCPU, 60GB SSD, 3TB 전송, **x86**), 듀얼 스택. 자동 스냅샷 끔(백업은 `backup.sh`)
+- **고정 IP** `yournextcut-ip`를 붙임 (서버에 붙어 있는 동안 무료). SSH 키는 `~/.ssh/yournextcut_server`
+- **방화벽(Lightsail)**: **443은 Cloudflare IP 범위만**(IPv4·IPv6, [cloudflare.com/ips](https://www.cloudflare.com/ips/)), **80 닫음**(기본값은 열림), 22는 열어 둠(GitHub Actions 실행기 IP가 많고 바뀜). SSH는 키 로그인만(비밀번호·root 비밀번호 로그인 꺼짐 확인)
+  ```
+  aws lightsail put-instance-public-ports --instance-name yournextcut --port-infos file://ports.json
+  ```
+  `ports.json`은 22(전체)와 443(`cidrs`·`ipv6Cidrs`에 Cloudflare 범위). 이 명령은 목록 전체를 **바꿔치기**하므로 22도 같이 넣음. Cloudflare 범위가 바뀌면 다시 실행 [ ] 바뀐 걸 알아채는 방법
+- **서버 준비 스크립트** (내 컴퓨터에서 한 줄): `ssh -i ~/.ssh/yournextcut_server ubuntu@(IP) 'bash -s' < deploy/setup-server.sh`
   - Docker 설치(공식 apt 저장소), 접속 사용자를 `docker` 그룹에 추가
-  - Oracle의 Ubuntu 이미지는 서버 안 방화벽(iptables)이 22 말고 다 막음 → REJECT 규칙 **앞에** 443 허용을 넣고 저장 (재부팅해도 유지)
-  - 시간대 Asia/Seoul (백업 cron 시각), `~/your-next-cut/{certs,backups}` 폴더
-  - 여러 번 돌려도 규칙이 겹치지 않음 (Ubuntu 24.04 컨테이너에서 두 번 돌려 확인)
-- `.env` 복사: `scp -i ~/.ssh/oracle_yournextcut ~/yournextcut-server.env ubuntu@(IP):your-next-cut/.env` → 서버에서 `chmod 600 ~/your-next-cut/.env` (예시는 `deploy/.env.example`)
+  - **스왑 2GB** (`vm.swappiness=10`: 메모리가 거의 찼을 때만 씀)
+  - 서버 안 방화벽(iptables)에 막는 규칙이 있을 때만 그 앞에 443 허용 (Lightsail Ubuntu는 비어 있어 할 일 없음, Oracle 이미지는 REJECT가 있었음)
+  - 시간대 Asia/Seoul (백업 cron 시각), `~/your-next-cut/{certs,backups}` 폴더, nginx 로그 logrotate
+  - 여러 번 돌려도 같은 결과 (실제 서버에서 두 번 돌려 확인)
+- `.env` 복사: `scp -i ~/.ssh/yournextcut_server ~/yournextcut-server.env ubuntu@(IP):your-next-cut/.env` → 서버에서 `chmod 600 ~/your-next-cut/.env` (예시는 `deploy/.env.example`)
+  - `ADMIN_PASSWORD_HASH`처럼 `$`가 들어간 값은 **작은따옴표**로 감쌈. 안 감싸면 compose가 `$2a` 등을 변수로 읽어 값이 깨짐
 - 로그: 모든 컨테이너 로그 10MB × 3개까지 (넘으면 오래된 것부터 지움). nginx 접속·오류 로그는 방문자 IP가 남아 파일(`logs/nginx/`)로 빼고 logrotate로 90일 뒤 지움 (개인정보처리방침 2번 "3개월")
-- 메모리: API 컨테이너 상한 2GB(힙 최대 1.5GB), MySQL 버퍼 풀 512MB → 6GB 서버에서도 여유. 12GB 서버면 `.env`의 `API_MEMORY_LIMIT`로 늘릴 수 있음
+- 메모리(2GB 서버): API 컨테이너 상한 1GB(힙 최대 768MB, `API_MEMORY_LIMIT`), MySQL 버퍼 풀 256MB(`MYSQL_BUFFER_POOL`), 넘치면 스왑. 리허설에서 데이터가 거의 없을 때 api 513MB·mysql 495MB. 모자라면 $24(4GB) 요금제로 올리고 두 값을 늘림
 
 ### 3-1. 카카오·구글 로그인 (첫 배포 후)
 - 키 5개(`KAKAO_CLIENT_ID`·`SECRET`·`ADMIN_KEY`, `GOOGLE_CLIENT_ID`·`SECRET`)는 `.env`에 (2026-12-09 앱 등록, 운영 주소 `https://yournextcut.com/api/auth/oauth2/callback/{kakao,google}` 등록됨)
@@ -57,8 +66,8 @@
 
 ### 4. GitHub Actions
 - 배포용 SSH 키를 따로 만듦: `ssh-keygen -t ed25519 -f deploy_key -N ""` → 공개 키는 서버 `~/.ssh/authorized_keys`에, 비밀 키는 Secret으로 (내 컴퓨터에서 지움)
-- **Secrets**: `DEPLOY_HOST`(서버 IP), `DEPLOY_USER`(예: `ubuntu`), `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`(이미 접속해 본 내 컴퓨터의 `ssh-keygen -F (서버 IP)` 결과 줄. 가짜 서버로 배포되지 않게 지문을 고정)
-- **Variables**: `DEPLOY_ENABLED=true`
+- **Secrets**: `DEPLOY_HOST`(서버 고정 IP), `DEPLOY_USER`(`ubuntu`), `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`(이미 접속해 본 내 컴퓨터의 `ssh-keygen -F (서버 IP)` 결과 줄. 가짜 서버로 배포되지 않게 지문을 고정. `ssh-keyscan` 결과와 같은지 확인) ✅ 2026-12-10
+- **Variables**: `DEPLOY_PLATFORM=linux/amd64` ✅ (기본값도 amd64. ARM 서버면 `linux/arm64`), `DEPLOY_ENABLED=true`(원본 인증서를 서버에 넣은 뒤)
 
 ### 5. 백업 예약 (서버에서 `crontab -e`)
 ```
@@ -86,7 +95,7 @@
 - **복원**: API를 멈추고(`docker compose stop api`) →
   `gunzip -c backups/(파일).sql.gz | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" your_next_cut'` → `docker compose start api`
   - 서버가 사라졌으면 새 서버에서 R2의 `backups/` 파일을 받아 같은 방법으로 (덤프에 테이블 삭제·생성이 들어 있음)
-- **무료 서버 회수 대비** [ ]: Oracle은 오래 거의 쓰지 않는 무료 서버를 회수할 수 있다고 안내함. 데이터는 R2 백업으로 되살릴 수 있음. 회수를 막는 방법(계정 종류 등)은 가입할 때 Oracle 안내로 확인
+- **서버를 잃었을 때**: 데이터는 R2 `backups/`로 되살림. 새 Lightsail 서버 → 이 문서 3·4번 → 복원
 
 ## 로컬에서 확인하는 법
 서버와 같은 이미지·구성을 내 컴퓨터에서 띄움 (사용 중인 8080·5173과 겹치지 않게 `HTTPS_PORT`를 바꿈)
