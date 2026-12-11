@@ -20,6 +20,9 @@
 - 수렴형 분기: 중간에 한 번 합류시켜 장면 수를 통제
 - 인물·배경은 모두 창작, 이미지는 AI 생성
 
+## 조사 장면 예시 (설계, 2026-12-11)
+그림 속 단서로 자물쇠를 푸는 [조사 장면](../../02-design/investigation.md) 기능 시험용 짧은 방: [escape-01.md](escape-01.md) 「자정의 동아리방」 (숫자·글자 자물쇠 각 1개, 선택 1번, 엔딩 2개)
+
 대본·이미지
 - 대본(관리자 화면에 옮겨 넣는 기준): [romance-01-script.md](romance-01-script.md), [mystery-01-script.md](mystery-01-script.md), [comedy-01-script.md](comedy-01-script.md), [mystery-02-script.md](mystery-02-script.md)
 - 장면 이미지 준비표(캐릭터 기준 그림, 장면별 프롬프트): [image-prompts.md](image-prompts.md) · 2차 작품(그림체·인물·장면·대사 컷): [image-prompts-2.md](image-prompts-2.md)
