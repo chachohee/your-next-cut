@@ -12,6 +12,8 @@ public enum ErrorCode {
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
     CHOICE_NOT_IN_CURRENT_SCENE(HttpStatus.BAD_REQUEST, "이 선택지는 현재 장면에서 고를 수 없습니다."),
     SCENE_NOT_AUTO_ADVANCE(HttpStatus.BAD_REQUEST, "선택지를 골라야 넘어갈 수 있는 장면입니다."),
+    SCENE_LOCKED(HttpStatus.BAD_REQUEST, "자물쇠를 풀어야 넘어갈 수 있는 장면입니다."),
+    SCENE_NOT_LOCKED(HttpStatus.BAD_REQUEST, "자물쇠가 없는 장면입니다."),
     SCENE_NOT_IN_EPISODE(HttpStatus.BAD_REQUEST, "같은 회차의 장면만 연결할 수 있습니다."),
     ADMIN_PASSWORD_INVALID(HttpStatus.BAD_REQUEST, "비밀번호를 바꿀 수 없습니다."),
     MEDIA_TYPE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "올릴 수 없는 파일 형식입니다."),

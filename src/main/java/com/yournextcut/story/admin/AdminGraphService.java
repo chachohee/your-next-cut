@@ -4,6 +4,7 @@ import com.yournextcut.global.error.BusinessException;
 import com.yournextcut.global.error.ErrorCode;
 import com.yournextcut.global.media.MediaKeys;
 import com.yournextcut.global.media.MediaUrlResolver;
+import com.yournextcut.story.AnswerType;
 import com.yournextcut.story.Choice;
 import com.yournextcut.story.ChoiceRepository;
 import com.yournextcut.story.DialogueLine;
@@ -11,12 +12,15 @@ import com.yournextcut.story.Episode;
 import com.yournextcut.story.EpisodeRepository;
 import com.yournextcut.story.PublishStatus;
 import com.yournextcut.story.Scene;
+import com.yournextcut.story.SceneLock;
 import com.yournextcut.story.SceneRepository;
 import com.yournextcut.story.admin.dto.ChoiceOrderRequest;
 import com.yournextcut.story.admin.dto.ChoiceRequest;
 import com.yournextcut.story.admin.dto.DialogueRequest;
 import com.yournextcut.story.admin.dto.EndingRequest;
 import com.yournextcut.story.admin.dto.GraphResponse;
+import com.yournextcut.story.admin.dto.InvestigationRequest;
+import com.yournextcut.story.admin.dto.InvestigationRequest.HotspotRequest;
 import com.yournextcut.story.admin.dto.SceneRequest;
 import java.util.HashSet;
 import java.util.List;
@@ -116,6 +120,32 @@ public class AdminGraphService {
         affectedFromScenes.forEach(this::renumber);
     }
 
+    /**
+     * 조사 장면 저장 (api.md 4.1-1, investigation.md 7장). 단서·자물쇠 내용은 공개 뒤에도 바꿀 수 있지만,
+     * 자물쇠를 붙이거나 떼면 "자동으로 넘어가던 장면이 막힘/풀림"이라 플레이 흐름이 바뀌어 공개 전에만
+     */
+    public void updateInvestigation(Long sceneId, InvestigationRequest request) {
+        Scene scene = findScene(sceneId);
+        Episode episode = lock(scene.getEpisode().getId());
+        if (episode.getStatus() == PublishStatus.PUBLISHED && scene.isLocked() != (request.lock() != null)) {
+            throw new BusinessException(ErrorCode.EPISODE_PUBLISHED);
+        }
+        request.hotspots().forEach(h -> requireInsideImage(h.x(), h.y(), h.width(), h.height(), h.label()));
+        SceneLock lock = null;
+        if (request.lock() != null) {
+            lock = request.lock().toLock();
+            requireInsideImage(lock.x(), lock.y(), lock.width(), lock.height(), "자물쇠");
+            if (lock.answerType() == AnswerType.DIGITS && !SceneLock.normalize(lock.answer()).chars()
+                    .allMatch(Character::isDigit)) {
+                throw new BusinessException(ErrorCode.INVALID_REQUEST, "숫자 자물쇠의 정답은 숫자만 쓸 수 있습니다.");
+            }
+            if (SceneLock.normalize(lock.answer()).isEmpty()) {
+                throw new BusinessException(ErrorCode.INVALID_REQUEST, "정답이 비어 있습니다.");
+            }
+        }
+        scene.changeInvestigation(request.hotspots().stream().map(HotspotRequest::toHotspot).toList(), lock);
+    }
+
     // ---- 선택지
 
     /** 버튼 글자는 다음 글자(A → B → C), 순서는 맨 뒤 */
@@ -198,6 +228,13 @@ public class AdminGraphService {
             throw new BusinessException(ErrorCode.SCENE_NOT_IN_EPISODE);
         }
         return scene;
+    }
+
+    /** 영역이 그림 밖으로 나가지 않게. 안전 영역(휴대폰에서 잘리는 곳)은 저장은 막지 않고 공개 전 검증에서 알림 */
+    private static void requireInsideImage(double x, double y, double width, double height, String label) {
+        if (x + width > 100 || y + height > 100) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, label + " 영역이 그림 밖으로 나갑니다.");
+        }
     }
 
     private void requireUniqueCode(Episode episode, String code) {

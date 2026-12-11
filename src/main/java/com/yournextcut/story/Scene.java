@@ -52,6 +52,14 @@ public class Scene extends BaseTimeEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private List<DialogueLine> dialogue = new ArrayList<>();
 
+    /** 조사 장면의 단서 영역 (investigation.md). 없으면 null */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<Hotspot> hotspots;
+
+    /** 조사 장면의 자물쇠. 있으면 정답을 맞혀야 next_scene으로 넘어감 */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private SceneLock sceneLock;
+
     private boolean isEnding;
 
     private String endingTitle;
@@ -83,6 +91,16 @@ public class Scene extends BaseTimeEntity {
     public void changeMedia(String mediaKey, MediaType mediaType) {
         this.mediaKey = mediaKey;
         this.mediaType = mediaType;
+    }
+
+    /** 단서·자물쇠 내용: 공개 뒤에도 바꿀 수 있음. 자물쇠를 붙이거나 떼는 것은 공개 전에만 (서비스에서 확인) */
+    public void changeInvestigation(List<Hotspot> hotspots, SceneLock sceneLock) {
+        this.hotspots = hotspots == null || hotspots.isEmpty() ? null : new ArrayList<>(hotspots);
+        this.sceneLock = sceneLock;
+    }
+
+    public boolean isLocked() {
+        return sceneLock != null;
     }
 
     public void changeCode(String code) {

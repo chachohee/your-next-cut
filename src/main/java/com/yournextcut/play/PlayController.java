@@ -4,6 +4,8 @@ import com.yournextcut.play.dto.ChooseRequest;
 import com.yournextcut.play.dto.ChooseResponse;
 import com.yournextcut.play.dto.CurrentSessionResponse;
 import com.yournextcut.play.dto.PlayResponse;
+import com.yournextcut.play.dto.UnlockRequest;
+import com.yournextcut.play.dto.UnlockResponse;
 import com.yournextcut.visitor.CurrentVisitor;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -52,5 +54,11 @@ public class PlayController {
     @PostMapping("/api/sessions/{sessionId}/advance")
     public PlayResponse advance(@PathVariable Long sessionId, @CurrentVisitor UUID visitorId) {
         return playService.advance(sessionId, visitorId);
+    }
+
+    @PostMapping("/api/sessions/{sessionId}/unlock")
+    public UnlockResponse unlock(@PathVariable Long sessionId, @CurrentVisitor UUID visitorId,
+                                 @Valid @RequestBody UnlockRequest request) {
+        return playService.unlock(sessionId, visitorId, request.answer());
     }
 }

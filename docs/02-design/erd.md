@@ -23,8 +23,6 @@ erDiagram
     VISITOR ||--o{ STORY_BOOKMARK : saves
     STORY ||--o{ STORY_BOOKMARK : saved
     ADMIN_ACCOUNT ||--o{ ADMIN_PERMISSION : granted
-    SCENE ||--o{ SCENE_HOTSPOT : "단서 (설계, V9)"
-    SCENE ||--o| SCENE_LOCK : "자물쇠 (설계, V9)"
     ADMIN_ACCOUNT ||--o{ ADMIN_AUDIT_LOG : acts
 
     STORY {
@@ -69,6 +67,8 @@ erDiagram
         varchar media_key "S3 key"
         varchar media_type "IMAGE, VIDEO"
         json dialogue "대사 여러 줄 (speaker, text, 줄 그림 mediaKey)"
+        json hotspots "조사 장면 단서 영역 (V9)"
+        json scene_lock "조사 장면 자물쇠, 정답 포함 (V9)"
         boolean is_ending
         varchar ending_title "엔딩일 때만"
         varchar ending_hint "도감 힌트"
@@ -211,8 +211,8 @@ erDiagram
 - "5초 전"은 DB의 `NOW()`가 아니라 애플리케이션 시간으로 계산: `created_at`을 애플리케이션이 넣으므로 같은 기준으로 비교해야 DB 서버 시간대가 달라도 어긋나지 않음
 - `FOR UPDATE`가 없으면 두 서버가 같은 `last_log_id`를 읽고 같은 로그를 각자 더함 → 실측 6만 5천 건이 정확히 두 배로 집계됨 ([구현 노트](../03-implementation/choice-stat-aggregation.md))
 
-### 조사 장면 (설계, V9 예정)
-- 그림 속 단서(`scene_hotspot`)와 자물쇠(`scene_lock`)를 장면에 붙임. 컬럼·이유는 [investigation.md](investigation.md) 4장
+### 조사 장면 (V9)
+- 그림 속 단서(`scene.hotspots`)와 자물쇠(`scene.scene_lock`)를 장면의 JSON 칸으로 둠(대사와 같은 방식, 장면과 같이만 읽어 쿼리 수가 그대로). 내용·이유는 [investigation.md](investigation.md) 4장
 - 자물쇠 장면 = 자물쇠가 있는 자동 진행 장면(`next_scene_id`로 이동). 엔딩은 여전히 경로로만 정해지고, 찾은 단서는 서버에 저장하지 않음(브라우저 `localStorage`)
 - 정답(`scene_lock.answer`)은 사용자 응답에 넣지 않음
 

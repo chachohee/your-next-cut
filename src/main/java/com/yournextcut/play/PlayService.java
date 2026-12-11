@@ -11,6 +11,7 @@ import com.yournextcut.play.dto.CurrentSessionResponse;
 import com.yournextcut.play.dto.PlayEpisode;
 import com.yournextcut.play.dto.PlayResponse;
 import com.yournextcut.play.dto.Progress;
+import com.yournextcut.play.dto.UnlockResponse;
 import com.yournextcut.stat.ChoiceStatQuery;
 import com.yournextcut.stat.Percentages;
 import com.yournextcut.story.Choice;
@@ -118,10 +119,44 @@ public class PlayService {
         if (session.isFinished()) {
             throw new BusinessException(ErrorCode.SESSION_FINISHED);
         }
-        Scene next = session.getCurrentScene().getNextScene();
+        Scene current = session.getCurrentScene();
+        if (current.isLocked()) {
+            throw new BusinessException(ErrorCode.SCENE_LOCKED);
+        }
+        Scene next = current.getNextScene();
         if (next == null) {
             throw new BusinessException(ErrorCode.SCENE_NOT_AUTO_ADVANCE);
         }
+        return moveToNext(session, visitorId, next);
+    }
+
+    /**
+     * 자물쇠 풀기 (api.md 3.9-2, investigation.md 6장). 맞으면 자동 진행처럼 next_scene으로, 틀리면 세션 그대로.
+     * 시도마다 UNLOCK 이벤트(정답 여부만, 입력한 답은 남기지 않음). 시도 횟수 제한 없음: 계정·다른 사람 데이터와 무관
+     */
+    public UnlockResponse unlock(Long sessionId, UUID visitorId, String answer) {
+        PlaySession session = loadOwned(sessionId, visitorId);
+        if (session.isFinished()) {
+            throw new BusinessException(ErrorCode.SESSION_FINISHED);
+        }
+        Scene current = session.getCurrentScene();
+        if (!current.isLocked()) {
+            throw new BusinessException(ErrorCode.SCENE_NOT_LOCKED);
+        }
+        boolean correct = current.getSceneLock().matches(answer);
+        eventService.record(visitorId, EventType.UNLOCK, null,
+                Map.of("sessionId", sessionId, "sceneId", current.getId(), "correct", correct));
+        if (!correct) {
+            return UnlockResponse.wrong();
+        }
+        Scene next = current.getNextScene();
+        if (next == null) {
+            throw new IllegalStateException("자물쇠 장면에 다음 장면이 없음 (검증 LOCK_HAS_NEXT): sceneId=" + current.getId());
+        }
+        return UnlockResponse.opened(moveToNext(session, visitorId, next));
+    }
+
+    private PlayResponse moveToNext(PlaySession session, UUID visitorId, Scene next) {
         session.moveTo(next, LocalDateTime.now());
         flushSessionFirst();
         recordEndingIfFinished(session, visitorId);

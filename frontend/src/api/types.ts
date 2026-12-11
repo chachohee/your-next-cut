@@ -82,7 +82,29 @@ export type Scene = {
   dialogue: DialogueLine[]
   choices: Choice[]
   ending?: Ending | null
+  /** 조사 장면이면 단서·자물쇠 (investigation.md). 정답은 오지 않음 → POST /sessions/{id}/unlock */
+  investigation?: Investigation | null
 }
+
+/** 그림 기준 % (0~100, 왼쪽 위 기준) */
+export type Area = { x: number; y: number; width: number; height: number }
+
+export type Hotspot = Area & {
+  /** 장면 안 순서(1부터). 단서 수첩이 찾은 단서를 이 번호로 기억함 */
+  no: number
+  label: string
+  mediaUrl?: string | null
+  text?: string | null
+}
+
+export type SceneLock = Area & {
+  prompt: string
+  answerType: 'DIGITS' | 'TEXT'
+  answerLength: number
+  hints: string[]
+}
+
+export type Investigation = { hotspots: Hotspot[]; lock?: SceneLock | null }
 
 export type Progress = { choicesMade: number; totalChoices: number }
 

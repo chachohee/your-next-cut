@@ -1,6 +1,8 @@
 package com.yournextcut.story.admin;
 
 import com.yournextcut.story.Episode;
+import com.yournextcut.story.Hotspot;
+import com.yournextcut.story.SceneLock;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * 공개 전 그래프 검증 (api.md 4.2, T-04). 쿼리 3번: 장면 정보, 도달 가능한 장면(재귀 CTE), 경로 요약(재귀 CTE)
@@ -33,35 +37,106 @@ public class GraphValidator {
                 WHERE s.episode_id = :episodeId AND s.next_scene_id IS NOT NULL
             )""";
 
+    /** 휴대폰(약 9:19.5)에서 9:16 그림을 cover로 채우면 좌우가 약 9%씩 잘림. 아래 14%는 조사 모드 막대 */
+    static final double SAFE_LEFT = 10;
+    static final double SAFE_RIGHT = 90;
+    static final double SAFE_BOTTOM = 86;
+
+    private static final TypeReference<List<Hotspot>> HOTSPOTS = new TypeReference<>() {
+    };
+
     private final NamedParameterJdbcTemplate jdbc;
+    private final ObjectMapper objectMapper;
 
     public ValidationResult validate(Episode episode) {
         Map<String, Object> params = Map.of("episodeId", episode.getId());
         List<SceneRow> scenes = jdbc.query("""
-                SELECT s.id, s.code, s.is_ending, s.media_key, s.next_scene_id, COUNT(c.id) AS choice_count
+                SELECT s.id, s.code, s.is_ending, s.media_key, s.next_scene_id, s.hotspots, s.scene_lock,
+                       COUNT(c.id) AS choice_count
                 FROM scene s LEFT JOIN choice c ON c.from_scene_id = s.id
                 WHERE s.episode_id = :episodeId
-                GROUP BY s.id, s.code, s.is_ending, s.media_key, s.next_scene_id
+                GROUP BY s.id  -- PK라 나머지 칸은 함수 종속 (JSON 칸으로 묶지 않음)
                 ORDER BY s.id
                 """, params, (rs, i) -> new SceneRow(rs.getLong("id"), rs.getString("code"), rs.getBoolean("is_ending"),
-                rs.getString("media_key"), (Long) rs.getObject("next_scene_id"), rs.getInt("choice_count")));
+                rs.getString("media_key"), (Long) rs.getObject("next_scene_id"), rs.getInt("choice_count"),
+                read(rs.getString("hotspots"), HOTSPOTS), read(rs.getString("scene_lock"), SceneLock.class)));
 
         Long startId = episode.getStartScene() == null ? null : episode.getStartScene().getId();
         if (scenes.isEmpty() || startId == null) {
             String reason = scenes.isEmpty() ? "장면이 없음" : "시작 장면이 지정되지 않음";
-            return ValidationResult.of(List.of(
+            return ValidationResult.of(withInvestigation(scenes, List.of(
                     Check.fail(Rule.ALL_REACHABLE, reason),
                     Check.fail(Rule.ALL_PATHS_END, reason),
                     Check.fail(Rule.CHOICE_COUNT_EQUAL, reason),
-                    media(scenes)), 0, 0);
+                    media(scenes))), 0, 0);
         }
 
         PathSummary paths = paths(params, startId, scenes.size());
         Check choiceCount = choiceCount(paths);
         int endingCount = (int) scenes.stream().filter(SceneRow::ending).count();
-        return ValidationResult.of(
-                List.of(reachable(params, startId, scenes), allPathsEnd(scenes, paths), choiceCount, media(scenes)),
+        return ValidationResult.of(withInvestigation(scenes,
+                List.of(reachable(params, startId, scenes), allPathsEnd(scenes, paths), choiceCount, media(scenes))),
                 paths.minChoices() == null ? 0 : paths.minChoices(), endingCount);
+    }
+
+    /** 조사 장면(investigation.md 8장) 규칙은 단서·자물쇠가 있는 회차에만 붙임 → 다른 회차의 검증 패널은 그대로 */
+    private static List<Check> withInvestigation(List<SceneRow> scenes, List<Check> checks) {
+        if (scenes.stream().noneMatch(s -> s.lock() != null || !s.hotspots().isEmpty())) {
+            return checks;
+        }
+        List<Check> all = new ArrayList<>(checks);
+        all.add(lockHasNext(scenes));
+        all.add(safeArea(scenes));
+        all.add(lockHasHint(scenes));
+        return all;
+    }
+
+    /** 자물쇠는 "막힌 자동 진행"이라 다음 장면이 있어야 하고, 선택지·엔딩 장면에는 붙일 수 없음 */
+    private static Check lockHasNext(List<SceneRow> scenes) {
+        String codes = scenes.stream()
+                .filter(s -> s.lock() != null && (s.nextSceneId() == null || s.choiceCount() > 0 || s.ending()))
+                .map(SceneRow::code).collect(Collectors.joining(", "));
+        return codes.isEmpty()
+                ? Check.pass(Rule.LOCK_HAS_NEXT, "자물쇠 장면 %d개 모두 다음 장면 있음"
+                        .formatted(scenes.stream().filter(s -> s.lock() != null).count()))
+                : Check.fail(Rule.LOCK_HAS_NEXT, "다음 장면이 없거나 선택지·엔딩에 붙은 자물쇠: " + codes);
+    }
+
+    private static Check safeArea(List<SceneRow> scenes) {
+        List<String> outside = new ArrayList<>();
+        for (SceneRow s : scenes) {
+            s.hotspots().stream().filter(h -> !inSafeArea(h.x(), h.y(), h.width(), h.height()))
+                    .forEach(h -> outside.add(s.code() + " " + h.label()));
+            if (s.lock() != null && !inSafeArea(s.lock().x(), s.lock().y(), s.lock().width(), s.lock().height())) {
+                outside.add(s.code() + " 자물쇠");
+            }
+        }
+        return outside.isEmpty()
+                ? Check.pass(Rule.HOTSPOT_IN_SAFE_AREA, "모든 영역이 안전 영역 안")
+                : Check.fail(Rule.HOTSPOT_IN_SAFE_AREA, "휴대폰에서 잘리거나 막대에 가릴 수 있는 영역: "
+                        + String.join(", ", outside));
+    }
+
+    static boolean inSafeArea(double x, double y, double width, double height) {
+        return x >= SAFE_LEFT && x + width <= SAFE_RIGHT && y + height <= SAFE_BOTTOM;
+    }
+
+    /** 힌트가 없으면 막힌 사람이 그만둘 수밖에 없음 */
+    private static Check lockHasHint(List<SceneRow> scenes) {
+        String codes = scenes.stream()
+                .filter(s -> s.lock() != null && (s.lock().hints() == null || s.lock().hints().isEmpty()))
+                .map(SceneRow::code).collect(Collectors.joining(", "));
+        return codes.isEmpty()
+                ? Check.pass(Rule.LOCK_HAS_HINT, "모든 자물쇠에 힌트 있음")
+                : Check.fail(Rule.LOCK_HAS_HINT, "힌트 없는 자물쇠: " + codes);
+    }
+
+    private <T> @Nullable T read(@Nullable String json, Class<T> type) {
+        return json == null ? null : objectMapper.readValue(json, type);
+    }
+
+    private <T> @Nullable T read(@Nullable String json, TypeReference<T> type) {
+        return json == null ? null : objectMapper.readValue(json, type);
     }
 
     /** 시작 장면에서 간선을 따라 갈 수 있는 장면. UNION(중복 제거)이라 순환이 있어도 끝남 */
@@ -159,7 +234,12 @@ public class GraphValidator {
     }
 
     private record SceneRow(long id, String code, boolean ending, @Nullable String mediaKey,
-                            @Nullable Long nextSceneId, int choiceCount) {
+                            @Nullable Long nextSceneId, int choiceCount, @Nullable List<Hotspot> hotspots,
+                            @Nullable SceneLock lock) {
+
+        SceneRow {
+            hotspots = hotspots == null ? List.of() : hotspots;
+        }
     }
 
     private record PathSummary(long pathCount, @Nullable Integer minChoices, @Nullable Integer maxChoices,
@@ -170,7 +250,10 @@ public class GraphValidator {
         ALL_REACHABLE,
         ALL_PATHS_END,
         CHOICE_COUNT_EQUAL,
-        MEDIA_PRESENT
+        MEDIA_PRESENT,
+        LOCK_HAS_NEXT,
+        HOTSPOT_IN_SAFE_AREA,
+        LOCK_HAS_HINT
     }
 
     public record Check(Rule rule, boolean passed, String detail) {
