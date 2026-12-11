@@ -112,6 +112,38 @@ export type GraphScene = {
   endingHint: string | null
   endingResult: EndingResult | null
   isHiddenEnding: boolean
+  /** 조사 장면 단서 (investigation.md). 좌표는 그림 기준 % */
+  hotspots: GraphHotspot[]
+  /** 자물쇠. 관리자에게만 정답까지 옴 */
+  lock: GraphLock | null
+}
+
+export type GraphHotspot = {
+  label: string
+  x: number
+  y: number
+  width: number
+  height: number
+  mediaKey: string | null
+  mediaUrl: string | null
+  text: string | null
+}
+
+export type GraphLock = {
+  answerType: 'DIGITS' | 'TEXT'
+  answer: string
+  prompt: string
+  x: number
+  y: number
+  width: number
+  height: number
+  hints: string[]
+}
+
+/** 조사 장면 저장 (api.md 4.1-1): 단서 목록과 자물쇠를 통째로 */
+export type InvestigationRequest = {
+  hotspots: Omit<GraphHotspot, 'mediaUrl'>[]
+  lock: GraphLock | null
 }
 
 export type GraphChoice = {

@@ -1006,3 +1006,108 @@
 .admin-main:focus {
   outline: none;
 }
+
+/* ---------- 조사 장면 편집 (investigation.md 7장) ---------- */
+.investigation-editor__image {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.investigation-editor__image.is-lock-mode {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 그림을 원래 비율 그대로 → 영역 %가 그림 기준 %와 같음 */
+.investigation-editor__image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+/* 안전 영역: 휴대폰에서 잘리지 않고 막대에 가리지 않는 곳 */
+.investigation-editor__safe {
+  position: absolute;
+  top: 0;
+  border: 1px dashed rgb(255 255 255 / 85%);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 50%);
+  pointer-events: none;
+}
+
+.investigation-editor__box {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid #ffd23f;
+  background: rgb(255 210 63 / 18%);
+  color: #17161a;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.investigation-editor__box > span {
+  padding: 0 4px;
+  border-radius: 2px;
+  background: #ffd23f;
+}
+
+.investigation-editor__box.is-lock {
+  border-color: #4fd1c5;
+  background: rgb(79 209 197 / 18%);
+}
+
+.investigation-editor__box.is-lock > span {
+  background: #4fd1c5;
+}
+
+.investigation-editor__box.is-outside {
+  border-style: dashed;
+  border-color: #ff5a5a;
+}
+
+.investigation-editor__box.is-selected {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.investigation-editor__box.is-drawing {
+  border-style: dashed;
+  pointer-events: none;
+}
+
+.investigation-editor__fields,
+.investigation-editor__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.investigation-editor__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.investigation-editor__item.is-selected {
+  border-color: var(--accent);
+}
+
+.investigation-editor__no {
+  align-self: center;
+  width: auto !important;
+}
