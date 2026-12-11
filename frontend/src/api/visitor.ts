@@ -5,6 +5,7 @@
  */
 // client.ts도 이 파일을 import함(순환). ApiError는 함수 안에서만 쓰므로 모듈을 읽는 순서와 상관없음
 import { ApiError } from './client'
+import { clearCaseNotes } from './caseNotes'
 
 const STORAGE_KEY = 'ync.visitorId'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -87,4 +88,5 @@ export async function eraseMyRecords(): Promise<void> {
     }
   }
   clearVisitorId()
+  clearCaseNotes()
 }

@@ -6,7 +6,7 @@ type Props = {
   index: number
   total: number
   /** 이 대사 다음에 오는 것: 다음 대사 / 선택지 / 다음 장면 */
-  next: 'line' | 'choice' | 'advance' | 'ending'
+  next: 'line' | 'choice' | 'advance' | 'ending' | 'investigate'
   /** 앞 대사로. 장면 첫 대사면 없음 */
   onPrev?: () => void
 }
@@ -16,6 +16,7 @@ const NEXT_HINT = {
   choice: '탭해서 선택하기',
   advance: '탭해서 계속',
   ending: '탭해서 결말 보기',
+  investigate: '탭해서 둘러보기',
 } as const
 
 /** 하단 대사 카드. 말하는 사람이 없으면 내레이션 */
