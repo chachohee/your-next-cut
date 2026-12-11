@@ -3,6 +3,7 @@ package com.yournextcut.story.admin;
 import com.yournextcut.story.admin.dto.ChoiceOrderRequest;
 import com.yournextcut.story.admin.dto.ChoiceRequest;
 import com.yournextcut.story.admin.dto.GraphResponse;
+import com.yournextcut.story.admin.dto.InvestigationRequest;
 import com.yournextcut.story.admin.dto.SceneRequest;
 import com.yournextcut.story.admin.dto.StartSceneRequest;
 import jakarta.validation.Valid;
@@ -47,6 +48,12 @@ public class AdminGraphController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateScene(@PathVariable Long id, @Valid @RequestBody SceneRequest request) {
         adminGraphService.updateScene(id, request);
+    }
+
+    @PutMapping("/scenes/{id}/investigation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateInvestigation(@PathVariable Long id, @Valid @RequestBody InvestigationRequest request) {
+        adminGraphService.updateInvestigation(id, request);
     }
 
     @DeleteMapping("/scenes/{id}")

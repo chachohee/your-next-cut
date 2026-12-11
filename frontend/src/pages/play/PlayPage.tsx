@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
-import { advance, choose, fetchSession } from '../../api/play'
+import { advance, choose, fetchSession, unlock } from '../../api/play'
 import type { Choice, ChooseResponse, PlayResponse, Progress, Scene } from '../../api/types'
 import { SceneFrame } from '../../components/SceneFrame'
 import { useApi } from '../../hooks/useApi'
@@ -13,12 +13,14 @@ import { ChoicePanel } from './ChoicePanel'
 import { CutBar } from './CutBar'
 import { DialogueCard } from './DialogueCard'
 import { EndingView } from './EndingView'
+import { InvestigationView } from './investigation/InvestigationView'
 import { ResultPanel } from './ResultPanel'
 import './PlayPage.css'
 
-/** 화면 단계: 03 대사 → 04 선택 → 05 결과 → (다음 장면의 03) … → 엔딩 장면이면 바로 06 엔딩 */
+/** 화면 단계: 03 대사 → (조사 장면이면 조사) → 04 선택 → 05 결과 → (다음 장면의 03) … → 엔딩 장면이면 바로 06 엔딩 */
 type Phase =
   | { kind: 'dialogue'; index: number }
+  | { kind: 'investigate' }
   | { kind: 'choice' }
   | { kind: 'result'; response: ChooseResponse }
   | { kind: 'ending' }
@@ -28,11 +30,35 @@ type Current = { scene: Scene; progress: Progress }
 /** 이 시간 안의 두 번째 탭은 무시 (ms). 읽고 넘기는 속도보다 충분히 짧게 */
 const TAP_GUARD_MS = 250
 
-/** 장면의 대사를 다 본 뒤에 올 것. 선택지가 없으면 자동 진행(합류 장면 등). 엔딩 장면은 대사 대신 엔딩 화면 */
-const afterDialogue = (scene: Scene) => (scene.ending ? 'ending' : scene.choices.length > 0 ? 'choice' : 'advance')
+/** 장면의 대사를 다 본 뒤에 올 것. 단서·자물쇠가 있으면 조사, 선택지가 없으면 자동 진행(합류 장면 등). 엔딩 장면은 엔딩 화면 */
+const afterDialogue = (scene: Scene) =>
+  scene.ending ? 'ending' : scene.investigation ? 'investigate' : scene.choices.length > 0 ? 'choice' : 'advance'
+
+/** 조사 장면을 다 본 뒤: 선택지가 있으면 선택, 없으면 자동 진행 (자물쇠 장면은 정답으로만 넘어감) */
+const afterInvestigation = (scene: Scene) => (scene.choices.length > 0 ? 'choice' : 'advance')
+
+/** 장면을 열 때 첫 단계. 대사가 없는 엔딩·조사 장면은 바로 그 화면 */
+const openingPhase = (scene: Scene): Phase =>
+  scene.dialogue.length > 0
+    ? { kind: 'dialogue', index: 0 }
+    : scene.ending
+      ? { kind: 'ending' }
+      : scene.investigation
+        ? { kind: 'investigate' }
+        : { kind: 'dialogue', index: 0 }
+
+/** 자물쇠가 열렸다는 글을 보여 줄 시간 (ms) */
+const OPENED_PAUSE_MS = 700
 
 /** 서버 상태와 화면이 어긋난 경우: 다른 탭에서 진행됨, 이미 끝난 세션 등 → 세션을 다시 받아 맞춤 */
-const OUT_OF_SYNC = new Set(['CONCURRENT_CHOICE', 'SESSION_FINISHED', 'CHOICE_NOT_IN_CURRENT_SCENE', 'SCENE_NOT_AUTO_ADVANCE'])
+const OUT_OF_SYNC = new Set([
+  'CONCURRENT_CHOICE',
+  'SESSION_FINISHED',
+  'CHOICE_NOT_IN_CURRENT_SCENE',
+  'SCENE_NOT_AUTO_ADVANCE',
+  'SCENE_LOCKED',
+  'SCENE_NOT_LOCKED',
+])
 
 /** startAtChoice: 릴스에서 온 사람은 첫 장면 대사를 이미 봤으므로 선택지부터 (선택이 있는 장면일 때만) */
 function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtChoice: boolean }) {
@@ -42,9 +68,9 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
   const [phase, setPhase] = useState<Phase>(() =>
     initial.scene.ending
       ? { kind: 'ending' }
-      : startAtChoice && initial.scene.choices.length > 0
+      : startAtChoice && initial.scene.choices.length > 0 && !initial.scene.investigation
         ? { kind: 'choice' }
-        : { kind: 'dialogue', index: 0 },
+        : openingPhase(initial.scene),
   )
   const [busy, setBusy] = useState(false)
   // 실수로 빠르게 두 번 탭하면 대사 하나를 못 보고 넘어감 → 바로 직전 탭과 너무 가까우면 무시
@@ -67,7 +93,7 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
   const show = (next: Current) => {
     setCurrent(next)
     // 엔딩 장면도 대사 카드로 한 줄씩 넘긴 뒤 엔딩 화면 (줄마다 그림이 바뀜). 대사가 없으면 바로
-    setPhase(next.scene.ending && next.scene.dialogue.length === 0 ? { kind: 'ending' } : { kind: 'dialogue', index: 0 })
+    setPhase(openingPhase(next.scene))
   }
 
   const handleError = async (error: unknown) => {
@@ -93,6 +119,15 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
     }
   }
 
+  // 자동 진행: 이미지가 준비된 뒤 장면을 바꿈 (기다리는 동안 busy라 버튼은 '불러오는 중')
+  const moveOn = () =>
+    run(async () => {
+      const moved = await advance(sessionId)
+      const opening = frameAt(moved.scene, 0)
+      await preloadImage(opening.url, opening.type)
+      show({ scene: moved.scene, progress: moved.progress })
+    })
+
   const next = () => {
     if (phase.kind !== 'dialogue') return
     const now = Date.now()
@@ -112,15 +147,41 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
     }
     const after = afterDialogue(scene)
     if (after === 'ending') setPhase({ kind: 'ending' })
+    else if (after === 'investigate') setPhase({ kind: 'investigate' })
     else if (after === 'choice') setPhase({ kind: 'choice' })
-    else
-      run(async () => {
-        const moved = await advance(sessionId)
-        // 이미지가 준비된 뒤 장면을 바꿈 (기다리는 동안 busy라 버튼은 '불러오는 중')
-        const opening = frameAt(moved.scene, 0)
-        await preloadImage(opening.url, opening.type)
-        show({ scene: moved.scene, progress: moved.progress })
-      })
+    else moveOn()
+  }
+
+  /**
+   * 자물쇠 (api.md 3.9-2). 틀리면 false → 시트가 "덜컥". 맞으면 바로 true를 돌려줘 시트가 "철컥"을 보이고,
+   * 그동안 다음 장면 그림을 받은 뒤 넘어감 (넘어갈 때까지 busy라 다시 누를 수 없음)
+   */
+  const tryUnlock = async (answer: string): Promise<boolean> => {
+    if (busy) return false
+    setBusy(true)
+    setNotice('')
+    let result
+    try {
+      result = await unlock(sessionId, answer)
+    } catch (error) {
+      await handleError(error).catch(() => setNotice('연결이 불안정해요. 새로고침해 주세요.'))
+      setBusy(false)
+      return false
+    }
+    if (!result.correct) {
+      setBusy(false)
+      return false
+    }
+    const { scene: nextScene, progress: nextProgress } = result
+    const opening = frameAt(nextScene, 0)
+    void Promise.all([
+      preloadImage(opening.url, opening.type),
+      new Promise((resolve) => setTimeout(resolve, OPENED_PAUSE_MS)),
+    ]).then(() => {
+      show({ scene: nextScene, progress: nextProgress })
+      setBusy(false)
+    })
+    return true
   }
 
   // 같은 장면 안에서만 앞 대사로. 지난 장면은 이미 고른 선택이 기록돼 있어 돌아가지 않음
@@ -170,7 +231,7 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
   }
 
   const line = phase.kind === 'dialogue' ? dialogue[phase.index] : undefined
-  // 선택 단계는 마지막 대사의 그림을 그대로
+  // 선택·조사 단계는 마지막 대사의 그림을 그대로
   const frame = frameAt(scene, phase.kind === 'dialogue' ? phase.index : dialogue.length - 1)
   if (cut.url !== frame.url) setCut({ url: frame.url, under: cut.url })
 
@@ -219,6 +280,21 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
             />
           )}
         </>
+      )}
+
+      {phase.kind === 'investigate' && scene.investigation && (
+        <InvestigationView
+          key={scene.id}
+          sessionId={sessionId}
+          sceneId={scene.id}
+          investigation={scene.investigation}
+          imageUrl={frame.type === 'IMAGE' ? frame.url : null}
+          busy={busy}
+          continueLabel={afterInvestigation(scene) === 'choice' ? '선택하기' : '계속'}
+          onContinue={() => (afterInvestigation(scene) === 'choice' ? setPhase({ kind: 'choice' }) : moveOn())}
+          onUnlock={tryUnlock}
+          onReread={dialogue.length > 0 ? () => setPhase({ kind: 'dialogue', index: dialogue.length - 1 }) : undefined}
+        />
       )}
 
       {phase.kind === 'choice' && (

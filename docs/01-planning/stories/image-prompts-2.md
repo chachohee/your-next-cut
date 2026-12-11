@@ -4,7 +4,7 @@
 
 도구: **Gemini API** (모델 `gemini-3.1-flash-image`, 1K, 9:16, 한 장 약 100원). 앱 대신 API로 스크립트가 프롬프트·첨부를 그대로 보내서 같은 조건으로 다시 만들 수 있음. 스크립트와 그림 원본은 레포 밖 그림 폴더에 둠 (`refs2.py` 인물 기준 그림, `scenes2.py` 장면, `lines2.py` 대사 컷)
 
-상태: 인물 기준 그림 7장 + 장면 20장 완료, 운영에 공개 (2026-12-11). 대사 컷 19장은 [ ] API 크레딧 충전 뒤
+상태: 인물 기준 그림 7장 + 장면 20장 + 대사 컷 19장 완료, 운영에 공개·반영 (2026-12-11)
 
 ## 그림체 (1차와 다르게)
 1차 두 작품은 매끈한 애니풍이라 AI 기본 그림처럼 보인다는 피드백 → 장르마다 다른 그림체. 같은 장면을 4가지로 시험해 보고 고름 (2026-12-10)
@@ -71,8 +71,8 @@ Character reference sheet: one character, full body front view standing, neutral
 | `mystery02-E3` | — | Inside the dorm room, low angle under the bed: a water bowl, an empty food bowl and a small bell on a ribbon, a few white cat hairs on the floor. Morning light through blinds. No people. |
 | `mystery02-E4` | seoyun | Morning sunlight. Elevator doors opening. Seoyun stands inside with her hood up, holding a pet carrier to her chest; through the carrier's gap a cat's round glowing eyes look out. Her eyes are red from crying, a relieved small smile. Warm light breaking the eerie mood. The whole frame is this one moment. |
 
-## 대사 컷 (만들기 전)
-같은 장면 그림 + 인물 기준 그림을 첨부. `back` = 그 줄부터 장면 그림으로 돌아감 (1차 [line-cuts.md](line-cuts.md)와 같은 방식)
+## 대사 컷
+같은 장면 그림 + 인물 기준 그림을 첨부. `back` = 그 줄부터 장면 그림으로 돌아감 (1차 [line-cuts.md](line-cuts.md)와 같은 방식). 운영에는 관리자 API로 넣음(2026-12-11)
 
 | 작품 | 장면 · 줄 | 저장할 이름 | 인물 | 프롬프트 |
 |---|---|---|---|---|
@@ -95,7 +95,7 @@ Character reference sheet: one character, full body front view standing, neutral
 | mystery02 | S1 · 1 | **mystery02-S1-1** | — | Night, inside a dormitory elevator, first-person looking down at a smartphone glowing in the viewer's hands (plain dark sleeves), earphone cable. At the very edge of the view, in the dark back corner, the bottom of a hoodie and a pair of sneakers turned toward the wall, barely noticeable. Unsettling. |
 | mystery02 | S1 · 2 | **mystery02-S1-2** | — | Night, a dark dormitory corridor seen from a doorway, the far end swallowed in darkness, a single strip of light under the last door, something faintly moving in that strip. No people visible. Eerie silence. |
 | mystery02 | S1 · 3 | 장면 그림으로 돌아감 | — | — |
-| mystery02 | S1 · 9 | **mystery02-S1-9** | — | First-person memory: the elevator mirror reflecting the viewer as only a blurred figure lit by a phone screen, and behind, in the reflection's corner, a deep dark hood facing the wall, sharper than everything else. Chilling. |
+| mystery02 | S1 · 9 | **mystery02-S1-9** | — | First-person memory: the elevator mirror reflecting the viewer as only a very blurred, featureless dark shape lit from below by a phone screen (no lanyard, no ID card, no visible clothing details), and behind, in the reflection's corner, a deep dark hood facing the wall, sharper than everything else. Chilling. |
 | mystery02 | S1 · 10 | 장면 그림으로 돌아감 | — | — |
 | mystery02 | S2-A · 4 | **mystery02-S2-A-4** | — | Zoomed grainy security camera still of an elevator mirror: a person in a deep hood standing in the corner facing the wall, face never visible, the front of the hoodie strangely bulging as if holding something round. CRT scanlines, high contrast. |
 | mystery02 | S2-A · 5 | 장면 그림으로 돌아감 | — | — |
@@ -107,14 +107,58 @@ Character reference sheet: one character, full body front view standing, neutral
 | mystery02 | E1 · 5 | 장면 그림으로 돌아감 | — | — |
 | mystery02 | E2 · 3 | **mystery02-E2-3** | — | Close-up of a smartphone in a dark room, the screen showing a vertical video of a dark corridor with a taped door at the end, a big blank red play button and many tiny blank comment bubbles, no readable text. Ominous viral glow. |
 | mystery02 | E2 · 4 | 장면 그림으로 돌아감 | — | — |
-| mystery02 | E3 · 1 | **mystery02-E3-1** | minho | Minho stepping back with both hands raised, panicking and protesting, phone still in one hand, in front of the taped door. |
+| mystery02 | E3 · 1 | **mystery02-E3-1** | minho | In the corridor, Minho stepping back with both hands raised, panicking and protesting, phone still in one hand, in front of the closed door whose gaps are sealed with grey tape along the four edges only (no boards, no X shape). The door is still closed; nothing inside is visible. No bowls. |
 | mystery02 | E3 · 3 | 장면 그림으로 돌아감 | — | — |
-| mystery02 | E4 · 1 | **mystery02-E4-1** | — | Revelation: the grainy security camera image of the elevator corner again, but now a tiny white cat paw and a small bell peek out from the gap of the hooded person's hoodie. High contrast, a ray of insight. |
+| mystery02 | E4 · 1 | **mystery02-E4-1** | — | A grainy black and white security camera monitor image, seen on a monitor screen: the elevator's back corner from above, a person in a deep hood facing the wall, face never visible, and from the gap at the front of the hoodie a tiny white cat paw and a small bell peek out. The viewer's finger points at that spot on the screen. CRT scanlines. |
 | mystery02 | E4 · 4 | 장면 그림으로 돌아감 | — | — |
+
+## 미스터리 대본을 다시 쓴 뒤 (2026-12-11)
+[mystery-02-script.md](mystery-02-script.md)를 "왜 거울에만 찍혔나" 중심으로 다시 쓰며 줄 번호가 바뀜. 위 표의 미스터리 줄 번호는 처음 판 기준이고, 지금 배치는 아래 표(스크립트 `lines2b.py`). 새로 만든 2장 포함
+
+| 이름 | 첨부 | 프롬프트 |
+|---|---|---|
+| **mystery02-S2A-film** | S2-A 장면 그림 | Extreme close-up of a grainy black and white security camera monitor image: the top corner of a brand-new elevator wall mirror. The mirror surface is clean and reflective; only in its very corner, a small triangle of clear protective plastic film that was not fully removed is curling up and away, catching a highlight. The curled film corner is clearly visible in the upper half. The rest of the mirror shows a dim reflection of the empty elevator. CRT scanlines, high contrast. No people. |
+| **mystery02-S4B-stairs** | S4-B 장면 그림 | A dim dormitory emergency staircase seen from above, concrete steps descending into darkness, a single green-white emergency light. On the edge of one step in the upper half of the frame, a few strands of white cat fur caught on the anti-slip strip. No people, no animals. Eerie silence. |
+
+| 장면 | 줄 → 그림 (`back` = 장면 그림으로 돌아감, 적지 않은 줄은 앞 그림을 이어 씀) |
+|---|---|
+| S1 | 6→mystery02-S1-1, 7→scene:S2-A, 9→mystery02-S1-9, 11→mystery02-S1-2, 12→back |
+| S2-A | 3→mystery02-S2-A-4, 4→mystery02-S2A-film, 5→back |
+| S3 | 7→mystery02-S3-5, 8→back |
+| S4-B | 3→mystery02-S4-B-3, 4→mystery02-S4B-stairs, 5→back |
+| E1 | 4→mystery02-E1-4, 5→back |
+| E2 | 3→mystery02-E2-3, 4→back |
+| E3 | 1→mystery02-E3-1, 3→back |
+| E4 | 1→mystery02-E4-1, 6→back |
+
+## 코미디 대본을 다시 쓴 뒤 (2026-12-11)
+[comedy-01-script.md](comedy-01-script.md)를 더 황당하게 다시 쓰며 새 개그(두부, 반납 카트, 양말 문워크, 형광펜 심사, 포스트잇)에 맞는 컷 6장을 더 만듦. 줄 번호도 바뀌어 지금 배치는 아래 표(스크립트 `lines2c.py`)
+
+| 이름 | 첨부 | 프롬프트 |
+|---|---|---|
+| **comedy01-tofu** | S1 장면 그림, boram | At the library entrance gate, The viewer's hands (plain grey sleeves) raise a block of plain white tofu in a clear unlabeled pack high up, at Boram's face height, like a sacred trophy, in the upper half of the frame. Boram stares at the tofu in total disbelief, glasses slipping, sweat drop. The lower 40% is only the dim floor and gate. Deadpan absurd. |
+| **comedy01-cart** | S2-B 장면 그림, boram | First-person POV from inside the bottom shelf of a library book return cart, the viewer folded up among books, looking up through the cart's metal bars at Boram pushing the cart handle with a dead-tired face. Library shelves pass by. |
+| **comedy01-barcode** | S2-B 장면 그림, librarian | First-person POV looking up from inside the bottom shelf of a library return cart: the expressionless librarian bends down and aims a handheld barcode scanner at the viewer, red scanner light, glasses glinting. Deadpan absurd. |
+| **comedy01-moonwalk** | S4-A 장면 그림, taepung | Taepung moonwalking smoothly in white socks down the library aisle between desks, eyes closed in smug bliss, one hand making an L on his forehead; his sneakers are placed neatly side by side on the floor behind him. Motion lines. |
+| **comedy01-scores** | S4-A 장면 그림, boram | Rows of students at reading room desks, all completely deadpan, each holding up a single highlighter pen vertically like a judge's score paddle (yellow, pink, lime). In the front row Boram, sweating and ashamed, holds up a green highlighter highest of all. |
+| **comedy01-postits** | S4-B 장면 그림, taepung | Taepung frozen stiff at the window seat, eyes wide, sweat flying, desperately hiding a thick stack of blank yellow sticky notes behind his back, a few blank notes fluttering to the floor. Comic guilt. |
+
+| 장면 | 줄 → 그림 |
+|---|---|
+| S1 | 2→comedy01-S1-2, 3→back, 5→comedy01-tofu, 8→back |
+| S2-A | 1→comedy01-S2-A-1, 3→back, 6→comedy01-S2-A-5 |
+| S2-B | 2→comedy01-cart, 4→comedy01-barcode, 6→back |
+| S3 | 6→comedy01-S3-6, 7→comedy01-S3-7, 8→back |
+| S4-A | 1→comedy01-S4-A-1, 2→back, 3→comedy01-moonwalk, 5→comedy01-scores, 8→back |
+| S4-B | 4→comedy01-S4-B-4, 5→back, 8→comedy01-postits |
+| E1 | 3→comedy01-E1-3, 5→back |
+| E4 | 2→comedy01-E4-2, 4→back |
 
 ## 만들어 보고 알게 된 것 (2026-12-11)
 - **컷이 나뉘거나 글자가 들어감**: 만화 그림체로 바꾸니 칸 나누기, 일본어 효과음, "30 DAYS LATER" 같은 자막, 문패 글자가 자주 생김 → 공통 문구에 "한 장, 칸·효과음·글자 없음"을 강하게 넣음 (위 공통 문구). 20장 중 10장을 다시 만듦
 - **같은 인물이 장면마다 달라짐** (코미디 E1 사서): 그 장면에 나오는 인물은 모두 기준 그림을 첨부
 - **단서 개수가 틀림** (미스터리 S2-B 우산 5개): 4개·6개로 자주 나옴 → "exactly 5 (five), not 4, not 6, 한 줄로 떨어져 세울 수 있게"로 적고 여러 장 중 고름. 그림을 만든 뒤 단서표([mystery-02-script.md](mystery-02-script.md))대로 하나씩 확인
 - **단서가 대사 카드에 가려짐**: 우산꽂이가 화면 아래쪽에 그려짐 → "낮은 눈높이에서, 우산꽂이가 위쪽 절반을 채우게"로 구도를 지정
+- **대사 컷이 다음 장면을 먼저 보여 줌** (미스터리 E3-1·E4-1): 문이 열리기 전 줄인데 방 안의 그릇이, 정체를 말하기 전 줄인데 서윤 얼굴이 나옴 → "아직 닫힌 문, 안은 안 보임"처럼 그 줄 시점에서 보이면 안 되는 것을 적음. 19장 중 3장 다시 만듦
+- **개그의 핵심 물건도 위쪽 60%에** (코미디 두부): 손에 든 물건은 화면 아래에 그려지기 쉬워 대사 카드에 가려짐 → "얼굴 높이로 들어 올림"을 적음
 - **기존 그림을 첨부하면 그 그림체가 따라옴**: 새 그림체 시험·기준 그림은 1차 그림을 첨부하지 않음
