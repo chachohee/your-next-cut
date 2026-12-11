@@ -1,5 +1,6 @@
 package com.yournextcut.play.dto;
 
+import com.yournextcut.story.AnswerType;
 import com.yournextcut.story.EndingResult;
 import com.yournextcut.story.MediaType;
 import java.util.List;
@@ -18,10 +19,27 @@ public record SceneResponse(
         @Nullable MediaType mediaType,
         List<Line> dialogue,
         List<ChoiceOption> choices,
-        @Nullable Ending ending) {
+        @Nullable Ending ending,
+        @Nullable Investigation investigation) {
 
     /** 대사 한 줄. mediaUrl: 이 줄부터 바꿔 보여줄 그림 (null이면 앞 그림 그대로, 맨 앞이면 장면 그림) */
     public record Line(@Nullable String speaker, String text, @Nullable String mediaUrl) {
+    }
+
+    /**
+     * 조사 장면 (investigation.md). 단서·자물쇠가 없는 장면은 investigation 자체가 null.
+     * 자물쇠의 정답은 넣지 않음: 서버가 POST /sessions/{id}/unlock에서 비교
+     */
+    public record Investigation(List<HotspotView> hotspots, @Nullable LockView lock) {
+    }
+
+    /** no: 장면 안 순서(1부터). 단서 수첩(브라우저 저장)이 찾은 단서를 이 번호로 기억함 */
+    public record HotspotView(int no, String label, double x, double y, double width, double height,
+                              @Nullable String mediaUrl, @Nullable String text) {
+    }
+
+    public record LockView(String prompt, AnswerType answerType, int answerLength,
+                           double x, double y, double width, double height, List<String> hints) {
     }
 
     public record ChoiceOption(Long id, String key, String label) {

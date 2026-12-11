@@ -145,7 +145,15 @@ export type SceneRequest = {
   ending: { title: string; hint: string | null; result: EndingResult | null; hidden: boolean } | null
 }
 
-export type ValidationRule = 'ALL_REACHABLE' | 'ALL_PATHS_END' | 'CHOICE_COUNT_EQUAL' | 'MEDIA_PRESENT'
+export type ValidationRule =
+  | 'ALL_REACHABLE'
+  | 'ALL_PATHS_END'
+  | 'CHOICE_COUNT_EQUAL'
+  | 'MEDIA_PRESENT'
+  // 조사 장면이 있는 회차에만 (investigation.md 8장)
+  | 'LOCK_HAS_NEXT'
+  | 'HOTSPOT_IN_SAFE_AREA'
+  | 'LOCK_HAS_HINT'
 
 export type GraphValidation = {
   valid: boolean

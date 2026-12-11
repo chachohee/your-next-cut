@@ -1,6 +1,6 @@
 # 조사 장면 (그림 속 단서 찾기)
 
-> 상태: 설계 (2026-12-11). 구현 전. 결정 근거 Notion: [ ] (번호 정하면 적음)
+> 상태: 서버 완료 (2026-12-11, V9). 플레이 화면·관리자 화면은 다음. 결정 근거 Notion: [ ] (번호 정하면 적음)
 > 연결 문서: [ERD](erd.md) · [API](api.md) 3.7·3.9-2·4.1-1·4.2 · [화면](wireframe.md) · 예시 방 [escape-01.md](../01-planning/stories/escape-01.md)
 
 방탈출 게임처럼 **장면 그림을 눌러 단서를 찾고, 단서를 조합해 자물쇠를 풀어야 다음 장면으로 가는** 장면 종류를 추가합니다. 지금의 장면·선택지 그래프는 그대로 두고, 장면 하나에 "조사"를 붙이는 방식입니다.
@@ -47,40 +47,26 @@ flowchart LR
 
 ## 4. 데이터 (V9)
 
+`scene`에 JSON 칸 2개를 더합니다. 대사(`dialogue`)와 같은 방식입니다.
+
 ```mermaid
 erDiagram
-    SCENE ||--o{ SCENE_HOTSPOT : has
-    SCENE ||--o| SCENE_LOCK : has
-    SCENE_HOTSPOT {
-        bigint id PK
-        bigint scene_id FK
-        varchar label "단서 이름, 영역의 대체 텍스트 (예: 단체 사진)"
-        decimal x "그림 기준 % (0~100), 왼쪽 위"
-        decimal y
-        decimal width
-        decimal height
-        varchar media_key "확대 그림, NULL 허용"
-        varchar text "단서 글 (그림이 못 그리는 숫자·글자는 여기)"
-        int sort_order "수첩·키보드 이동 순서"
-    }
-    SCENE_LOCK {
-        bigint scene_id PK "FK, 장면당 자물쇠 1개"
-        varchar answer_type "DIGITS, TEXT"
-        varchar answer "정답. 응답으로 내보내지 않음"
-        int answer_length "입력 칸 수"
-        varchar prompt "예: 금고 비밀번호 4자리"
-        decimal x "자물쇠 영역, 그림 기준 %"
-        decimal y
-        decimal width
-        decimal height
-        json hints "힌트 문장 배열, 순서대로 열림"
+    SCENE {
+        json hotspots "단서 영역 배열, 없으면 NULL"
+        json scene_lock "자물쇠 1개, 없으면 NULL"
     }
 ```
 
+| 칸 | 값 |
+|---|---|
+| `hotspots[]` | `label`(단서 이름, 영역의 대체 텍스트), `x`·`y`·`width`·`height`(그림 기준 %), `mediaKey`(확대 그림, 없어도 됨), `text`(단서 글) |
+| `scene_lock` | `answerType`(`DIGITS`·`TEXT`), `answer`(정답, 응답으로 내보내지 않음), `prompt`(예: 금고 비밀번호 4자리), 영역 4개, `hints`(순서대로 열리는 힌트 배열) |
+
+- **처음 설계(테이블 2개)에서 JSON 칸으로 바꾼 이유**: 단서·자물쇠는 장면과 같이만 읽고 따로 검색하지 않음. 테이블로 나누면 플레이 응답(세션 조회 쿼리 4번, `PlayApiTest`)과 에디터 그래프 조회(3번)에 쿼리가 늘어남. 대사도 같은 이유로 JSON. 장면을 지우면 같이 지워지는 것도 따로 할 일이 없음
+- 사용자 응답의 단서 번호(`no`)는 배열 순서(1부터). 단서 수첩이 이 번호로 찾은 단서를 기억함
 - 좌표는 **그림 기준 %** (`DECIMAL(5,2)`): 화면 크기와 관계없이 같은 자리. 픽셀로 저장하면 기기마다 달라짐
 - 정답은 평문 저장: 비밀번호가 아니라 퍼즐 답이고, 관리자 화면에서 보고 고쳐야 함. **사용자 응답에는 절대 넣지 않음**(아래 6장)
 - 숫자·글자는 그림이 아니라 `text`에: AI 그림은 숫자·글자를 정확히 못 그림(시계 바늘, 개수가 자주 틀림). 그림은 "어디에 무엇이 있다"만 맡고, 정답에 필요한 정보는 확대 시트의 글로 보여줌
-- 장면을 지우면 단서·자물쇠도 같이 지움 (FK `ON DELETE CASCADE`)
 
 ## 5. 그림과 터치 영역 맞추기
 
@@ -107,6 +93,8 @@ erDiagram
 
 - 그래프 조회(4.1)의 장면에 `hotspots`, `lock`(정답 포함)을 같이 내림
 - 저장: `PUT /api/admin/scenes/{id}/investigation` — 장면의 단서 목록 + 자물쇠를 통째로 보냄 (장면 수정과 같은 방식). 권한 `STORY_EDIT`
+  - 영역이 그림 밖(x + 너비 > 100 등)이면 400. 안전 영역 밖은 저장은 되고 공개 전 검증에서 알림 (그리는 중에는 막지 않게)
+  - 숫자 자물쇠 정답에 숫자 외 글자가 있으면 400
 - 에디터 화면: 장면 패널에 "조사" 탭 → 장면 그림 위에서 끌어 사각형 그리기 → 이름·글·확대 그림 입력. 자물쇠는 사각형 하나 + 정답·형식·안내·힌트
   - 키보드로도: 사각형을 고르고 화살표로 이동, Shift+화살표로 크기 (접근성 규칙)
 - 미리보기(`/admin/episodes/:id/preview`): 서버를 거치지 않으므로 그래프 API의 정답으로 화면에서 비교
@@ -126,7 +114,7 @@ erDiagram
 | `HOTSPOT_IN_SAFE_AREA` | 단서·자물쇠 영역이 x 10~90%, y + 높이 ≤ 86% 안에 있음 |
 | `LOCK_HAS_HINT` | 자물쇠마다 힌트가 1개 이상 (막혀서 그만두지 않게) |
 
-기존 규칙(도달 가능, 경로가 엔딩에서 끝남, 선택 횟수 동일, 미디어)은 그대로.
+기존 규칙(도달 가능, 경로가 엔딩에서 끝남, 선택 횟수 동일, 미디어)은 그대로. 세 규칙은 **단서나 자물쇠가 있는 회차에만** 붙음(다른 회차의 검증 패널은 4개 그대로). 장면 정보 쿼리에서 JSON 칸을 같이 읽어 쿼리 수는 그대로
 
 ## 9. 접근성
 
@@ -137,7 +125,7 @@ erDiagram
 
 ## 10. 구현 순서 (PR)
 
-1. **서버**: V9 마이그레이션, 엔티티, 장면 응답에 `investigation`, `POST /unlock`, 자동 진행에서 `SCENE_LOCKED`, 검증 규칙 3개, 관리자 `PUT …/investigation`·그래프 조회. 테스트: 정답이 응답에 없는지, 오답/정답/동시 정답, 공개 후 자물쇠 붙이기 409
+1. **서버** ✅: V9 마이그레이션, 장면 응답에 `investigation`, `POST /unlock`, 자동 진행에서 `SCENE_LOCKED`, 검증 규칙 3개(조사 장면이 있는 회차에만 붙음), 관리자 `PUT …/investigation`·그래프 조회. 테스트: 정답이 응답에 없는지, 오답/정답, 공개 후 자물쇠 붙이기·떼기 409 (`PlayInvestigationApiTest`, `AdminInvestigationApiTest`, `SceneLockTest`)
 2. **플레이 화면**: 조사 모드 막대, 영역 배치(cover 변환), 확대 시트, 입력 시트, 힌트, 수첩(`localStorage`)
 3. **관리자 화면**: 조사 탭, 사각형 그리기, 미리보기
 4. **예시 방**: [escape-01.md](../01-planning/stories/escape-01.md) 그림 만들고 DRAFT로 넣어 미리보기로 확인

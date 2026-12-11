@@ -4,14 +4,21 @@ import com.yournextcut.global.media.MediaUrlResolver;
 import com.yournextcut.play.dto.SceneResponse;
 import com.yournextcut.play.dto.SceneResponse.ChoiceOption;
 import com.yournextcut.play.dto.SceneResponse.Ending;
+import com.yournextcut.play.dto.SceneResponse.HotspotView;
+import com.yournextcut.play.dto.SceneResponse.Investigation;
+import com.yournextcut.play.dto.SceneResponse.LockView;
 import com.yournextcut.play.dto.SceneResponse.Line;
 import com.yournextcut.stat.EndingStatQuery;
 import com.yournextcut.stat.Percentages;
 import com.yournextcut.story.ChoiceRepository;
+import com.yournextcut.story.Hotspot;
 import com.yournextcut.story.Scene;
+import com.yournextcut.story.SceneLock;
 import com.yournextcut.story.SceneRepository;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -42,7 +49,27 @@ class SceneAssembler {
                         .map(l -> new Line(l.speaker(), l.text(), mediaUrlResolver.toUrl(l.mediaKey())))
                         .toList(),
                 choices,
-                scene.isEnding() ? ending(session, scene) : null);
+                scene.isEnding() ? ending(session, scene) : null,
+                investigation(scene));
+    }
+
+    /** 정답(answer)은 옮기지 않음 → 응답 JSON에 나갈 수 없음 */
+    private @Nullable Investigation investigation(Scene scene) {
+        List<Hotspot> hotspots = scene.getHotspots() == null ? List.of() : scene.getHotspots();
+        SceneLock lock = scene.getSceneLock();
+        if (hotspots.isEmpty() && lock == null) {
+            return null;
+        }
+        List<HotspotView> views = IntStream.range(0, hotspots.size())
+                .mapToObj(i -> {
+                    Hotspot h = hotspots.get(i);
+                    return new HotspotView(i + 1, h.label(), h.x(), h.y(), h.width(), h.height(),
+                            mediaUrlResolver.toUrl(h.mediaKey()), h.text());
+                })
+                .toList();
+        LockView lockView = lock == null ? null : new LockView(lock.prompt(), lock.answerType(), lock.answerLength(),
+                lock.x(), lock.y(), lock.width(), lock.height(), lock.hints());
+        return new Investigation(views, lockView);
     }
 
     private Ending ending(PlaySession session, Scene scene) {

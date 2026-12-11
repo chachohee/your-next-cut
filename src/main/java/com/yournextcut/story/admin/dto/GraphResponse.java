@@ -3,9 +3,11 @@ package com.yournextcut.story.admin.dto;
 import com.yournextcut.story.Choice;
 import com.yournextcut.story.EndingResult;
 import com.yournextcut.story.Episode;
+import com.yournextcut.story.Hotspot;
 import com.yournextcut.story.MediaType;
 import com.yournextcut.story.PublishStatus;
 import com.yournextcut.story.Scene;
+import com.yournextcut.story.SceneLock;
 import java.util.List;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
@@ -44,7 +46,9 @@ public record GraphResponse(
             @Nullable String endingTitle,
             @Nullable String endingHint,
             @Nullable EndingResult endingResult,
-            boolean isHiddenEnding) {
+            boolean isHiddenEnding,
+            List<HotspotItem> hotspots,
+            @Nullable SceneLock lock) {
 
         public static SceneItem of(Scene s, Function<String, String> mediaUrl) {
             List<LineItem> lines = s.getDialogue() == null ? List.of() : s.getDialogue().stream()
@@ -53,8 +57,21 @@ public record GraphResponse(
             return new SceneItem(s.getId(), s.getCode(), s.getSummary(), lines, s.getMediaKey(),
                     mediaUrl.apply(s.getMediaKey()), s.getMediaType(),
                     s.getNextScene() == null ? null : s.getNextScene().getId(),
-                    s.isEnding(), s.getEndingTitle(), s.getEndingHint(), s.getEndingResult(), s.isHiddenEnding());
+                    s.isEnding(), s.getEndingTitle(), s.getEndingHint(), s.getEndingResult(), s.isHiddenEnding(),
+                    hotspots(s.getHotspots(), mediaUrl), s.getSceneLock());
         }
+
+        private static List<HotspotItem> hotspots(@Nullable List<Hotspot> hotspots, Function<String, String> mediaUrl) {
+            return hotspots == null ? List.of() : hotspots.stream()
+                    .map(h -> new HotspotItem(h.label(), h.x(), h.y(), h.width(), h.height(), h.mediaKey(),
+                            mediaUrl.apply(h.mediaKey()), h.text()))
+                    .toList();
+        }
+    }
+
+    /** 조사 장면 단서 (에디터용, mediaUrl은 확대 그림 미리보기). 자물쇠는 정답까지 그대로 (관리자만 봄) */
+    public record HotspotItem(String label, double x, double y, double width, double height,
+                              @Nullable String mediaKey, @Nullable String mediaUrl, @Nullable String text) {
     }
 
     /** 대사 한 줄. mediaKey가 있으면 이 줄부터 그 그림 (mediaUrl은 에디터 미리보기용) */

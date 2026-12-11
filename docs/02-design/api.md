@@ -52,8 +52,8 @@
 | `SESSION_FINISHED` | 409 | 이미 엔딩에 도달한 세션에 선택 |
 | `CHOICE_NOT_IN_CURRENT_SCENE` | 400 | 현재 장면의 선택지가 아님 (건너뛰기·중복 요청 방지) |
 | `SCENE_NOT_AUTO_ADVANCE` | 400 | 선택지가 있는 장면에서 자동 진행(3.9-1)을 요청함 |
-| `SCENE_LOCKED` | 400 | (설계) 자물쇠가 있는 장면에서 자동 진행을 요청함 → 정답(3.9-2)으로만 넘어감 |
-| `SCENE_NOT_LOCKED` | 400 | (설계) 자물쇠가 없는 장면에 정답을 보냄 |
+| `SCENE_LOCKED` | 400 | 자물쇠가 있는 장면에서 자동 진행을 요청함 → 정답(3.9-2)으로만 넘어감 |
+| `SCENE_NOT_LOCKED` | 400 | 자물쇠가 없는 장면에 정답을 보냄 |
 | `GRAPH_INVALID` | 409 | 검증을 통과하지 못한 회차를 공개하려 함 |
 | `EPISODE_PUBLISHED` | 409 | 공개된 회차의 구조(장면·선택지 추가/삭제, 연결 변경)를 바꾸려 함 |
 | `SCENE_CODE_DUPLICATE` | 409 | 관리자: 같은 회차에 이미 있는 장면 번호 |
@@ -72,7 +72,7 @@
 | 01 홈 | `GET /genres`, `GET /stories?genre=` |
 | 02 작품 상세 | `GET /stories/{storyId}`, `GET /episodes/{episodeId}/sessions/current` (이어보기) |
 | 03 플레이 | `POST /episodes/{episodeId}/sessions`, `GET /sessions/{sessionId}`, `POST /sessions/{sessionId}/advance` (자동 진행) |
-| 03 플레이 · 조사 모드 (설계) | (03 응답의 `scene.investigation`), `POST /sessions/{sessionId}/unlock` (자물쇠) |
+| 03 플레이 · 조사 모드 | (03 응답의 `scene.investigation`), `POST /sessions/{sessionId}/unlock` (자물쇠) |
 | 04 선택 | (03 응답에 선택지 포함) |
 | 05 선택 결과 | `POST /sessions/{sessionId}/choices` |
 | 06 엔딩 | (05 응답의 다음 장면이 엔딩이면 엔딩 정보 포함) |
@@ -206,10 +206,10 @@
 - 대사 줄의 `mediaUrl`: **이 줄부터 바꿔 보여줄 그림**(이미지만). null이면 앞 줄의 그림, 앞에도 없으면 장면 `mediaUrl`. 한 장면의 대사가 길어도 그림이 멈춰 있지 않게 장면 안에서 컷을 바꿈. 프론트는 지금 장면의 줄 그림을 미리 받아 두고, 그림이 바뀌는 줄에서 앞 그림 위로 겹쳐 나타나게 함(움직임 줄이기면 바로). 다음 장면의 그림은 첫 줄 기준으로 미리 받음
 - `episode`: 새로고침·이어보기로 플레이 화면에 바로 들어와도 테마 색(대표 장르)·나가기 링크(작품)·상단 표시(제목·회차)·처음부터 다시(회차)를 알 수 있게 내립니다. 세션 조회는 세션·장면·회차·작품·장르를 한 번에 가져와 쿼리 4번 (`PlayApiTest`)
 - `summary`: 장면 한 줄 요약. 장면 이미지의 대체 텍스트로 씁니다 ([compliance.md](../01-planning/compliance.md) 13)
-- `investigation` (설계, [investigation.md](investigation.md)): 조사 장면이면 단서·자물쇠, 아니면 null. **정답은 내리지 않음**
+- `investigation` ([investigation.md](investigation.md)): 조사 장면이면 단서·자물쇠, 아니면 null. **정답은 내리지 않음**
   ```json
   "investigation": {
-    "hotspots": [ { "id": 7, "label": "사진 액자", "x": 62.5, "y": 30.0, "width": 14.0, "height": 10.0,
+    "hotspots": [ { "no": 1, "label": "사진 액자", "x": 62.5, "y": 30.0, "width": 14.0, "height": 10.0,
                     "mediaUrl": null, "text": "뒷면: 생일 케이크 모음 — 도윤 3월 2일 · 민서 11월 27일" } ],
     "lock": { "prompt": "금고 비밀번호 4자리", "answerType": "DIGITS", "answerLength": 4,
               "x": 40.0, "y": 20.0, "width": 18.0, "height": 12.0, "hints": ["…", "…", "…"] }
@@ -279,7 +279,7 @@
 - 선택지가 있는 장면이면 400 `SCENE_NOT_AUTO_ADVANCE`. 소유자·종료·동시 요청 규칙은 3.9와 같습니다.
 - 처음 명세에는 "자동 진행"만 있고 다음 장면을 저장할 곳과 이동 방법이 없어서 추가했습니다 (ERD `scene.next_scene_id`, V4).
 
-### 3.9-2 자물쇠 풀기 — `POST /api/sessions/{sessionId}/unlock` (설계)
+### 3.9-2 자물쇠 풀기 — `POST /api/sessions/{sessionId}/unlock`
 조사 장면의 자물쇠 정답을 확인합니다. 규칙 전체는 [investigation.md](investigation.md) 6장.
 
 ```json
@@ -294,7 +294,8 @@
 ```
 - 비교 전 정규화: 공백 제거, NFC, 영문 소문자. 숫자형에 숫자 외 글자가 있으면 오답
 - 오답은 게임 결과라 4xx가 아니라 200. 시도 횟수 제한 없음 (계정·다른 사람 데이터와 무관)
-- 시도마다 `UNLOCK` 이벤트(`sceneId`, `correct`). 입력한 답은 남기지 않음
+- 시도마다 `UNLOCK` 이벤트(`sessionId`, `sceneId`, `correct`). 입력한 답은 남기지 않음
+- `answer`는 100자까지, 없으면 400 `INVALID_REQUEST`
 - 자물쇠 없는 장면이면 400 `SCENE_NOT_LOCKED`. 소유자·종료·동시 요청 규칙은 3.9와 같음
 
 ### 3.10 엔딩 도감 — `GET /api/me/endings?storyId=2`
@@ -645,7 +646,7 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 
 구조를 바꾸는 편집은 회차 행을 잠그고(`SELECT … FOR UPDATE`) 합니다. 공개(4.2)도 같은 행을 잠가서, 공개 검증 중에 다른 탭에서 그래프를 바꿔 검증한 그래프와 공개된 그래프가 달라지는 일을 막습니다.
 
-### 4.1-1 조사 장면 저장 — `PUT /api/admin/scenes/{id}/investigation` (설계)
+### 4.1-1 조사 장면 저장 — `PUT /api/admin/scenes/{id}/investigation`
 장면의 단서 목록과 자물쇠를 통째로 보냅니다(장면 수정과 같은 방식). 그래프 조회(4.1)의 장면에 `hotspots`, `lock`(정답 포함)을 같이 내립니다. 권한 `STORY_EDIT`.
 ```json
 { "hotspots": [ { "label": "사진 액자", "x": 62.5, "y": 30.0, "width": 14.0, "height": 10.0, "mediaKey": null, "text": "…" } ],
@@ -653,7 +654,9 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
             "x": 40.0, "y": 20.0, "width": 18.0, "height": 12.0, "hints": ["…"] } }
 ```
 - 공개 뒤에도 단서·자물쇠 내용은 고칠 수 있음. 자물쇠를 붙이거나 떼면 409 `EPISODE_PUBLISHED` (플레이 흐름이 바뀜)
-- 좌표는 그림 기준 % (0~100)
+- 좌표는 그림 기준 % (0~100). 영역이 그림 밖이면(x + 너비 > 100 등) 400. 단서 20개, 힌트 5개, 정답 30자까지
+- 확대 그림 `mediaKey`는 `scenes/이름.webp|png|jpg`(이미지만). 숫자 자물쇠 정답에 숫자 외 글자가 있으면 400
+- 자물쇠를 떼려면 `"lock": null`, 단서를 모두 지우려면 `"hotspots": []`
 
 ### 4.2 그래프 검증 — `GET /api/admin/episodes/{id}/validation`
 저장할 때마다 에디터가 호출해 하단 패널에 보여줍니다. 쿼리는 회차 + 3번(장면 정보, 도달 가능 장면, 경로 요약).
@@ -676,9 +679,9 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 | `ALL_PATHS_END` | 막다른 장면 없이 모든 경로가 엔딩에서 끝나고, 순환이 없다. 비엔딩 장면은 선택지 또는 `next_scene_id` 중 하나만 있다 | 선택지·다음 장면 없는 비엔딩 장면 조회 + 재귀 CTE 깊이 제한 |
 | `CHOICE_COUNT_EQUAL` | 어느 경로든 선택 횟수가 같다 (기획 규칙: 1화 3회) | 재귀 CTE로 경로별 깊이 계산 |
 | `MEDIA_PRESENT` | 모든 장면에 이미지·영상이 있다 | `media_key IS NULL` 조회 |
-| `LOCK_HAS_NEXT` (설계) | 자물쇠 장면은 `next_scene_id`가 있고 선택지·엔딩이 아님 | 조사 장면 ([investigation.md](investigation.md) 8장) |
-| `HOTSPOT_IN_SAFE_AREA` (설계) | 단서·자물쇠 영역이 x 10~90%, y + 높이 ≤ 86% | 휴대폰에서 그림 좌우가 잘려도 보이게 |
-| `LOCK_HAS_HINT` (설계) | 자물쇠마다 힌트 1개 이상 | |
+| `LOCK_HAS_NEXT` | 자물쇠 장면은 `next_scene_id`가 있고 선택지·엔딩이 아님 | 조사 장면 ([investigation.md](investigation.md) 8장) |
+| `HOTSPOT_IN_SAFE_AREA` | 단서·자물쇠 영역이 x 10~90%, y + 높이 ≤ 86% | 휴대폰에서 그림 좌우가 잘려도 보이게 |
+| `LOCK_HAS_HINT` | 자물쇠마다 힌트 1개 이상 | 조사 장면 세 규칙은 단서·자물쇠가 있는 회차에만 붙음 |
 
 - 간선은 선택지와 자동 진행(`next_scene_id`) 두 종류. 선택 횟수는 선택지만 셈
 - 도달 가능: 재귀 CTE를 `UNION`(중복 제거)으로 → 순환이 있어도 끝남
@@ -746,6 +749,7 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 | `play_session` | `current_scene_id` | 3.9에서 "현재 장면의 선택지인지" 확인. 없으면 매번 `choice_log` 마지막 줄을 따라가야 함 |
 | `visitor` | `first_utm_medium`, `first_utm_campaign` | 릴스별 유입 구분 (KPI 유입 수) |
 | `choice` | `choice_key` (A, B) | 선택 버튼의 A/B 표시 |
+| `scene` | `hotspots`, `scene_lock` (JSON, V9) | 조사 장면의 단서·자물쇠 ([investigation.md](investigation.md)) |
 | `member` (새 테이블, V7) | `provider`, `provider_user_id`, `visitor_id`(대표 방문자), 동의 시각 3개, `last_login_at` | 회원 로그인 (3.12~3.15) |
 
 ## 6. 결정 사항
