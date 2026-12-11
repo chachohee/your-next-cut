@@ -106,6 +106,9 @@ export type SceneLock = Area & {
 
 export type Investigation = { hotspots: Hotspot[]; lock?: SceneLock | null }
 
+/** 맞으면 다음 장면(PlayResponse와 같은 필드), 틀리면 correct만 */
+export type UnlockResponse = { correct: true; sessionId: number; scene: Scene; progress: Progress } | { correct: false }
+
 export type Progress = { choicesMade: number; totalChoices: number }
 
 /** 플레이 중인 작품 정보: 테마 색, 나가기 링크, 상단 표시 */
