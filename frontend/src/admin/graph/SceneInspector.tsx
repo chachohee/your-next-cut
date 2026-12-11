@@ -11,6 +11,7 @@ import {
 } from '../api'
 import type { EndingResult, EpisodeGraph, GraphChoice, GraphScene, SceneRequest } from '../types'
 import { MediaUploadButton } from '../MediaUploadButton'
+import { InvestigationEditor } from './InvestigationEditor'
 import { formatDialogue, hasDanglingImage, parseDialogue } from './layout'
 
 type Props = {
@@ -319,10 +320,12 @@ export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange
   const structureLocked = published
   const hasChoices = graph.choices.some((c) => c.fromSceneId === scene.id)
   const dirty = JSON.stringify(toRequest(form)) !== JSON.stringify(toRequest(toForm(scene)))
+  // 조사 편집은 따로 저장 → 둘 중 하나라도 저장 전이면 다른 장면으로 옮길 때 확인
+  const [investigationDirty, setInvestigationDirty] = useState(false)
 
   useEffect(() => {
-    onDirtyChange(dirty)
-  }, [dirty, onDirtyChange])
+    onDirtyChange(dirty || investigationDirty)
+  }, [dirty, investigationDirty, onDirtyChange])
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -523,6 +526,17 @@ export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange
           canEdit={canEdit}
           structureLocked={structureLocked}
           onChanged={() => onChanged()}
+        />
+      )}
+
+      {!scene.isEnding && (
+        <InvestigationEditor
+          graph={graph}
+          scene={scene}
+          canEdit={canEdit}
+          onChanged={() => onChanged()}
+          onDirtyChange={setInvestigationDirty}
+          notify={notify}
         />
       )}
 

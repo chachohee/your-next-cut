@@ -3,7 +3,10 @@ import { Link, useParams } from 'react-router'
 import { SceneFrame } from '../../components/SceneFrame'
 import { useApi } from '../../hooks/useApi'
 import { frameAt } from '../../media'
+import type { Investigation } from '../../api/types'
 import { DialogueCard } from '../../pages/play/DialogueCard'
+import { answerLength, answerMatches } from '../../pages/play/investigation/answer'
+import { InvestigationView } from '../../pages/play/investigation/InvestigationView'
 import '../../pages/play/PlayPage.css'
 import { themeOf } from '../../theme'
 import { errorMessage, fetchAdminStory, fetchGraph } from '../api'
@@ -14,6 +17,25 @@ import { useAdminTitle } from '../useAdminTitle'
 const RESULT_LABEL: Record<EndingResult, string> = { CORRECT: '정답 ✓', PARTIAL: '부분 정답 △', WRONG: '오답 ✗' }
 
 type Position = { sceneId: number; line: number }
+
+/** 그래프의 단서·자물쇠를 플레이 화면 모양으로 (정답 빼고). 없으면 null */
+function toInvestigation(scene: GraphScene): Investigation | null {
+  if (scene.hotspots.length === 0 && !scene.lock) return null
+  const { lock } = scene
+  return {
+    hotspots: scene.hotspots.map((h, i) => ({ ...h, no: i + 1 })),
+    lock: lock && {
+      prompt: lock.prompt,
+      answerType: lock.answerType,
+      answerLength: answerLength(lock.answer),
+      x: lock.x,
+      y: lock.y,
+      width: lock.width,
+      height: lock.height,
+      hints: lock.hints,
+    },
+  }
+}
 
 /**
  * 공개 전(DRAFT) 회차를 관리자가 직접 플레이해 보는 화면 (wireframe.md 관리자 미리보기).
@@ -26,15 +48,19 @@ function Preview({ graph, genreCode }: { graph: EpisodeGraph; genreCode: string 
   const start = graph.startSceneId
   const [pos, setPos] = useState<Position | null>(start ? { sceneId: start, line: 0 } : null)
   const [path, setPath] = useState<string[]>(() => (start && scenes.get(start) ? [scenes.get(start)!.code] : []))
+  // 조사 장면에서 '계속'을 눌렀는지 (자물쇠 없는 조사 장면 → 선택지·다음 장면 버튼)
+  const [investigated, setInvestigated] = useState(false)
 
   const restart = () => {
     if (!start) return
     setPos({ sceneId: start, line: 0 })
     setPath([scenes.get(start)?.code ?? '?'])
+    setInvestigated(false)
   }
   const goTo = (sceneId: number) => {
     setPos({ sceneId, line: 0 })
     setPath((p) => [...p, scenes.get(sceneId)?.code ?? '?'])
+    setInvestigated(false)
   }
 
   const scene: GraphScene | undefined = pos ? scenes.get(pos.sceneId) : undefined
@@ -44,9 +70,23 @@ function Preview({ graph, genreCode }: { graph: EpisodeGraph; genreCode: string 
   const inDialogue = scene !== undefined && pos !== null && pos.line < scene.dialogue.length
 
   const frame = scene && pos ? frameAt(scene, pos.line) : undefined
+  const investigation = scene && !scene.isEnding ? toInvestigation(scene) : null
+  const investigating = scene !== undefined && !inDialogue && investigation !== null && !investigated
 
-  let after: 'line' | 'choice' | 'advance' = 'advance'
+  /** 미리보기는 서버를 거치지 않으므로 그래프의 정답과 화면에서 비교 (사용자 플레이는 서버가 비교) */
+  const tryUnlock = async (input: string) => {
+    const lock = scene?.lock
+    if (!lock || !answerMatches(lock.answerType, lock.answer, input)) return false
+    if (scene?.nextSceneId) {
+      const nextId = scene.nextSceneId
+      setTimeout(() => goTo(nextId), 700)
+    }
+    return true
+  }
+
+  let after: 'line' | 'choice' | 'advance' | 'investigate' = 'advance'
   if (scene && pos && pos.line < scene.dialogue.length - 1) after = 'line'
+  else if (investigation) after = 'investigate'
   else if (choices.length > 0) after = 'choice'
 
   return (
@@ -112,7 +152,23 @@ function Preview({ graph, genreCode }: { graph: EpisodeGraph; genreCode: string 
                 </>
               )}
 
-              {!inDialogue && <AfterDialogue scene={scene} choices={choices} onGo={goTo} onRestart={restart} />}
+              {investigating && investigation && (
+                <InvestigationView
+                  key={scene.id}
+                  sessionId={null}
+                  sceneId={scene.id}
+                  investigation={investigation}
+                  imageUrl={frame?.type === 'IMAGE' ? (frame.url ?? null) : null}
+                  busy={false}
+                  continueLabel={choices.length > 0 ? '선택하기' : '계속'}
+                  onContinue={() => setInvestigated(true)}
+                  onUnlock={tryUnlock}
+                />
+              )}
+
+              {!inDialogue && !investigating && (
+                <AfterDialogue scene={scene} choices={choices} onGo={goTo} onRestart={restart} />
+              )}
             </>
           )}
         </div>

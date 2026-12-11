@@ -7,7 +7,8 @@ import { Sheet } from './Sheet'
 import './Investigation.css'
 
 type Props = {
-  sessionId: number
+  /** 수첩을 저장할 세션. 관리자 미리보기는 null → 저장하지 않음 */
+  sessionId: number | null
   sceneId: number
   investigation: Investigation
   /** 지금 보이는 장면 그림. 영역을 그림 위 같은 자리에 두려고 원래 크기를 읽음 */
@@ -33,7 +34,9 @@ export function InvestigationView(props: Props) {
   const layerRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState<Size | null>(null)
   const [image, setImage] = useState<Size>(DEFAULT_IMAGE)
-  const [notes, setNotes] = useState<CaseNotes>(() => readCaseNotes(sessionId, sceneId))
+  const [notes, setNotes] = useState<CaseNotes>(() =>
+    sessionId === null ? { found: [], hints: 0 } : readCaseNotes(sessionId, sceneId),
+  )
   const [open, setOpen] = useState<Open>(null)
 
   // 화면 크기: 회전·주소창 접힘에도 다시 계산
@@ -59,7 +62,7 @@ export function InvestigationView(props: Props) {
 
   const save = (next: CaseNotes) => {
     setNotes(next)
-    writeCaseNotes(sessionId, sceneId, next)
+    if (sessionId !== null) writeCaseNotes(sessionId, sceneId, next)
   }
 
   const look = (hotspot: Hotspot) => {

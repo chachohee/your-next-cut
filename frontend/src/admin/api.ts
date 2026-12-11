@@ -12,6 +12,7 @@ import type {
   GraphChoice,
   GraphScene,
   GraphValidation,
+  InvestigationRequest,
   SceneRequest,
   StoryRequest,
 } from './types'
@@ -112,6 +113,8 @@ export const createScene = (episodeId: number, body: SceneRequest) =>
   adminApi<GraphScene>('POST', `/episodes/${episodeId}/scenes`, body)
 export const updateScene = (id: number, body: SceneRequest) => adminApi<void>('PATCH', `/scenes/${id}`, body)
 export const deleteScene = (id: number) => adminApi<void>('DELETE', `/scenes/${id}`)
+export const updateInvestigation = (id: number, body: InvestigationRequest) =>
+  adminApi<void>('PUT', `/scenes/${id}/investigation`, body)
 export const createChoice = (sceneId: number, toSceneId: number, label: string) =>
   adminApi<GraphChoice>('POST', `/scenes/${sceneId}/choices`, { toSceneId, label })
 export const updateChoice = (id: number, toSceneId: number, label: string) =>
