@@ -101,7 +101,7 @@ export function LockSheet({ lock, busy, onTry, onClose }: Props) {
             </button>
           </div>
         )}
-        <p className="t-body lock-sheet__result" role="status">
+        <p className={`t-body lock-sheet__result ${result === 'opened' ? 'is-opened' : ''}`} role="status">
           {result === 'wrong' && '덜컥. 열리지 않는다.'}
           {result === 'opened' && '철컥. 열렸다.'}
           {result === 'idle' && busy && '확인하는 중…'}

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { readCaseNotes, writeCaseNotes, type CaseNotes } from '../../../api/caseNotes'
 import type { Hotspot, Investigation } from '../../../api/types'
+import { ClueZoom } from './ClueZoom'
 import { coverRect, DEFAULT_IMAGE, type Size } from './coverRect'
 import { LockSheet } from './LockSheet'
 import { Sheet } from './Sheet'
@@ -22,11 +23,13 @@ type Props = {
   onReread?: () => void
 }
 
-type Open = { kind: 'clue'; hotspot: Hotspot } | { kind: 'notes' } | { kind: 'hints' } | { kind: 'lock' } | null
+type Rect = { left: number; top: number; width: number; height: number }
+
+type Open = { kind: 'clue'; hotspot: Hotspot; stage: Rect; spot: Rect; isNew: boolean } | { kind: 'notes' } | { kind: 'hints' } | { kind: 'lock' } | null
 
 /**
  * 조사 모드 (investigation.md 3장, wireframe.md 조사 장면). 대사를 다 본 뒤 그림을 눌러 단서를 찾음.
- * 영역은 찾기 전후 모두 그림에 표시하지 않음(몰입, 2026-12-12 피드백). 찾은 개수는 아래 막대, 내용은 수첩. 영역은 진짜 버튼이라 키보드(Tab)·화면 읽기 프로그램으로도 찾을 수 있음
+ * 영역은 찾기 전후 모두 그림에 표시하지 않음(몰입, 2026-12-12 피드백). PC는 마우스를 올리면 살짝 빛남, 누르면 그림이 그 물건 쪽으로 확대(ClueZoom, 2026-12-12 2차 피드백). 찾은 개수는 아래 막대, 내용은 수첩. 영역은 진짜 버튼이라 키보드(Tab)·화면 읽기 프로그램으로도 찾을 수 있음
  */
 export function InvestigationView(props: Props) {
   const { sessionId, sceneId, investigation, imageUrl, busy, onContinue, continueLabel, onUnlock, onReread } = props
@@ -66,8 +69,12 @@ export function InvestigationView(props: Props) {
   }
 
   const look = (hotspot: Hotspot) => {
-    if (!notes.found.includes(hotspot.no)) save({ ...notes, found: [...notes.found, hotspot.no] })
-    setOpen({ kind: 'clue', hotspot })
+    const layer = layerRef.current
+    if (!layer || !box) return
+    const isNew = !notes.found.includes(hotspot.no)
+    if (isNew) save({ ...notes, found: [...notes.found, hotspot.no] })
+    const { left, top, width, height } = layer.getBoundingClientRect()
+    setOpen({ kind: 'clue', hotspot, stage: { left, top, width, height }, spot: coverRect(hotspot, image, box), isNew })
   }
 
   const found = hotspots.filter((h) => notes.found.includes(h.no))
@@ -104,7 +111,12 @@ export function InvestigationView(props: Props) {
 
       <nav className="case-bar" aria-label="조사">
         <p className="case-bar__count t-label-sm" aria-live="polite">
-          단서 {found.length} / {hotspots.length}
+          단서{' '}
+          {/* 찾을 때마다 숫자가 톡 튐: key가 바뀌면 애니메이션을 다시 시작 */}
+          <span key={found.length} className={found.length > 0 ? 'case-bar__found' : undefined}>
+            {found.length}
+          </span>{' '}
+          / {hotspots.length}
         </p>
         <div className="case-bar__actions">
           {onReread && (
@@ -133,10 +145,14 @@ export function InvestigationView(props: Props) {
       </nav>
 
       {open?.kind === 'clue' && (
-        <Sheet label={`CLUE ${open.hotspot.no}`} title={open.hotspot.label} onClose={() => setOpen(null)}>
-          {open.hotspot.mediaUrl && <img className="case-sheet__image" src={open.hotspot.mediaUrl} alt="" />}
-          {open.hotspot.text && <p className="t-body case-sheet__text">{open.hotspot.text}</p>}
-        </Sheet>
+        <ClueZoom
+          hotspot={open.hotspot}
+          imageUrl={imageUrl}
+          stage={open.stage}
+          spot={open.spot}
+          isNew={open.isNew}
+          onClose={() => setOpen(null)}
+        />
       )}
 
       {open?.kind === 'notes' && (
