@@ -288,9 +288,15 @@
   gap: var(--space-12);
 }
 
+/* <button>과 <a>(Link) 모두 같은 모양: 링크는 기본이 인라인이라 flex로 글자를 세로 가운데에 둠 */
 .admin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 40px;
   padding: 0 var(--space-16);
+  color: var(--ink);
+  text-decoration: none;
   border: 1.5px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
