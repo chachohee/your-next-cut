@@ -110,7 +110,7 @@ function Preview({ graph, genreCode }: { graph: EpisodeGraph; genreCode: string 
       <p className="t-caption muted">저장된 내용으로 재생해요. 플레이 기록·선택 비율에는 남지 않아요.</p>
 
       <div className="preview__body">
-        <div className={`play-screen preview__phone is-${inDialogue ? 'dialogue' : 'choice'}`} data-theme={themeOf(genreCode)}>
+        <div className={`play-screen preview__phone is-${inDialogue ? 'dialogue' : investigating ? 'investigate' : 'choice'}`} data-theme={themeOf(genreCode)}>
           {!scene ? (
             <p className="preview__notice t-caption" role="alert">
               {start ? '시작 장면을 찾지 못했어요.' : '시작 장면이 없어요. 에디터에서 정해 주세요.'}
