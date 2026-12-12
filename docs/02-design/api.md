@@ -56,6 +56,7 @@
 | `SCENE_NOT_LOCKED` | 400 | 자물쇠가 없는 장면에 정답을 보냄 |
 | `GRAPH_INVALID` | 409 | 검증을 통과하지 못한 회차를 공개하려 함 |
 | `EPISODE_PUBLISHED` | 409 | 공개된 회차의 구조(장면·선택지 추가/삭제, 연결 변경)를 바꾸려 함 |
+| `STORY_STATUS_CONFLICT` | 409 | 공개(PUBLISHED)가 아닌 작품을 비공개로, 비공개(HIDDEN)가 아닌 작품을 다시 공개하려 함 |
 | `SCENE_CODE_DUPLICATE` | 409 | 관리자: 같은 회차에 이미 있는 장면 번호 |
 | `GENRE_CODE_DUPLICATE` | 409 | 관리자: 이미 있는 장르 code |
 | `GENRE_IN_USE` | 409 | 관리자: 작품이 쓰는 장르 삭제 |
@@ -472,6 +473,7 @@
 | PATCH / DELETE | `/genres/{id}` | 이름·순서 수정, 삭제 (작품이 있으면 409) (4.0-1) |
 | GET / POST | `/stories` | 작품 목록(DRAFT 포함)·생성 |
 | GET / PATCH | `/stories/{id}` | 작품 조회·수정 (장르 태그, 대표 장르 포함) (4.0-2) |
+| POST | `/stories/{id}/hide`, `/stories/{id}/show` | 작품 비공개·다시 공개 (4.0-2) |
 | POST | `/stories/{id}/episodes` | 회차 생성 (4.0-2) |
 | PATCH | `/episodes/{id}` | 회차 제목 수정 (공개 뒤에도 가능) |
 | GET | `/episodes/{id}/graph` | 에디터 화면 전체: 장면(노드) + 선택지(간선) |
@@ -509,7 +511,7 @@ POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 | 권한 | 바꾸는 요청(POST·PUT·PATCH·DELETE)에 필요 |
 |---|---|
 | `STORY_EDIT` 작품 편집 | `/stories/**`, `/episodes/**`(공개 제외), `/scenes/**`, `/choices/**`, `/media/**` |
-| `EPISODE_PUBLISH` 회차 공개 | `POST /episodes/{id}/publish` |
+| `EPISODE_PUBLISH` 회차 공개 | `POST /episodes/{id}/publish`, `POST /stories/{id}/hide`, `POST /stories/{id}/show` (공개 여부를 정하는 요청) |
 | `GENRE_MANAGE` 장르 관리 | `/genres/**` |
 | `METRICS_VIEW` 운영 지표 보기 | `GET /metrics` (조회지만 권한 필요) |
 | (루트만) | `/accounts/**`, `/audit-logs` (조회도 루트만) |
@@ -584,6 +586,8 @@ GET   /api/admin/stories/{id}   → {"id", "title", "logline", "status", "primar
 PATCH /api/admin/stories/{id}   POST와 같은 본문 (화면 값을 통째로) → 204
 POST  /api/admin/stories/{id}/episodes  {"title": "2화"} → 201 {"id", "episodeNo": 2, "title", "status": "DRAFT", "publishedAt": null}
 PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
+POST  /api/admin/stories/{id}/hide  → 204   (PUBLISHED → HIDDEN)
+POST  /api/admin/stories/{id}/show  → 204   (HIDDEN → PUBLISHED)
 ```
 - 새 작품·회차는 `DRAFT` (사용자에게 404). 공개는 그래프 검증을 통과한 회차의 공개 API로만 (4.2)
 - 대표 장르는 `genreCodes`에 없어도 태그에 자동으로 들어감. 없는 장르는 400 `"없는 장르: NOPE, ZZZ"`
@@ -591,6 +595,7 @@ PATCH /api/admin/episodes/{id}  {"title": "..."} → 204
 - 목록은 DRAFT 포함, 쿼리 2번 (작품 + 회차 수 GROUP BY)
 - 작품 표지: 본문에 `coverKey` (`covers/이름.webp|png|jpg`, 4.3 key 형식). 상세 응답에 `coverKey`, `coverUrl`
 - 작품은 첫 회차가 공개될 때 같이 공개됨 (4.2)
+- **작품 비공개(HIDDEN)**: 공개한 작품을 사용자 화면에서 내림. 사용자 조회(목록·상세·장르 수·보관함·엔딩 도감·플레이 시작)는 모두 작품 `status = PUBLISHED`로 거르므로 같이 빠짐(404). 회차 상태·플레이 기록·엔딩 도감 기록은 그대로라 다시 공개하면 이어짐. 비공개 중에 새 회차를 공개해도 작품은 비공개 그대로. 상태가 맞지 않으면 409 `STORY_STATUS_CONFLICT`. 이미 시작한 세션의 선택은 막지 않음
 
 ### 4.1 그래프 조회 — `GET /api/admin/episodes/{id}/graph`
 

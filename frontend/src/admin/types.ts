@@ -1,4 +1,5 @@
-export type PublishStatus = 'DRAFT' | 'PUBLISHED'
+/** HIDDEN은 작품만 (공개했다가 사용자 화면에서 내린 상태) */
+export type PublishStatus = 'DRAFT' | 'PUBLISHED' | 'HIDDEN'
 
 export type AdminGenre = {
   id: number

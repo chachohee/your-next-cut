@@ -46,6 +46,18 @@ public class AdminStoryController {
         adminStoryService.update(id, request);
     }
 
+    @PostMapping("/stories/{id}/hide")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void hide(@PathVariable Long id) {
+        adminStoryService.hide(id);
+    }
+
+    @PostMapping("/stories/{id}/show")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void show(@PathVariable Long id) {
+        adminStoryService.show(id);
+    }
+
     @PostMapping("/stories/{id}/episodes")
     @ResponseStatus(HttpStatus.CREATED)
     public AdminStoryDetailResponse.EpisodeItem createEpisode(

@@ -97,7 +97,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/admin/**").hasAuthority(ADMIN)
                         .requestMatchers("/api/admin/me", "/api/admin/me/**").hasAuthority(ADMIN)
                         // 바꾸는 요청: 기능별 권한
-                        .requestMatchers(HttpMethod.POST, "/api/admin/episodes/*/publish")
+                        // 공개 여부를 정하는 요청: 회차 공개, 작품 비공개·다시 공개
+                        .requestMatchers(HttpMethod.POST, "/api/admin/episodes/*/publish",
+                                "/api/admin/stories/*/hide", "/api/admin/stories/*/show")
                         .hasAuthority(AdminPermission.EPISODE_PUBLISH.authority())
                         .requestMatchers("/api/admin/genres/**").hasAuthority(AdminPermission.GENRE_MANAGE.authority())
                         .requestMatchers("/api/admin/stories/**", "/api/admin/episodes/**", "/api/admin/scenes/**",
