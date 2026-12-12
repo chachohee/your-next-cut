@@ -26,7 +26,7 @@ type Open = { kind: 'clue'; hotspot: Hotspot } | { kind: 'notes' } | { kind: 'hi
 
 /**
  * 조사 모드 (investigation.md 3장, wireframe.md 조사 장면). 대사를 다 본 뒤 그림을 눌러 단서를 찾음.
- * 영역은 보이지 않고(찾는 재미) 찾은 단서에만 ✓. 영역은 진짜 버튼이라 키보드(Tab)·화면 읽기 프로그램으로도 찾을 수 있음
+ * 영역은 찾기 전후 모두 그림에 표시하지 않음(몰입, 2026-12-12 피드백). 찾은 개수는 아래 막대, 내용은 수첩. 영역은 진짜 버튼이라 키보드(Tab)·화면 읽기 프로그램으로도 찾을 수 있음
  */
 export function InvestigationView(props: Props) {
   const { sessionId, sceneId, investigation, imageUrl, busy, onContinue, continueLabel, onUnlock, onReread } = props
@@ -84,17 +84,11 @@ export function InvestigationView(props: Props) {
               <button
                 key={hotspot.no}
                 type="button"
-                className={`case-spot ${seen ? 'is-found' : ''}`}
+                className="case-spot"
                 style={rect}
                 onClick={() => look(hotspot)}
                 aria-label={`${hotspot.label} 살펴보기${seen ? ' (찾음)' : ''}`}
-              >
-                {seen && (
-                  <span className="case-spot__mark" aria-hidden="true">
-                    ✓
-                  </span>
-                )}
-              </button>
+              />
             )
           })}
         {box && lock && (
