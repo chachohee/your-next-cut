@@ -38,11 +38,6 @@
   margin: 0;
 }
 
-.preview__choice {
-  justify-content: flex-start;
-  text-align: left;
-}
-
 .preview__notice {
   padding: var(--space-24);
 }

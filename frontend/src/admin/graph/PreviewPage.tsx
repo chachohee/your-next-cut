@@ -225,8 +225,11 @@ function AfterDialogue({
           어떻게 할까?
         </h2>
         {choices.map((c) => (
-          <button key={c.id} type="button" className="btn btn--ghost preview__choice" onClick={() => onGo(c.toSceneId)}>
-            <span className="t-label-sm">{c.choiceKey}</span> {c.label}
+          <button key={c.id} type="button" className="choice-button" onClick={() => onGo(c.toSceneId)}>
+            <span className="choice-button__key" aria-hidden="true">
+              {c.choiceKey}
+            </span>
+            <span className="t-body-strong">{c.label}</span>
           </button>
         ))}
       </div>
