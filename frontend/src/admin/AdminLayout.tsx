@@ -36,7 +36,7 @@ function StoryLink({ story }: { story: AdminStorySummary }) {
     <li>
       <NavLink to={`/admin/stories/${story.id}`} className="admin-nav-item">
         <span>{story.title}</span>
-        {story.status === 'DRAFT' && <span className="t-label-sm admin-nav-item__meta">DRAFT</span>}
+        {story.status !== 'PUBLISHED' && <span className="t-label-sm admin-nav-item__meta">{story.status}</span>}
       </NavLink>
     </li>
   )

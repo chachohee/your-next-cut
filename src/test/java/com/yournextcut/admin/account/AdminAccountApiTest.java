@@ -115,6 +115,13 @@ class AdminAccountApiTest {
         assertThat(mvc.post().uri("/api/admin/stories").with(as(publisher))
                 .contentType(MediaType.APPLICATION_JSON).content(STORY_BODY))
                 .hasStatus(HttpStatus.FORBIDDEN);
+        // 작품 비공개·다시 공개도 공개 권한 (편집 권한만으로는 못 함)
+        assertThat(mvc.post().uri("/api/admin/stories/{id}/hide", 999_999).with(as(editor)))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mvc.post().uri("/api/admin/stories/{id}/show", 999_999).with(as(editor)))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mvc.post().uri("/api/admin/stories/{id}/hide", 999_999).with(as(publisher)))
+                .hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test

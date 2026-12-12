@@ -65,6 +65,24 @@ public class AdminStoryService {
         return AdminStoryDetailResponse.of(story, List.of(), mediaUrlResolver.toUrl(story.getCoverKey()));
     }
 
+    /** 공개 → 비공개. 사용자 조회는 모두 작품 status = PUBLISHED로 거르므로 목록·상세·플레이 시작에서 함께 빠짐 */
+    public void hide(Long id) {
+        Story story = find(id);
+        if (story.getStatus() != PublishStatus.PUBLISHED) {
+            throw new BusinessException(ErrorCode.STORY_STATUS_CONFLICT);
+        }
+        story.hide();
+    }
+
+    /** 비공개 → 다시 공개. 회차는 공개 상태 그대로라 검증을 다시 하지 않음 */
+    public void show(Long id) {
+        Story story = find(id);
+        if (story.getStatus() != PublishStatus.HIDDEN) {
+            throw new BusinessException(ErrorCode.STORY_STATUS_CONFLICT);
+        }
+        story.publish();
+    }
+
     public void update(Long id, StoryRequest request) {
         Story story = find(id);
         Genres genres = resolveGenres(request);

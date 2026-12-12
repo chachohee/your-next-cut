@@ -86,4 +86,9 @@ public class Story extends BaseTimeEntity {
     public void publish() {
         this.status = PublishStatus.PUBLISHED;
     }
+
+    /** 공개한 작품을 사용자 화면에서 내림 (회차 상태는 그대로) */
+    public void hide() {
+        this.status = PublishStatus.HIDDEN;
+    }
 }
