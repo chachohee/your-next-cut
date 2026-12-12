@@ -280,6 +280,14 @@
   justify-content: flex-end;
 }
 
+/* 작품 공개·비공개 전환 (작품 화면 머리) */
+.admin-visibility {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
 .admin-button {
   height: 40px;
   padding: 0 var(--space-16);
@@ -324,6 +332,11 @@
 
 .admin-status.is-published {
   color: var(--ink);
+}
+
+.admin-status.is-hidden {
+  color: var(--ink-muted);
+  border-style: dashed;
 }
 
 /* ---------- 회차 목록 ---------- */

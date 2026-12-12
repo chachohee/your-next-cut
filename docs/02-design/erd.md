@@ -31,7 +31,7 @@ erDiagram
         varchar logline
         varchar cover_key "S3 key"
         bigint primary_genre_id FK "대표 장르 1개"
-        varchar status "DRAFT, PUBLISHED"
+        varchar status "DRAFT, PUBLISHED, HIDDEN(작품만, 비공개)"
         datetime created_at
         datetime updated_at
     }

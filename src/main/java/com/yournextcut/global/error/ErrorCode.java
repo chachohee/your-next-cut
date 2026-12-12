@@ -36,6 +36,7 @@ public enum ErrorCode {
     SESSION_FINISHED(HttpStatus.CONFLICT, "이미 엔딩에 도달한 세션입니다."),
     GRAPH_INVALID(HttpStatus.CONFLICT, "그래프 검증을 통과하지 못해 공개할 수 없습니다."),
     EPISODE_PUBLISHED(HttpStatus.CONFLICT, "공개된 회차는 문구와 미디어만 수정할 수 있습니다."),
+    STORY_STATUS_CONFLICT(HttpStatus.CONFLICT, "공개된 작품만 비공개로, 비공개 작품만 다시 공개할 수 있습니다."),
     SCENE_CODE_DUPLICATE(HttpStatus.CONFLICT, "이 회차에 이미 있는 장면 번호입니다."),
     GENRE_CODE_DUPLICATE(HttpStatus.CONFLICT, "이미 있는 장르 코드입니다."),
     GENRE_IN_USE(HttpStatus.CONFLICT, "작품에 쓰이고 있는 장르는 삭제할 수 없습니다."),

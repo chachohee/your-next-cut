@@ -10,6 +10,8 @@ import {
   errorMessage,
   fetchAdminGenres,
   fetchAdminStory,
+  hideStory,
+  showStory,
   updateEpisode,
   updateStory,
 } from './api'
@@ -252,6 +254,53 @@ function Episodes({ story }: { story: AdminStoryDetail }) {
 const loadPage = (storyId: string | undefined) =>
   Promise.all([fetchAdminGenres(), storyId ? fetchAdminStory(storyId) : Promise.resolve(null)])
 
+/**
+ * 공개한 작품을 사용자 화면에서 내리거나(HIDDEN) 다시 올림. 회차·플레이 기록·엔딩 도감은 그대로라 다시 공개하면 이어짐.
+ * 공개 여부라 회차 공개와 같은 권한 (EPISODE_PUBLISH)
+ */
+function VisibilityControl({ story, onChanged }: { story: AdminStoryDetail; onChanged: () => void }) {
+  const { reloadSidebar } = useAdminContext()
+  const canPublish = useCan('EPISODE_PUBLISH')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const hidden = story.status === 'HIDDEN'
+
+  async function toggle() {
+    const message = hidden
+      ? `'${story.title}'을(를) 다시 공개할까요? 홈과 목록에 바로 보여요.`
+      : `'${story.title}'을(를) 비공개로 바꿀까요? 홈·목록·링크에서 바로 사라져요. 플레이 기록과 엔딩 도감은 남아요.`
+    if (!window.confirm(message)) return
+    setBusy(true)
+    setError(null)
+    try {
+      await (hidden ? showStory(story.id) : hideStory(story.id))
+      reloadSidebar()
+      onChanged()
+    } catch (e) {
+      setError(errorMessage(e))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="admin-visibility">
+      <p className="t-caption muted">
+        {hidden ? '비공개 중이에요. 사용자 화면에 보이지 않아요.' : '공개 중이에요.'}
+      </p>
+      {canPublish && (
+        <button type="button" className="admin-button" onClick={toggle} disabled={busy}>
+          {hidden ? '다시 공개' : '비공개로 전환'}
+        </button>
+      )}
+      {error && (
+        <p className="t-caption admin-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /** /admin/stories/new, /admin/stories/:storyId. 다른 작품으로 옮기면 화면을 새로 그림 (입력 중이던 값이 남지 않게) */
 export function StoryEditRoute() {
   const { storyId } = useParams()
@@ -288,7 +337,8 @@ function StoryEditPage({ storyId }: { storyId: string | undefined }) {
         <h1 className="t-display-md">
           {story ? (savedTitle ?? story.title) : '새 작품'} {story && <StatusBadge status={story.status} />}
         </h1>
-        {story && <p className="t-caption muted">첫 회차를 공개하면 작품도 공개돼요.</p>}
+        {story && story.status === 'DRAFT' && <p className="t-caption muted">첫 회차를 공개하면 작품도 공개돼요.</p>}
+        {story && story.status !== 'DRAFT' && <VisibilityControl story={story} onChanged={reload} />}
         {!canEdit && (
           <p className="t-caption admin-error" role="status">
             작품 편집 권한이 없어 읽기만 할 수 있어요. 권한은 루트 관리자가 줘요.
