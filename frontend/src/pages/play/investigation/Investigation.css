@@ -34,23 +34,6 @@
   cursor: pointer;
 }
 
-/* 찾은 단서: 오른쪽 위 작은 표시 (색만으로 구분하지 않게 ✓ 글자) */
-.case-spot__mark {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 12px;
-  line-height: 1;
-}
-
 /* 아래 막대: 그림 아래 약 14% (영역 검증의 y + 높이 ≤ 86%와 맞춤) */
 .case-bar {
   position: absolute;
