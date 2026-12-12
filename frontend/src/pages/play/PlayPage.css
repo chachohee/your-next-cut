@@ -26,6 +26,11 @@
   background: linear-gradient(transparent, var(--bg) 40%);
 }
 
+/* 조사 단계: 단서가 그림 아래쪽(위에서 86%까지)에도 있으므로 어둡게 덮지 않음 */
+.play-screen.is-investigate .play-screen__fade {
+  display: none;
+}
+
 /* 화면 전체가 '다음으로' 버튼 */
 .play-screen__tap {
   position: absolute;
