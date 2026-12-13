@@ -25,7 +25,7 @@
 - 교체하는 몇 초~수십 초 동안 접속이 끊길 수 있음 (서버 1대라 무중단 배포는 하지 않음)
 - 저장소 변수 `DEPLOY_ENABLED=true`를 넣기 전에는 배포가 돌지 않음
 - main에 머지만 해서는 배포하지 않음. 같은 버전을 다시 배포하려면 Actions → deploy → Run workflow에서 그 태그를 고름
-- dev → main PR을 머지할 때 dev 브랜치를 지우지 않음 (저장소 설정 "머지 후 브랜치 자동 삭제"는 꺼 둠. 기능 브랜치는 `gh pr merge --delete-branch`로 지움)
+- dev → main PR을 머지해도 dev 브랜치는 지워지지 않음 (dev는 보호 브랜치라 "머지 후 브랜치 자동 삭제"가 건너뜀, [branch-strategy.md](branch-strategy.md))
 
 ### 버전 올리기
 `vMAJOR.MINOR.PATCH` (예: `v1.0.0`). main에 머지한 뒤:

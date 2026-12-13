@@ -47,6 +47,7 @@ gitGraph
   gh release create v1.0.1 --target release/1.0 --generate-notes
   ```
   고친 내용이 다음 버전에서 빠지지 않게 `release/1.0` → `main`, `release/1.0` → `dev` PR도 만듦
-- `release/*`, `main`, `dev`는 머지해도 지우지 않습니다 (저장소의 "머지 후 브랜치 자동 삭제"는 꺼 둠)
+- `main`, `dev`는 **브랜치 보호 규칙**이 걸려 있습니다 (2026-12-13, 레포 공개 전환 뒤): 직접 push·강제 push·삭제 불가, PR로만 합침(승인 수 0, 혼자라서), 관리자도 예외 없음
+- 저장소의 "머지 후 브랜치 자동 삭제"는 켜 둠: 머지한 `feature/*`·`docs/*`·`fix/*`는 GitHub가 지움. 보호된 `main`·`dev`는 dev → main PR을 머지해도 지워지지 않음. `release/*`는 PR의 출발 브랜치가 아니라 그대로 남음
 - 버전 번호: 버그 수정은 PATCH, 새 기능은 MINOR, 되돌릴 수 없는 큰 변경은 MAJOR
 - 커밋 메시지: `타입: 내용` (feat, fix, docs, refactor, test, chore)
