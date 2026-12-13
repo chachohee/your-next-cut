@@ -21,14 +21,14 @@ function StoryMeta({ story }: { story: StorySummary }) {
   )
 }
 
-/** NEW·HOT 표시. 둘 다면 둘 다. 색만으로 구분하지 않게 글자로 씀 */
-function StoryBadges({ story }: { story: StorySummary }) {
-  if (!story.isNew && !story.hot) return null
+/** 제목 줄: 제목 + NEW·HOT (둘 다면 둘 다). 제목 바로 옆이라 새 작품인지 한눈에. 색만으로 구분하지 않게 글자로 씀 */
+function StoryTitle({ story, className }: { story: StorySummary; className: string }) {
   return (
-    <>
+    <div className="story-title-row">
+      <h3 className={className}>{story.title}</h3>
       {story.isNew && <span className="story-badge story-badge--new t-label-sm">NEW</span>}
       {story.hot && <span className="story-badge story-badge--hot t-label-sm">HOT</span>}
-    </>
+    </div>
   )
 }
 
@@ -37,12 +37,9 @@ function FeaturedCard({ story }: { story: StorySummary }) {
     <Link to={`/stories/${story.id}`} className="featured-card" data-theme={themeOf(story.primaryGenre)}>
       <SceneFrame imageUrl={story.thumbnailUrl} placeholder="SCENE" corners="top-right" />
       <span className="featured-card__fade" aria-hidden="true" />
-      <span className="featured-card__tags">
-        <span className="featured-card__tag t-label-sm">{genreLabel(story.primaryGenre)}</span>
-        <StoryBadges story={story} />
-      </span>
+      <span className="featured-card__tag t-label-sm">{genreLabel(story.primaryGenre)}</span>
       <div className="featured-card__text">
-        <h3 className="t-display-lg">{story.title}</h3>
+        <StoryTitle story={story} className="t-display-lg" />
         <p className="t-caption featured-card__logline">{story.logline}</p>
         <StoryMeta story={story} />
       </div>
@@ -58,13 +55,10 @@ function RowCard({ story }: { story: StorySummary }) {
         <SceneFrame imageUrl={story.thumbnailUrl} placeholder="SCENE" />
       </div>
       <div className="row-card__text">
-        <span className="row-card__tags">
-          <span className="t-label-sm row-card__genre" data-theme={theme}>
-            {genreLabel(story.primaryGenre)}
-          </span>
-          <StoryBadges story={story} />
+        <span className="t-label-sm row-card__genre" data-theme={theme}>
+          {genreLabel(story.primaryGenre)}
         </span>
-        <h3 className="t-display-md">{story.title}</h3>
+        <StoryTitle story={story} className="t-display-md" />
         <p className="t-caption muted">{story.logline}</p>
         <StoryMeta story={story} />
       </div>
