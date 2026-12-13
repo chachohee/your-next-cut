@@ -14,6 +14,7 @@ import com.yournextcut.story.admin.dto.AdminStoryDetailResponse;
 import com.yournextcut.story.admin.dto.AdminStorySummaryResponse;
 import com.yournextcut.story.admin.dto.EpisodeRequest;
 import com.yournextcut.story.admin.dto.StoryRequest;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -81,6 +82,24 @@ public class AdminStoryService {
             throw new BusinessException(ErrorCode.STORY_STATUS_CONFLICT);
         }
         story.publish();
+    }
+
+    /**
+     * 홈 대표로 지정 (홈 맨 위 큰 카드). 공개 중인 작품만. 한 번에 하나라서 다른 작품의 지정을 먼저 지움.
+     * 동시에 두 작품을 지정해도 홈은 지정 시각이 아니라 값이 있는 작품을 앞에 두므로 화면이 깨지진 않음(둘 다 앞에 옴)
+     */
+    public void feature(Long id, LocalDateTime now) {
+        Story story = find(id);
+        if (story.getStatus() != PublishStatus.PUBLISHED) {
+            throw new BusinessException(ErrorCode.STORY_STATUS_CONFLICT);
+        }
+        storyRepository.clearFeatured();
+        find(id).feature(now);
+    }
+
+    /** 대표 지정 풀기 → 홈은 다시 최신작이 큰 카드 */
+    public void unfeature(Long id) {
+        find(id).unfeature();
     }
 
     public void update(Long id, StoryRequest request) {

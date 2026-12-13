@@ -103,6 +103,8 @@ export const createEpisode = (storyId: number, title: string) =>
 export const updateEpisode = (id: number, title: string) => adminApi<void>('PATCH', `/episodes/${id}`, { title })
 export const hideStory = (id: number) => adminApi<void>('POST', `/stories/${id}/hide`)
 export const showStory = (id: number) => adminApi<void>('POST', `/stories/${id}/show`)
+export const featureStory = (id: number) => adminApi<void>('POST', `/stories/${id}/feature`)
+export const unfeatureStory = (id: number) => adminApi<void>('POST', `/stories/${id}/unfeature`)
 
 // ---------- 그래프 에디터 (4.1, 4.2) ----------
 export const fetchGraph = (episodeId: string) =>

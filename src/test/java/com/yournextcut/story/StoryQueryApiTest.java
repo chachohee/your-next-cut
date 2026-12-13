@@ -145,13 +145,13 @@ class StoryQueryApiTest {
     }
 
     @Test
-    void 작품_목록은_작품_수와_관계없이_쿼리_2번() {
+    void 작품_목록은_작품_수와_관계없이_쿼리_3번() {
         queryCounter.reset();
 
         assertThat(mvc.get().uri("/api/stories")).hasStatusOk();
 
-        // 작품+장르 fetch join 1번, 회차 집계 1번
-        assertThat(queryCounter.count()).isEqualTo(2);
+        // 작품+장르 fetch join 1번, 회차 집계 1번, HOT(최근 7일 플레이한 사람 수) 1번
+        assertThat(queryCounter.count()).isEqualTo(3);
     }
 
     @Test

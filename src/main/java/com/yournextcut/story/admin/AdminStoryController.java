@@ -5,6 +5,7 @@ import com.yournextcut.story.admin.dto.AdminStorySummaryResponse;
 import com.yournextcut.story.admin.dto.EpisodeRequest;
 import com.yournextcut.story.admin.dto.StoryRequest;
 import jakarta.validation.Valid;
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -56,6 +57,18 @@ public class AdminStoryController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void show(@PathVariable Long id) {
         adminStoryService.show(id);
+    }
+
+    @PostMapping("/stories/{id}/feature")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void feature(@PathVariable Long id) {
+        adminStoryService.feature(id, LocalDateTime.now());
+    }
+
+    @PostMapping("/stories/{id}/unfeature")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unfeature(@PathVariable Long id) {
+        adminStoryService.unfeature(id);
     }
 
     @PostMapping("/stories/{id}/episodes")

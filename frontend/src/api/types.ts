@@ -16,6 +16,12 @@ export type StorySummary = {
   episodeCount: number
   choiceCount: number
   endingCount: number
+  /** 관리자가 고른 홈 대표 (목록 맨 앞, 큰 카드) */
+  featured: boolean
+  /** 첫 회차 공개 7일 안 */
+  isNew: boolean
+  /** 최근 7일 플레이한 사람 수 상위 2개 (10명 이상) */
+  hot: boolean
 }
 
 export type EpisodeSummary = {

@@ -14,13 +14,14 @@ public record AdminStoryDetailResponse(
         @Nullable String coverKey,
         @Nullable String coverUrl,
         PublishStatus status,
+        boolean featured,
         String primaryGenreCode,
         List<String> genreCodes,
         List<EpisodeItem> episodes) {
 
     public static AdminStoryDetailResponse of(Story story, List<Episode> episodes, @Nullable String coverUrl) {
         return new AdminStoryDetailResponse(story.getId(), story.getTitle(), story.getLogline(),
-                story.getCoverKey(), coverUrl, story.getStatus(),
+                story.getCoverKey(), coverUrl, story.getStatus(), story.isFeatured(),
                 story.getPrimaryGenre().getCode(), AdminStorySummaryResponse.genreCodes(story),
                 episodes.stream().map(EpisodeItem::from).toList());
     }

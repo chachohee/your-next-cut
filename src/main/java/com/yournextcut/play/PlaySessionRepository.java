@@ -1,10 +1,13 @@
 package com.yournextcut.play;
 
 import com.yournextcut.play.dto.EpisodeEndingCount;
+import com.yournextcut.play.dto.StoryPlayerCount;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -46,4 +49,20 @@ public interface PlaySessionRepository extends JpaRepository<PlaySession, Long> 
             GROUP BY ps.episode.id
             """)
     List<EpisodeEndingCount> countMyEndings(UUID visitorId, Collection<Long> episodeIds);
+
+    /**
+     * HOT 표시: since 뒤에 플레이를 시작한 사람 수(방문자 중복 없이)가 많은 공개 작품 순.
+     * 같은 사람이 여러 번 다시 해도 1명 (인덱스: started_at, episode_id)
+     */
+    @Query("""
+            SELECT new com.yournextcut.play.dto.StoryPlayerCount(e.story.id, COUNT(DISTINCT ps.visitor.id))
+            FROM PlaySession ps
+            JOIN ps.episode e
+            WHERE ps.startedAt >= :since
+              AND e.story.status = com.yournextcut.story.PublishStatus.PUBLISHED
+            GROUP BY e.story.id
+            HAVING COUNT(DISTINCT ps.visitor.id) >= :minPlayers
+            ORDER BY COUNT(DISTINCT ps.visitor.id) DESC, e.story.id DESC
+            """)
+    List<StoryPlayerCount> findTopStoriesByPlayers(LocalDateTime since, long minPlayers, Limit limit);
 }
