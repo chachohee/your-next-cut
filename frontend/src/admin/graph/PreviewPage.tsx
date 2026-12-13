@@ -7,6 +7,7 @@ import type { Investigation } from '../../api/types'
 import { DialogueCard } from '../../pages/play/DialogueCard'
 import { answerLength, answerMatches } from '../../pages/play/investigation/answer'
 import { InvestigationView } from '../../pages/play/investigation/InvestigationView'
+import { useLineAudio } from '../../pages/play/useLineAudio'
 import '../../pages/play/PlayPage.css'
 import { themeOf } from '../../theme'
 import { errorMessage, fetchAdminStory, fetchGraph } from '../api'
@@ -68,6 +69,10 @@ function Preview({ graph, genreCode }: { graph: EpisodeGraph; genreCode: string 
     ? graph.choices.filter((c) => c.fromSceneId === scene.id).sort((a, b) => a.sortOrder - b.sortOrder)
     : []
   const inDialogue = scene !== undefined && pos !== null && pos.line < scene.dialogue.length
+  // 대사 음성 확인: 플레이 화면과 같은 재생 (미리보기는 소리를 기억하지 않음)
+  const [sound, setSound] = useState(false)
+  const previewLine = inDialogue && scene && pos ? scene.dialogue[pos.line] : undefined
+  useLineAudio(previewLine?.audioUrl, sound, `${pos?.sceneId}-${pos?.line}`)
 
   const frame = scene && pos ? frameAt(scene, pos.line) : undefined
   const investigation = scene && !scene.isEnding ? toInvestigation(scene) : null
@@ -148,6 +153,8 @@ function Preview({ graph, genreCode }: { graph: EpisodeGraph; genreCode: string 
                     index={pos.line}
                     total={scene.dialogue.length}
                     next={after}
+                    sound={sound}
+                    onToggleSound={scene.dialogue.some((l) => l.audioUrl) ? () => setSound((on) => !on) : undefined}
                   />
                 </>
               )}

@@ -49,6 +49,8 @@ export type DialogueLine = {
   text: string
   /** 이 줄부터 바꿔 보여줄 그림. 없으면 앞 줄의 그림, 앞에도 없으면 장면 그림 */
   mediaUrl?: string | null
+  /** 이 줄의 음성. 사용자가 소리를 켰을 때만 재생 */
+  audioUrl?: string | null
 }
 
 export type Choice = {

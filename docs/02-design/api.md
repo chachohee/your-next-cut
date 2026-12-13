@@ -189,7 +189,7 @@
     "mediaType": "IMAGE",
     "dialogue": [
       { "speaker": "그 사람", "text": "…우산, 안 가져왔어요?", "mediaUrl": null },
-      { "speaker": null, "text": "빗소리가 점점 커진다.", "mediaUrl": "https://cdn.example.com/scenes/s1-umbrella.webp" }
+      { "speaker": null, "text": "빗소리가 점점 커진다.", "mediaUrl": "https://cdn.example.com/scenes/s1-umbrella.webp", "audioUrl": null }
     ],
     "choices": [
       { "id": 201, "key": "A", "label": "우산을 같이 쓰자고 한다" },
@@ -205,6 +205,7 @@
 - 회차와 작품이 모두 공개(PUBLISHED)여야 시작할 수 있습니다. 아니면 404 `EPISODE_NOT_FOUND`.
 - `dialogue`는 대사 여러 줄을 탭으로 넘기기 위해 배열로 내립니다. DB에는 JSON 문자열로 저장합니다.
 - 대사 줄의 `mediaUrl`: **이 줄부터 바꿔 보여줄 그림**(이미지만). null이면 앞 줄의 그림, 앞에도 없으면 장면 `mediaUrl`. 한 장면의 대사가 길어도 그림이 멈춰 있지 않게 장면 안에서 컷을 바꿈. 프론트는 지금 장면의 줄 그림을 미리 받아 두고, 그림이 바뀌는 줄에서 앞 그림 위로 겹쳐 나타나게 함(움직임 줄이기면 바로). 다음 장면의 그림은 첫 줄 기준으로 미리 받음
+- 대사 줄의 `audioUrl` (2026-12-13): **이 줄의 음성**(m4a·mp3). 없으면 null(앞 줄 것을 이어 쓰지 않음). 프론트는 사용자가 대사 카드의 "소리"를 켰을 때만 재생(기본 끔, 브라우저에 기억)하고, 소리가 켜져 있을 때만 지금 장면의 음성을 미리 받음. 자동 넘김이 켜져 있으면 음성이 끝난 뒤 0.6초 쉬고 넘김. "소리" 버튼은 음성이 있는 장면에서만 보임
 - `episode`: 새로고침·이어보기로 플레이 화면에 바로 들어와도 테마 색(대표 장르)·나가기 링크(작품)·상단 표시(제목·회차)·처음부터 다시(회차)를 알 수 있게 내립니다. 세션 조회는 세션·장면·회차·작품·장르를 한 번에 가져와 쿼리 4번 (`PlayApiTest`)
 - `summary`: 장면 한 줄 요약. 장면 이미지의 대체 텍스트로 씁니다 ([compliance.md](../01-planning/compliance.md) 13)
 - `investigation` ([investigation.md](investigation.md)): 조사 장면이면 단서·자물쇠, 아니면 null. **정답은 내리지 않음**
@@ -610,7 +611,7 @@ POST  /api/admin/stories/{id}/show  → 204   (HIDDEN → PUBLISHED)
   "startSceneId": 301,
   "scenes": [
     { "id": 301, "code": "S1", "summary": "정전 3분, 사라진 노트북",
-      "dialogue": [{"speaker": "민지", "text": "…", "mediaKey": null, "mediaUrl": null}],
+      "dialogue": [{"speaker": "민지", "text": "…", "mediaKey": null, "mediaUrl": null, "audioKey": null, "audioUrl": null}],
       "mediaKey": "…", "mediaUrl": "…", "mediaType": "IMAGE", "nextSceneId": null,
       "isEnding": false, "endingTitle": null, "endingHint": null, "endingResult": null, "isHiddenEnding": false },
     { "id": 310, "code": "E4", "summary": "노트북은 처음부터", "dialogue": [], "mediaKey": null, "mediaUrl": null,
@@ -635,6 +636,7 @@ POST  /api/admin/stories/{id}/show  → 204   (HIDDEN → PUBLISHED)
 - 대사는 50줄, 한 줄 500자까지. 서버는 받은 글자를 그대로 저장하고 JSON으로만 돌려줌 (HTML 이스케이프는 화면에서, security.md 11번)
 - `mediaKey`: `scenes/이름.webp|png|jpg|mp4` 형식만 (4.3). 이미지·영상 종류는 확장자로 서버가 정함 (`.mp4` → VIDEO). 미디어는 문구처럼 공개 뒤에도 바꿀 수 있음
 - 대사 줄의 `mediaKey`(선택): 이 줄부터 바꿔 보여줄 그림. `scenes/이름.webp|png|jpg`, **이미지만**(영상·다른 폴더는 400 `INVALID_REQUEST`). 공개 뒤에도 바꿀 수 있음. 에디터 대사 칸에서는 `[scenes/이름.webp]`만 있는 줄로 적고 "대사에 그림 넣기"로 올리면 커서가 있는 대사 앞에 들어감
+- 대사 줄의 `audioKey`(선택, 2026-12-13): 이 줄의 음성. `scenes/이름.m4a|mp3`만(다른 형식·폴더는 400 `INVALID_REQUEST`). 공개 뒤에도 바꿀 수 있음(미디어). 에디터에서는 `[scenes/이름.m4a]` 줄로 적고 "대사에 음성 넣기"로 올림 (그림 줄과 같은 방식, 확장자로 구분)
 - 장면을 지우면 연결된 선택지(나가는 것·들어오는 것), 이 장면으로 자동 진행하던 연결, 시작 장면 지정을 같이 정리
 
 **선택지 글자·순서는 서버가 매김**: 추가하면 다음 글자(A → B → C)와 맨 뒤 순서. 지우거나 순서를 바꾸면 남은 선택지를 A, 1부터 다시 매김. 순서 변경은 장면의 선택지 id를 빠짐없이 원하는 순서로 보냄
@@ -724,7 +726,7 @@ POST  /api/admin/stories/{id}/show  → 204   (HIDDEN → PUBLISHED)
 
 | `purpose` | 허용 형식 → 확장자 | 크기 한도 |
 |---|---|---|
-| `SCENE` | `image/webp`·`image/png`·`image/jpeg` → webp·png·jpg, `video/mp4` → mp4 | 이미지 5MB, 영상 50MB |
+| `SCENE` | `image/webp`·`image/png`·`image/jpeg` → webp·png·jpg, `video/mp4` → mp4, `audio/mp4`·`audio/x-m4a` → m4a, `audio/mpeg` → mp3 (대사 음성, 2026-12-13) | 이미지·음성 5MB, 영상 50MB |
 | `COVER` | 이미지 3가지만 | 5MB |
 
 - **형식과 크기를 서명에 넣음**: 다른 형식이나 다른 크기로 올리면 저장소가 서명 불일치로 거절. 한도는 처음 값이라 실제 컷 크기를 보고 조정 (`app.storage.max-*-bytes`)
@@ -750,7 +752,7 @@ POST  /api/admin/stories/{id}/show  → 204   (HIDDEN → PUBLISHED)
 | `scene` | `code` (S1, E2 …), `summary` | 화면·에디터에 표시하는 장면 번호와 한 줄 요약 |
 | `scene` | `media_type` (IMAGE, VIDEO) | 플레이 화면에서 재생 방식 결정 |
 | `scene` | `ending_title`, `ending_hint`, `ending_result`, `is_hidden_ending` | 엔딩 화면·도감 (현재 `ending_code`만 있음) |
-| `scene.dialogue` | `text` → JSON 배열 | 대사 여러 줄. 줄마다 그림 key(`mediaKey`, 선택)를 둘 수 있음 (2026-12-10, 마이그레이션 없음) |
+| `scene.dialogue` | `text` → JSON 배열 | 대사 여러 줄. 줄마다 그림 key(`mediaKey`, 선택)를 둘 수 있음 (2026-12-10, 마이그레이션 없음). 음성 key(`audioKey`, 선택, 2026-12-13, 마이그레이션 없음) |
 | `play_session` | `current_scene_id` | 3.9에서 "현재 장면의 선택지인지" 확인. 없으면 매번 `choice_log` 마지막 줄을 따라가야 함 |
 | `visitor` | `first_utm_medium`, `first_utm_campaign` | 릴스별 유입 구분 (KPI 유입 수) |
 | `choice` | `choice_key` (A, B) | 선택 버튼의 A/B 표시 |

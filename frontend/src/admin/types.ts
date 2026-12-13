@@ -97,7 +97,15 @@ export type AuditLogPage = { items: AuditLogEntry[]; nextBeforeId: number | null
 export type EndingResult = 'CORRECT' | 'PARTIAL' | 'WRONG'
 
 /** mediaKey: 이 줄부터 바꿔 보여줄 그림 (mediaUrl은 응답에만, 미리보기용) */
-export type DialogueLine = { speaker: string | null; text: string; mediaKey?: string | null; mediaUrl?: string | null }
+export type DialogueLine = {
+  speaker: string | null
+  text: string
+  mediaKey?: string | null
+  mediaUrl?: string | null
+  /** 이 줄의 음성 (scenes/….m4a|mp3) */
+  audioKey?: string | null
+  audioUrl?: string | null
+}
 
 export type GraphScene = {
   id: number

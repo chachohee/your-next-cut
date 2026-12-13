@@ -118,7 +118,7 @@
 - **노리는 곳**: 관리자 미디어 업로드 (사용자 업로드는 없음)
 - **막는 방법**
   - 업로드는 관리자만 (1번)
-  - ✅ Presigned URL을 발급할 때 Content-Type을 허용 목록(`image/webp`, `image/png`, `image/jpeg`, `video/mp4`)으로 제한하고 서명에 포함. `text/html`, `image/svg+xml`, JS → 400 (`MediaUploadServiceTest`)
+  - ✅ Presigned URL을 발급할 때 Content-Type을 허용 목록(`image/webp`, `image/png`, `image/jpeg`, `video/mp4`, 대사 음성 `audio/mp4`·`audio/x-m4a`·`audio/mpeg`)으로 제한하고 서명에 포함. `text/html`, `image/svg+xml`, JS → 400 (`MediaUploadServiceTest`)
   - ✅ 파일 크기 제한: 요청한 크기를 한도(이미지 5MB, 영상 50MB)와 비교하고 **서명에 `Content-Length`를 넣어** 그 크기로만 올라가게 함 (`MediaUploadServiceTest`). Presigned POST의 `content-length-range`는 1단계 R2가 POST 업로드를 지원하지 않아 쓰지 않음
   - ✅ 저장 key는 서버가 UUID로 만들고 확장자는 허용 목록에서 붙임 (파일 이름을 받지 않음, `MediaUploadServiceTest`)
   - ✅ 장면·표지에 key를 저장할 때도 형식(`scenes/…`, `covers/…`, 허용 확장자)만 받음: `../../etc/passwd`, `.svg`, 외부 URL → 400 (`AdminPublishApiTest`)
