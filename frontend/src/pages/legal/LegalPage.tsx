@@ -12,7 +12,7 @@ type Props = {
   children: ReactNode
 }
 
-/** 개인정보처리방침·이용약관·AI 이미지 안내 공통 틀 (compliance.md 1·2·19번) */
+/** 개인정보처리방침·이용약관·AI 이미지·음성 안내 공통 틀 (compliance.md 1·2·19번) */
 export function LegalPage({ label, title, meta, children }: Props) {
   usePageTitle(title)
   return (

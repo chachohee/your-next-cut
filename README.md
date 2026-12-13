@@ -7,16 +7,33 @@
 
 ## 화면
 
+### 플레이
+
 | 홈 | 작품 상세 | 플레이 | 선택 |
 |---|---|---|---|
-| <img src="docs/assets/screens/1-home.webp" width="200" alt="홈: 장르 칩, 대표 작품 카드, 출시 예정 장르"> | <img src="docs/assets/screens/2-detail.webp" width="200" alt="작품 상세: 로그라인, 선택·엔딩 수, 엔딩 슬롯, 시작 버튼"> | <img src="docs/assets/screens/3-play.webp" width="200" alt="플레이: 장면 그림과 하단 대사 카드"> | <img src="docs/assets/screens/4-choice.webp" width="200" alt="선택: 마지막 대사, 어떻게 할까?, A·B 선택지"> |
+| <img src="docs/assets/screens/1-home.webp" width="200" alt="홈: 장르 칩, 관리자가 고른 대표 작품 큰 카드, 작품 제목 옆 NEW·HOT 표시"> | <img src="docs/assets/screens/2-detail.webp" width="200" alt="작품 상세: 표지, 로그라인, 선택·엔딩 수, 엔딩 슬롯, 시작 버튼"> | <img src="docs/assets/screens/3-play.webp" width="200" alt="플레이: 장면 그림과 하단 대사 카드, 자동 넘김(AUTO) 켜짐과 남은 시간 막대"> | <img src="docs/assets/screens/4-choice.webp" width="200" alt="선택: 다섯 명 중 한 명을 고르는 A~E 선택지"> |
 
 | 선택 결과 | 엔딩 | 엔딩 도감 |
 |---|---|---|
-| <img src="docs/assets/screens/5-result.webp" width="200" alt="선택 결과: 다른 사람들의 선택 비율, 지나온 경로"> | <img src="docs/assets/screens/6-ending.webp" width="200" alt="엔딩: 엔딩 컷, 마지막 대사, 이 엔딩을 본 비율"> | <img src="docs/assets/screens/7-endings.webp" width="200" alt="엔딩 도감: 본 엔딩은 그림, 못 본 엔딩은 힌트만"> |
+| <img src="docs/assets/screens/5-result.webp" width="200" alt="선택 결과: 다른 사람들의 선택 비율, 지나온 경로"> | <img src="docs/assets/screens/6-ending.webp" width="200" alt="엔딩: 엔딩 컷, 엔딩 번호, 마지막 대사, 이 엔딩을 본 비율"> | <img src="docs/assets/screens/7-endings.webp" width="200" alt="엔딩 도감: 본 엔딩은 그림, 못 본 엔딩은 힌트만, 작품별 탭"> |
 
-로컬 연습 환경(버리는 DB)에 실제 작품 두 편을 올리고 찍은 화면입니다. 비율·플레이 수는 테스트로 몇 번 플레이한 값이라 운영 수치가 아닙니다.
+### 작품마다 다른 플레이 방식
 
+| 대사 음성 · 자동 넘김 | 퀴즈 (근황 맞히기) | 방탈출 조사 장면 | 단서 확대 |
+|---|---|---|---|
+| <img src="docs/assets/screens/8-voice.webp" width="200" alt="대사 음성: 대사 카드의 소리 켬 버튼과 자동 넘김 버튼"> | <img src="docs/assets/screens/9-quiz.webp" width="200" alt="퀴즈: 인물의 지금 근황을 세 개 중에서 고르기"> | <img src="docs/assets/screens/10-investigation.webp" width="200" alt="방탈출 조사 장면: 그림 속 물건을 눌러 단서 찾기, 단서 수·수첩·힌트·자물쇠"> | <img src="docs/assets/screens/11-clue-zoom.webp" width="200" alt="단서 확대: 누른 물건 쪽으로 그림이 확대되고 아래에 단서 내용"> |
+
+### 관리자
+
+| 스토리 그래프 에디터 · 공개 전 검증 |
+|---|
+| <img src="docs/assets/screens/admin-1-graph.webp" width="820" alt="관리자 그래프 에디터: 장면과 선택지 그래프, 장면 편집, 공개 전 검증 4가지 통과"> |
+
+| 조사 장면 검증 (단서·자물쇠) | 작품 관리 (비공개 · 홈 대표) |
+|---|---|
+| <img src="docs/assets/screens/admin-2-investigation.webp" width="400" alt="관리자: 방탈출 작품의 그래프와 자물쇠·단서 영역 검증 7가지"> | <img src="docs/assets/screens/admin-3-story.webp" width="400" alt="관리자 작품 화면: 비공개 전환, 홈 대표 지정·풀기, 작품 정보"> |
+
+로컬 연습 환경(버리는 DB)에 운영 중인 작품 3편(「클로버 찾아요」「근황 맞히기」「자정의 동아리방」)을 옮겨 찍은 화면입니다. 선택 비율·플레이 수·HOT 표시는 로컬에서 테스트로 플레이한 값이라 운영 수치가 아닙니다.
 
 ## 프로젝트 흐름
 
@@ -67,11 +84,25 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD_HASH='$2y$10$...' ./gradlew bootRun   # $가
 
 ## 주요 기능
 
-- 선택지에 따라 갈라지는 1인칭 스토리 플레이 (로그인 없이 바로 시작)
-- 선택 후 공개되는 "다른 사람들의 선택 비율"
-- 엔딩 도감 (본 엔딩 / 못 본 엔딩)
-- 관리자 스토리 에디터 + 저장 시 스토리 그래프 검증
-- 릴스별 유입 추적(UTM)과 KPI 집계
+**플레이**
+- 선택지에 따라 갈라지는 1인칭 스토리 플레이 (로그인 없이 바로 시작, 끊긴 곳부터 이어보기)
+- 선택 후 공개되는 "다른 사람들의 선택 비율"과 내가 지나온 경로
+- 엔딩 도감 (본 엔딩 / 못 본 엔딩은 힌트만)
+- 작품마다 다른 플레이 방식: 연애 시뮬레이션, 추리, 퀴즈(맞힌 개수로 엔딩), **방탈출 조사 장면**(그림 속 단서 찾기·확대, 자물쇠 풀기, 힌트)
+- **대사 자동 넘김**: 직접 넘김 ↔ AUTO를 사용자가 고름. 글 길이에 맞춰 넘기고, 선택지·조사 장면에서는 멈춤
+- **대사 음성**: 음성이 있는 작품은 소리를 켜면 줄마다 재생 (기본 꺼짐), 자동 넘김은 음성이 끝난 뒤 넘김
+- 홈: 관리자가 고른 **대표 작품**이 맨 위 큰 카드, 작품 제목 옆 **NEW**(첫 공개 7일)·**HOT**(최근 7일 플레이한 사람 수 상위 2개)
+- 보관함(최근 플레이·나중에 볼 작품), 카카오·구글 로그인(필요할 때만, 기기 기록을 계정으로 합침), 내 기록 지우기·탈퇴
+
+**관리자**
+- 스토리 그래프 에디터 + 공개 전 그래프 검증 (도달 가능성, 순환 없음, 선택 횟수 동일, 미디어 존재, 조사 장면의 단서·자물쇠)
+- 미리보기(기록을 남기지 않는 플레이), 장면 그림·영상·대사 음성 업로드
+- 작품 비공개·다시 공개, 홈 대표 지정
+- 관리자 계정·기능별 권한, 바꾼 내용은 모두 수정 이력으로 남김
+
+**운영**
+- 릴스별 유입 경로(UTM)와 방문 이벤트 기록, 선택 비율·엔딩 분포는 1분마다 집계 (KPI 화면은 운영 데이터가 쌓인 뒤)
+- 버전 태그를 붙이면 GitHub Actions가 서버를 교체 (Docker, nginx, Cloudflare)
 
 ## 성과 요약
 
@@ -79,4 +110,4 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD_HASH='$2y$10$...' ./gradlew bootRun   # $가
 
 ## 콘텐츠 안내
 
-작품 속 이미지는 AI 이미지 생성 도구(Google Gemini)로 만들었습니다. 등장인물·배경·이야기는 모두 창작이며, 다른 작품의 캐릭터나 그림체를 따라 만들지 않습니다. 서비스의 AI 이미지 안내 화면(`/ai-notice`)에도 같은 내용을 적었습니다.
+작품 속 이미지는 AI 이미지 생성 도구(Google Gemini)로, 일부 작품의 대사 음성은 AI 음성 합성(Google Gemini)으로 만들었습니다. 등장인물·배경·이야기는 모두 창작이며, 실제 인물·사건과 관계없고 다른 작품의 캐릭터나 그림체를 따라 만들지 않습니다. 서비스의 AI 이미지·음성 안내 화면(`/ai-notice`)에도 같은 내용을 적었습니다.
