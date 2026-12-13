@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface StoryRepository extends JpaRepository<Story, Long> {
@@ -24,6 +25,11 @@ public interface StoryRepository extends JpaRepository<Story, Long> {
     List<Story> findAllWithGenres(PublishStatus status, @Nullable String genreCode);
 
     boolean existsByIdAndStatus(Long id, PublishStatus status);
+
+    /** 홈 대표는 한 번에 하나: 새로 지정하기 전에 기존 지정을 모두 지움 */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Story s SET s.featuredAt = NULL WHERE s.featuredAt IS NOT NULL")
+    int clearFeatured();
 
     /** 관리자: DRAFT 포함 전체 */
     @Query("""

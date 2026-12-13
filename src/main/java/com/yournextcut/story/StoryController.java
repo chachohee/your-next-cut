@@ -3,6 +3,7 @@ package com.yournextcut.story;
 import com.yournextcut.story.dto.StoryDetailResponse;
 import com.yournextcut.story.dto.StorySummaryResponse;
 import com.yournextcut.visitor.CurrentVisitor;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +22,7 @@ public class StoryController {
     /** genre를 빼면 전체. 없는 장르 코드면 빈 목록 */
     @GetMapping("/api/stories")
     public List<StorySummaryResponse> list(@RequestParam(required = false) @Nullable String genre) {
-        return storyQueryService.findStories(genre);
+        return storyQueryService.findStories(genre, LocalDateTime.now());
     }
 
     /** 방문자 헤더가 있으면 내가 본 엔딩 수를 같이 내림 */

@@ -32,6 +32,7 @@ erDiagram
         varchar cover_key "S3 key"
         bigint primary_genre_id FK "대표 장르 1개"
         varchar status "DRAFT, PUBLISHED, HIDDEN(작품만, 비공개)"
+        datetime featured_at "홈 대표로 지정한 때, null 가능 (V10, 한 번에 한 작품)"
         datetime created_at
         datetime updated_at
     }
@@ -247,6 +248,7 @@ erDiagram
 | `choice` | `(from_scene_id, sort_order)` | 장면의 선택지 조회, 그래프 검증 |
 | `play_session` | `(visitor_id, episode_id, finished_at)` | 이어보기, 엔딩 도감 |
 | `play_session` | `(episode_id, ending_scene_id)` | 엔딩 분포 다시 세기 (1분마다, V6 전에는 요청마다) |
+| `play_session` | `(started_at, episode_id)` | 홈 HOT: 최근 7일 작품별 플레이한 사람 수 (V10) |
 | `ending_stat` | `(episode_id)` | 회차의 엔딩 분포 읽기 |
 | `choice_log` | `(session_id)` | 내 경로(path) |
 | `choice_log` | `(choice_id, created_at)` | 기간별 선택 분석 |

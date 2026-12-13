@@ -13,11 +13,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 @Entity
@@ -52,6 +54,9 @@ public class Story extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     private PublishStatus status;
+
+    /** 홈 대표로 지정한 때. null이면 대표 아님 (한 번에 한 작품만 값이 있음) */
+    private @Nullable LocalDateTime featuredAt;
 
     public Story(String title, String logline, Genre primaryGenre) {
         this.title = title;
@@ -90,5 +95,19 @@ public class Story extends BaseTimeEntity {
     /** 공개한 작품을 사용자 화면에서 내림 (회차 상태는 그대로) */
     public void hide() {
         this.status = PublishStatus.HIDDEN;
+        this.featuredAt = null;
+    }
+
+    /** 홈 맨 위 큰 카드로. 다른 작품의 지정은 서비스가 먼저 지움 */
+    public void feature(LocalDateTime now) {
+        this.featuredAt = now;
+    }
+
+    public void unfeature() {
+        this.featuredAt = null;
+    }
+
+    public boolean isFeatured() {
+        return featuredAt != null;
     }
 }
