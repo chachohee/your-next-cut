@@ -116,26 +116,31 @@ export function layoutGraph(graph: EpisodeGraph): Layout {
 /** 대사 입력: 한 줄에 하나, "화자: 대사". 화자 없이 쓰면 내레이션 */
 const SPEAKER_LINE = /^([^:\n]{1,30}):\s(.+)$/
 
-/** 그림 줄: [scenes/이름.webp]만 있는 줄. 다음 대사부터 이 그림 */
+/** 그림·음성 줄: [scenes/이름.webp]만 있는 줄은 다음 대사부터 이 그림, [scenes/이름.m4a]는 다음 대사 한 줄의 음성 */
 const IMAGE_LINE = /^\[(scenes\/[^\]\s]+)\]$/
+const isAudioKey = (key: string) => /\.(m4a|mp3)$/.test(key)
 
-type ParsedLine = { speaker: string | null; text: string; mediaKey: string | null }
+type ParsedLine = { speaker: string | null; text: string; mediaKey: string | null; audioKey: string | null }
 
 export function parseDialogue(text: string): ParsedLine[] {
   const lines: ParsedLine[] = []
   let pendingImage: string | null = null
+  let pendingAudio: string | null = null
   for (const raw of text.split('\n')) {
     const line = raw.trim()
     if (line.length === 0) continue
-    const image = IMAGE_LINE.exec(line)
-    if (image) {
-      pendingImage = image[1] // 그림 줄이 연달아 있으면 마지막 것. 뒤에 대사가 없으면 버려짐
+    const media = IMAGE_LINE.exec(line)
+    if (media) {
+      // 같은 종류가 연달아 있으면 마지막 것. 뒤에 대사가 없으면 버려짐
+      if (isAudioKey(media[1])) pendingAudio = media[1]
+      else pendingImage = media[1]
       continue
     }
     const match = SPEAKER_LINE.exec(line)
     const base = match ? { speaker: match[1].trim(), text: match[2].trim() } : { speaker: null, text: line }
-    lines.push({ ...base, mediaKey: pendingImage })
+    lines.push({ ...base, mediaKey: pendingImage, audioKey: pendingAudio })
     pendingImage = null
+    pendingAudio = null
   }
   return lines
 }
@@ -146,7 +151,13 @@ export function hasDanglingImage(text: string) {
   return filled.length > 0 && IMAGE_LINE.test(filled[filled.length - 1])
 }
 
-export const formatDialogue = (lines: { speaker: string | null; text: string; mediaKey?: string | null }[]) =>
+export const formatDialogue = (
+  lines: { speaker: string | null; text: string; mediaKey?: string | null; audioKey?: string | null }[],
+) =>
   lines
-    .flatMap((l) => [...(l.mediaKey ? [`[${l.mediaKey}]`] : []), l.speaker ? `${l.speaker}: ${l.text}` : l.text])
+    .flatMap((l) => [
+      ...(l.mediaKey ? [`[${l.mediaKey}]`] : []),
+      ...(l.audioKey ? [`[${l.audioKey}]`] : []),
+      l.speaker ? `${l.speaker}: ${l.text}` : l.text,
+    ])
     .join('\n')

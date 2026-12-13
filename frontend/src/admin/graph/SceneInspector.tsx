@@ -361,7 +361,7 @@ export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange
   const others = graph.scenes.filter((s) => s.id !== scene.id)
   const dialogueLines = parseDialogue(form.dialogue).length
 
-  /** 커서가 있는 대사 줄 앞에 그림 줄을 넣음: 그 대사부터 이 그림 */
+  /** 커서가 있는 대사 줄 앞에 그림·음성 줄을 넣음: 그 대사부터 이 그림 / 그 대사의 음성 */
   const insertImageLine = (key: string) => {
     const text = form.dialogue
     const cursor = dialogueRef.current?.selectionStart ?? text.length
@@ -428,16 +428,23 @@ export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange
             />
             <span className="t-caption muted">
               한 줄에 하나씩 "화자: 대사". 화자 없이 쓰면 내레이션이에요. [scenes/이름.webp]만 있는 줄을 넣으면 다음 대사부터 그
-              그림으로 바뀌어요.
+              그림으로 바뀌고, [scenes/이름.m4a] 줄은 바로 다음 대사 한 줄의 음성이에요.
             </span>
             {hasDanglingImage(form.dialogue) && (
-              <span className="t-caption admin-error">마지막 그림 줄 뒤에 대사가 없어요. 저장하면 이 그림은 빠져요.</span>
+              <span className="t-caption admin-error">마지막 그림·음성 줄 뒤에 대사가 없어요. 저장하면 이 줄은 빠져요.</span>
             )}
           </label>
           <MediaUploadButton
             purpose="SCENE"
             imageOnly
             label="대사에 그림 넣기"
+            disabled={!canEdit}
+            onUploaded={insertImageLine}
+          />
+          <MediaUploadButton
+            purpose="SCENE"
+            audioOnly
+            label="대사에 음성 넣기"
             disabled={!canEdit}
             onUploaded={insertImageLine}
           />

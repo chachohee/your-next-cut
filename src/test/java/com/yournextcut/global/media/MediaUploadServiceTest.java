@@ -66,6 +66,20 @@ class MediaUploadServiceTest {
     }
 
     @Test
+    void 음성은_장면에만_m4a_mp3로_받고_한도는_이미지와_같다() {
+        for (String type : new String[]{"audio/mp4", "audio/x-m4a"}) {
+            assertThat(service.issue(new UploadUrlRequest(MediaPurpose.SCENE, type, 300_000)).mediaKey())
+                    .as(type).matches(MediaKeys.SCENE_AUDIO).endsWith(".m4a");
+        }
+        assertThat(service.issue(new UploadUrlRequest(MediaPurpose.SCENE, "audio/mpeg", 300_000)).mediaKey())
+                .matches(MediaKeys.SCENE_AUDIO).endsWith(".mp3");
+        assertThatThrownBy(() -> service.issue(new UploadUrlRequest(MediaPurpose.COVER, "audio/mp4", 1000)))
+                .extracting(e -> ((BusinessException) e).getErrorCode()).isEqualTo(ErrorCode.MEDIA_TYPE_NOT_ALLOWED);
+        assertThatThrownBy(() -> service.issue(new UploadUrlRequest(MediaPurpose.SCENE, "audio/mp4", 5_000_001)))
+                .extracting(e -> ((BusinessException) e).getErrorCode()).isEqualTo(ErrorCode.MEDIA_TOO_LARGE);
+    }
+
+    @Test
     void 실행될_수_있는_형식은_받지_않는다() {
         for (String type : new String[]{"text/html", "image/svg+xml", "application/javascript", "image/gif"}) {
             assertThatThrownBy(() -> service.issue(new UploadUrlRequest(MediaPurpose.SCENE, type, 1000)))
