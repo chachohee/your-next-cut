@@ -42,10 +42,10 @@ public class StoryQueryService {
 
     /** NEW: 첫 회차를 공개하고 이 기간 안 */
     static final Duration NEW_PERIOD = Duration.ofDays(7);
-    /** HOT: 이 기간 동안 플레이한 사람 수 상위 HOT_LIMIT개, 단 HOT_MIN_PLAYERS명 이상일 때만 (몇 명 안 했을 때 아무 작품에나 붙지 않게) */
+    /** HOT: 이 기간 동안 플레이한 사람 수 상위 HOT_LIMIT개. 한 명이라도 플레이했으면 후보 (처음엔 10명 이상이었으나 사용자 요청으로 뺌, 2026-12-13) */
     static final Duration HOT_PERIOD = Duration.ofDays(7);
     static final int HOT_LIMIT = 2;
-    static final long HOT_MIN_PLAYERS = 10;
+    static final long HOT_MIN_PLAYERS = 1;
 
     /**
      * 공개 작품 목록. 홈 대표로 지정한 작품이 맨 앞(큰 카드), 나머지는 최신순.

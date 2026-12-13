@@ -20,7 +20,7 @@ export type StorySummary = {
   featured: boolean
   /** 첫 회차 공개 7일 안 */
   isNew: boolean
-  /** 최근 7일 플레이한 사람 수 상위 2개 (10명 이상) */
+  /** 최근 7일 플레이한 사람 수 상위 2개 */
   hot: boolean
 }
 

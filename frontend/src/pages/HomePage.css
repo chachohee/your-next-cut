@@ -110,16 +110,10 @@
   background: linear-gradient(transparent, color-mix(in srgb, var(--scene) 95%, transparent));
 }
 
-.featured-card__tags {
+.featured-card__tag {
   position: absolute;
   top: var(--space-20);
   left: var(--space-20);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.featured-card__tag {
   padding: var(--space-4) var(--space-8);
   background: var(--accent);
   color: var(--on-accent);
@@ -176,11 +170,16 @@
   color: var(--accent);
 }
 
-.row-card__tags {
+/* 제목 + NEW·HOT. 제목이 길면 배지는 다음 줄로 */
+.story-title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 8px;
+}
+
+.story-title-row h3 {
+  margin: 0;
 }
 
 /* NEW·HOT: 장르 테마와 관계없이 같은 색 (어느 카드에서나 같은 뜻). 대비: 흰 글자 기준 AA 이상 */
@@ -191,10 +190,6 @@
   line-height: 1.4;
 }
 
-.featured-card .story-badge {
-  padding: var(--space-4) var(--space-8);
-  border-radius: 0;
-}
 
 .story-badge--new {
   background: #1f5fbf;
