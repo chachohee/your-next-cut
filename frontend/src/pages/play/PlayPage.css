@@ -167,6 +167,50 @@
   touch-action: manipulation;
 }
 
+/* 넘기기 방식: 직접 / 자동. 카드 오른쪽 위, prev 버튼처럼 탭을 직접 받음 */
+.dialogue-card__auto {
+  margin: -8px -10px -8px auto;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-muted);
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.dialogue-card__auto.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* 자동 넘김까지 남은 시간: 카드 아래 가장자리를 채워 가는 선 */
+.dialogue-card__timer {
+  position: absolute;
+  inset: auto 14px 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: dialogue-timer linear forwards;
+}
+
+@keyframes dialogue-timer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* 움직임 줄이기: 채워지는 선 없이 (버튼 색으로 켜진 것만 표시) */
+@media (prefers-reduced-motion: reduce) {
+  .dialogue-card__timer {
+    display: none;
+  }
+}
+
 /* ---------- 04 선택 ---------- */
 .choice-panel {
   position: absolute;
