@@ -46,7 +46,8 @@ class SceneAssembler {
                 mediaUrlResolver.toUrl(scene.getMediaKey()),
                 scene.getMediaType(),
                 scene.getDialogue() == null ? List.of() : scene.getDialogue().stream()
-                        .map(l -> new Line(l.speaker(), l.text(), mediaUrlResolver.toUrl(l.mediaKey())))
+                        .map(l -> new Line(l.speaker(), l.text(), mediaUrlResolver.toUrl(l.mediaKey()),
+                                mediaUrlResolver.toUrl(l.audioKey())))
                         .toList(),
                 choices,
                 scene.isEnding() ? ending(session, scene) : null,

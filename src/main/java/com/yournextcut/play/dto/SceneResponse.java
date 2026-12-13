@@ -22,8 +22,11 @@ public record SceneResponse(
         @Nullable Ending ending,
         @Nullable Investigation investigation) {
 
-    /** 대사 한 줄. mediaUrl: 이 줄부터 바꿔 보여줄 그림 (null이면 앞 그림 그대로, 맨 앞이면 장면 그림) */
-    public record Line(@Nullable String speaker, String text, @Nullable String mediaUrl) {
+    /**
+     * 대사 한 줄. mediaUrl: 이 줄부터 바꿔 보여줄 그림 (null이면 앞 그림 그대로, 맨 앞이면 장면 그림).
+     * audioUrl: 이 줄의 음성 (없으면 null). 소리는 사용자가 켤 때만 재생
+     */
+    public record Line(@Nullable String speaker, String text, @Nullable String mediaUrl, @Nullable String audioUrl) {
     }
 
     /**

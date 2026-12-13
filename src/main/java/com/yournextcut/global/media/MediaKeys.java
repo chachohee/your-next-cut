@@ -15,6 +15,9 @@ public final class MediaKeys {
     /** 대사 줄마다 바꾸는 그림(이미지만): 장면 이미지와 같은 폴더 */
     public static final String SCENE_IMAGE = "scenes/[a-z0-9][a-z0-9-]{0,63}\\.(webp|png|jpg)";
 
+    /** 대사 줄 음성: 장면 이미지와 같은 폴더 (2026-12-13) */
+    public static final String SCENE_AUDIO = "scenes/[a-z0-9][a-z0-9-]{0,63}\\.(m4a|mp3)";
+
     /** 작품 표지(이미지만): covers/7c1e…webp */
     public static final String COVER = "covers/[a-z0-9][a-z0-9-]{0,63}\\.(webp|png|jpg)";
 

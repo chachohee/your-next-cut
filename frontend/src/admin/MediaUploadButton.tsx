@@ -17,6 +17,7 @@ export function MediaUploadButton({
   onUploaded,
   label = '파일 올리기',
   imageOnly = false,
+  audioOnly = false,
 }: {
   purpose: MediaPurpose
   disabled?: boolean
@@ -24,6 +25,8 @@ export function MediaUploadButton({
   label?: string
   /** 대사 줄 그림처럼 이미지만 받는 곳 */
   imageOnly?: boolean
+  /** 대사 줄 음성 */
+  audioOnly?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<{ kind: 'idle' | 'uploading' } | { kind: 'error'; text: string }>({ kind: 'idle' })
@@ -51,7 +54,7 @@ export function MediaUploadButton({
       <input
         ref={input}
         type="file"
-        accept={imageOnly ? ACCEPT.COVER : ACCEPT[purpose]}
+        accept={audioOnly ? 'audio/mp4,audio/x-m4a,audio/mpeg,.m4a,.mp3' : imageOnly ? ACCEPT.COVER : ACCEPT[purpose]}
         hidden
         onChange={(e) => upload(e.target.files?.[0])}
       />
@@ -64,7 +67,11 @@ export function MediaUploadButton({
         {state.kind === 'uploading' ? '올리는 중…' : label}
       </button>
       <span className="t-caption muted">
-        {purpose === 'SCENE' && !imageOnly ? 'webp·png·jpg 5MB, mp4 50MB까지' : 'webp·png·jpg 5MB까지'}
+        {audioOnly
+          ? 'm4a·mp3 5MB까지'
+          : purpose === 'SCENE' && !imageOnly
+            ? 'webp·png·jpg 5MB, mp4 50MB까지'
+            : 'webp·png·jpg 5MB까지'}
       </span>
       {state.kind === 'error' && (
         <p className="t-caption admin-error" role="alert">

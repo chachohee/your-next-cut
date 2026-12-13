@@ -78,6 +78,23 @@ class PlayApiTest {
     }
 
     @Test
+    void 대사_줄에_음성이_있으면_그_줄의_음성_주소를_같이_준다() {
+        Scene s1 = em.find(Scene.class, f.s1.getId());
+        s1.changeText("S1 요약", List.of(new DialogueLine("진행자", "안녕하세요", null, "scenes/s1-host.m4a"),
+                new DialogueLine(null, "음성 없는 줄")), null, null);
+        em.flush();
+        em.clear();
+
+        assertThat(start(me))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .hasPathSatisfying("$.scene.dialogue[0].audioUrl",
+                        v -> assertThat(v).asString().endsWith("/scenes/s1-host.m4a"))
+                .hasPathSatisfying("$.scene.dialogue[0].mediaUrl", v -> assertThat(v).isNull())
+                .hasPathSatisfying("$.scene.dialogue[1].audioUrl", v -> assertThat(v).isNull());
+    }
+
+    @Test
     void 플레이를_시작하면_시작_장면과_선택지를_준다() {
         assertThat(start(me))
                 .hasStatus(HttpStatus.CREATED)

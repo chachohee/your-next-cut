@@ -27,6 +27,9 @@ public class MediaUploadService {
     private static final Map<String, String> IMAGE_TYPES = Map.of(
             "image/webp", "webp", "image/png", "png", "image/jpeg", "jpg");
     private static final Map<String, String> VIDEO_TYPES = Map.of("video/mp4", "mp4");
+    /** 대사 음성. 브라우저마다 m4a를 audio/mp4 또는 audio/x-m4a로 알려 줌. 한도는 이미지와 같게(한 줄 음성은 수백 KB) */
+    private static final Map<String, String> AUDIO_TYPES = Map.of(
+            "audio/mp4", "m4a", "audio/x-m4a", "m4a", "audio/mpeg", "mp3");
 
     private final StorageProperties properties;
     private final @Nullable S3Presigner presigner;
@@ -66,6 +69,9 @@ public class MediaUploadService {
         String extension = IMAGE_TYPES.get(contentType);
         if (extension == null && purpose == MediaPurpose.SCENE) {
             extension = VIDEO_TYPES.get(contentType);
+        }
+        if (extension == null && purpose == MediaPurpose.SCENE) {
+            extension = AUDIO_TYPES.get(contentType);
         }
         if (extension == null) {
             throw new BusinessException(ErrorCode.MEDIA_TYPE_NOT_ALLOWED);

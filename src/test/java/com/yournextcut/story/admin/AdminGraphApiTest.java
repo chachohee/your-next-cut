@@ -221,6 +221,42 @@ class AdminGraphApiTest {
     }
 
     @Test
+    void 대사_줄마다_음성을_붙이면_저장하고_주소를_준다() {
+        PlayFixture f = PlayFixture.create(em, true); // 공개 뒤에도 음성은 바꿀 수 있음 (미디어)
+
+        assertThat(mvc.patch().uri("/api/admin/scenes/{id}", f.s1.getId()).with(admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"code": "S1", "dialogue": [{"speaker": "진행자", "text": "안녕하세요", "audioKey": "scenes/s1-host.m4a"},
+                          {"text": "음성 없는 줄", "mediaKey": "scenes/s1-b.webp"}]}
+                        """))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(mvc.get().uri("/api/admin/episodes/{id}/graph", f.episode.getId()).with(admin()))
+                .bodyJson()
+                .hasPathSatisfying("$.scenes[0].dialogue[0].audioKey", v -> assertThat(v).isEqualTo("scenes/s1-host.m4a"))
+                .hasPathSatisfying("$.scenes[0].dialogue[0].audioUrl",
+                        v -> assertThat(v).asString().endsWith("/scenes/s1-host.m4a"))
+                .hasPathSatisfying("$.scenes[0].dialogue[1].audioKey", v -> assertThat(v).isNull())
+                .hasPathSatisfying("$.scenes[0].dialogue[1].mediaKey", v -> assertThat(v).isEqualTo("scenes/s1-b.webp"));
+    }
+
+    @Test
+    void 대사_음성은_정해진_형식의_m4a_mp3만_받는다() {
+        PlayFixture f = PlayFixture.create(em, false);
+
+        for (String key : new String[]{"scenes/s1.webp", "scenes/s1.wav", "covers/s1.m4a", "scenes/../etc.m4a", "https://evil.example/a.mp3"}) {
+            assertThat(mvc.patch().uri("/api/admin/scenes/{id}", f.s1.getId()).with(admin())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            {"code": "S1", "dialogue": [{"text": "줄", "audioKey": "%s"}]}
+                            """.formatted(key)))
+                    .as(key)
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @Test
     void 대사_그림은_정해진_형식의_이미지만_받는다() {
         PlayFixture f = PlayFixture.create(em, false);
 
