@@ -3,7 +3,7 @@
 > 골라서 진행하는 1인칭 선택형 애니. 인스타그램 릴스로 선택지 직전까지 보고, 웹에서 직접 골라 이야기를 진행하는 서비스.
 > 모든 선택은 데이터로 쌓이고, 그 데이터로 스토리와 서비스를 개선합니다.
 
-**🔗 서비스** [yournextcut.com](https://yournextcut.com) · **📸 인스타그램** [링크 예정] · **📄 기획·기술 선택 근거(Notion)** [링크 예정]
+**🔗 서비스** [yournextcut.com](https://yournextcut.com) · **📸 인스타그램** [링크 예정] · **📄 기획·기술 선택 근거(Notion)** [P-xx·T-xx 결정 기록](https://zippy-zebu-214.notion.site/42913a2538a7814c8736f59bd6785669)
 
 ## 화면
 
