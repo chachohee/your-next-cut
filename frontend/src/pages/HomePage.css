@@ -110,10 +110,16 @@
   background: linear-gradient(transparent, color-mix(in srgb, var(--scene) 95%, transparent));
 }
 
-.featured-card__tag {
+.featured-card__tags {
   position: absolute;
   top: var(--space-20);
   left: var(--space-20);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.featured-card__tag {
   padding: var(--space-4) var(--space-8);
   background: var(--accent);
   color: var(--on-accent);
@@ -168,6 +174,34 @@
 
 .row-card__genre {
   color: var(--accent);
+}
+
+.row-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* NEW·HOT: 장르 테마와 관계없이 같은 색 (어느 카드에서나 같은 뜻). 대비: 흰 글자 기준 AA 이상 */
+.story-badge {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  line-height: 1.4;
+}
+
+.featured-card .story-badge {
+  padding: var(--space-4) var(--space-8);
+  border-radius: 0;
+}
+
+.story-badge--new {
+  background: #1f5fbf;
+}
+
+.story-badge--hot {
+  background: #c22d1a;
 }
 
 .row-card .story-meta {

@@ -36,6 +36,8 @@ export type AdminStoryDetail = {
   coverKey: string | null
   coverUrl: string | null
   status: PublishStatus
+  /** 홈 대표 (맨 위 큰 카드) */
+  featured: boolean
   primaryGenreCode: string
   genreCodes: string[]
   episodes: AdminEpisodeItem[]

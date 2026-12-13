@@ -8,10 +8,12 @@ import {
   createEpisode,
   createStory,
   errorMessage,
+  featureStory,
   fetchAdminGenres,
   fetchAdminStory,
   hideStory,
   showStory,
+  unfeatureStory,
   updateEpisode,
   updateStory,
 } from './api'
@@ -282,14 +284,36 @@ function VisibilityControl({ story, onChanged }: { story: AdminStoryDetail; onCh
     }
   }
 
+  async function toggleFeatured() {
+    const message = story.featured
+      ? `'${story.title}'을(를) 홈 대표에서 뺄까요? 홈 맨 위에는 가장 최근 작품이 나와요.`
+      : `'${story.title}'을(를) 홈 맨 위 큰 카드로 정할까요? 지금 대표인 작품이 있으면 그 지정은 풀려요.`
+    if (!window.confirm(message)) return
+    setBusy(true)
+    setError(null)
+    try {
+      await (story.featured ? unfeatureStory(story.id) : featureStory(story.id))
+      onChanged()
+    } catch (e) {
+      setError(errorMessage(e))
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="admin-visibility">
       <p className="t-caption muted">
         {hidden ? '비공개 중이에요. 사용자 화면에 보이지 않아요.' : '공개 중이에요.'}
+        {story.featured && ' 홈 대표(맨 위 큰 카드)예요.'}
       </p>
       {canPublish && (
         <button type="button" className="admin-button" onClick={toggle} disabled={busy}>
           {hidden ? '다시 공개' : '비공개로 전환'}
+        </button>
+      )}
+      {canPublish && !hidden && (
+        <button type="button" className="admin-button" onClick={toggleFeatured} disabled={busy}>
+          {story.featured ? '홈 대표 풀기' : '홈 대표로 지정'}
         </button>
       )}
       {error && (
