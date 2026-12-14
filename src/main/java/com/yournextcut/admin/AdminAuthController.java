@@ -48,7 +48,7 @@ public class AdminAuthController {
     private final SecurityContextRepository securityContextRepository;
     private final CsrfTokenRepository csrfTokenRepository;
 
-    /** 프론트와 API 도메인이 달라 프론트가 API 쿠키를 읽을 수 없으므로, 토큰을 응답 본문으로 내림 */
+    /** 토큰을 쿠키로 두지 않고 응답 본문으로 내림. 프론트는 메모리에만 두고 바꾸는 요청의 헤더에 넣음 (admin/api.ts) */
     @GetMapping("/csrf")
     public CsrfTokenResponse csrf(CsrfToken token) {
         return new CsrfTokenResponse(token.getHeaderName(), token.getToken());
