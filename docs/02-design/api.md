@@ -504,11 +504,11 @@ POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 ```
 - 아이디는 루트(환경 변수) 먼저, 아니면 관리자 계정(DB)에서 찾음 (4.0-3). 비활성 계정은 비밀번호가 맞아도 401 `ADMIN_LOGIN_FAILED` (계정 상태를 알려주지 않음)
 - `/api/admin/csrf`, `/api/admin/login` 말고는 로그인하지 않으면 모두 401 (없는 주소도 404가 아니라 401: 관리자 API 주소 목록을 알려주지 않음)
-- 세션 쿠키 `HttpOnly; Secure; SameSite=Strict`, 30분 동안 요청이 없으면 만료
+- 세션 쿠키 `HttpOnly; Secure; SameSite=Lax`(처음엔 Strict, 카카오·구글 로그인에서 돌아올 때 쿠키가 붙어야 해서 바꿈, Notion T-16), 30분 동안 요청이 없으면 만료
 - 로그인하면 세션 id와 CSRF 토큰을 새로 만듦 (세션 고정 공격 방지)
 - CSRF 토큰을 쿠키가 아니라 응답 본문으로 줌: 토큰은 서버 세션에만 두고 쿠키를 하나 더 만들지 않음. 배포 구조가 바뀌어도(도메인이 나뉘어도) 그대로 동작
 - 사용자 API는 세션 쿠키를 쓰지 않아 CSRF 확인을 하지 않음
-- 세션 쿠키는 `SameSite=Strict`라 관리자 화면과 API가 같은 사이트여야 전송됨 → `/api/*`를 같은 도메인으로 받아 **도메인 하나로 배포** (1단계 nginx, 2단계 CloudFront, [architecture.md](architecture.md), T-13). 로컬은 Vite 프록시
+- 세션 쿠키는 `SameSite=Lax`라 다른 사이트에서 보낸 POST 등에는 붙지 않음. 관리자 화면과 API가 같은 사이트여야 바꾸는 요청에 쿠키가 전송됨 → `/api/*`를 같은 도메인으로 받아 **도메인 하나로 배포** (1단계 nginx, 2단계 CloudFront, [architecture.md](architecture.md), T-13). 로컬은 Vite 프록시
 
 ### 4.0-3 관리자 계정·권한 (Notion T-14)
 - **루트**: 환경 변수 계정(`ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`). 모든 권한 + 계정 관리. DB에 없음
