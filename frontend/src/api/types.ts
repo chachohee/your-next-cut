@@ -80,6 +80,10 @@ export type Ending = {
   isNew: boolean
   /** 끝까지 플레이한 사람 중 이 엔딩에 도달한 비율 */
   reachedPercent: number
+  /** 회차 결말(다음 화에 계속)인지. false면 최종 엔딩 (엔딩 도감에는 최종 엔딩만) */
+  episodeEnd: boolean
+  /** 회차 결말이고 다음 화가 공개돼 있으면 그 회차. null이면 다음 화 준비 중 */
+  nextEpisode?: { id: number; episodeNo: number; free: boolean } | null
 }
 
 export type Scene = {

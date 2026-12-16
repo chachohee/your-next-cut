@@ -50,9 +50,14 @@ public record SceneResponse(
 
     /**
      * endingNo / totalEndings: 회차의 엔딩 중 몇 번째인지(장면 코드 순서, 엔딩 도감과 같음) / 회차의 엔딩 수.
-     * isNew: 이 방문자가 처음 본 엔딩인지, reachedPercent: 끝까지 플레이한 사람 중 이 엔딩에 도달한 비율
+     * isNew: 이 방문자가 처음 본 엔딩인지, reachedPercent: 끝까지 플레이한 사람 중 이 엔딩에 도달한 비율.
+     * episodeEnd: 회차 결말(다음 화에 계속)인지. nextEpisode: 회차 결말이고 다음 화가 공개돼 있으면 그 회차 (P-22)
      */
     public record Ending(String code, int endingNo, int totalEndings, String title, @Nullable EndingResult result,
-            boolean isNew, int reachedPercent) {
+            boolean isNew, int reachedPercent, boolean episodeEnd, @Nullable NextEpisode nextEpisode) {
+    }
+
+    /** free: 무료 회차인지 (유료면 결제 준비 중이라 화면이 시작 버튼 대신 안내) */
+    public record NextEpisode(Long id, int episodeNo, boolean free) {
     }
 }

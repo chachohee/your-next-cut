@@ -625,3 +625,9 @@
     animation: none;
   }
 }
+
+/* 회차 결말: 다음 화가 준비 중이거나 유료일 때 안내 (P-22) */
+.ending-panel__next {
+  margin: 0;
+  text-align: center;
+}

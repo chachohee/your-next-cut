@@ -128,9 +128,15 @@ function useStartEpisode(episodeId: number) {
       const play = await startSession(episodeId)
       navigate(`/sessions/${play.sessionId}`, { state: { ...play, startAtChoice } })
     } catch (error) {
-      // 유료 회차는 서버가 막음 (구매 기능 전이라 화면에서도 버튼을 숨기지만, 목록이 오래된 경우 대비)
-      const paid = error instanceof ApiError && error.code === 'EPISODE_NOT_PURCHASED'
-      setStartError(paid ? '유료 회차예요. 결제는 준비 중이에요.' : '시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.')
+      // 유료 회차(구매 기능 전이라 버튼을 숨기지만 목록이 오래된 경우 대비), 2화부터는 앞 화를 끝내야 시작 (P-22)
+      const code = error instanceof ApiError ? error.code : ''
+      setStartError(
+        code === 'EPISODE_NOT_PURCHASED'
+          ? '유료 회차예요. 결제는 준비 중이에요.'
+          : code === 'PREVIOUS_EPISODE_NOT_FINISHED'
+            ? '앞 화를 끝내야 이어서 볼 수 있어요.'
+            : '시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.',
+      )
       setStarting(false)
     }
   }
@@ -154,7 +160,9 @@ function EpisodeList({ episodes }: { episodes: EpisodeSummary[] }) {
           <EpisodeRow key={episode.id} episode={episode} />
         ))}
       </ol>
-      {hasPaid && <p className="t-caption muted detail-episodes__note">유료 회차 결제는 준비 중이에요.</p>}
+      <p className="t-caption muted detail-episodes__note">
+        회차는 앞 화의 결말에서 이어져요.{hasPaid && ' 유료 회차 결제는 준비 중이에요.'}
+      </p>
     </section>
   )
 }

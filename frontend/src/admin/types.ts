@@ -123,6 +123,8 @@ export type GraphScene = {
   endingHint: string | null
   endingResult: EndingResult | null
   isHiddenEnding: boolean
+  /** 회차 결말(다음 화에 계속). false면 최종 엔딩 (P-22) */
+  isEpisodeEnd: boolean
   /** 조사 장면 단서 (investigation.md). 좌표는 그림 기준 % */
   hotspots: GraphHotspot[]
   /** 자물쇠. 관리자에게만 정답까지 옴 */
@@ -185,7 +187,7 @@ export type SceneRequest = {
   dialogue: DialogueLine[]
   mediaKey: string | null
   nextSceneId: number | null
-  ending: { title: string; hint: string | null; result: EndingResult | null; hidden: boolean } | null
+  ending: { title: string; hint: string | null; result: EndingResult | null; hidden: boolean; episodeEnd: boolean } | null
 }
 
 export type ValidationRule =
@@ -197,8 +199,16 @@ export type ValidationRule =
   | 'LOCK_HAS_NEXT'
   | 'HOTSPOT_IN_SAFE_AREA'
   | 'LOCK_HAS_HINT'
+  // 2화부터 (P-22)
+  | 'ENTRIES_CONNECTED'
 
 export type GraphValidation = {
   valid: boolean
   checks: { rule: ValidationRule; passed: boolean; detail: string }[]
+}
+
+/** 다음 화 시작 장면 연결 (api.md 4.1-2). 1화는 prevEpisode가 null */
+export type EpisodeEntries = {
+  prevEpisode: { id: number; episodeNo: number; title: string; status: 'DRAFT' | 'PUBLISHED' } | null
+  endings: { sceneId: number; code: string; title: string | null; startSceneId: number | null }[]
 }
