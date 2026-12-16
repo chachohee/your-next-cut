@@ -3,20 +3,13 @@ import { Link } from 'react-router'
 import { fetchAccount, logout, PROVIDER_NAME, type Account } from '../api/auth'
 import { attend, fetchAttendance, type Attendance } from '../api/attendance'
 import { ApiError } from '../api/client'
-import { fetchPoints, POINT_REASON_LABEL } from '../api/points'
+import { fetchPoints } from '../api/points'
 import { SiteFooter } from '../components/SiteFooter'
 import { useApi } from '../hooks/useApi'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { AccountHeader } from './account/AccountHeader'
+import { points } from './account/format'
 import './MyAccountPage.css'
-
-const dateTime = (value: string) =>
-  new Date(value).toLocaleString('ko-KR', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 
 /** 로그아웃은 한 번 더 확인: 로그아웃하면 이 기기에서는 기록이 안 보이므로 */
 function LogoutControl() {
@@ -52,34 +45,35 @@ function LogoutControl() {
   )
 }
 
-function MyRecordsLinks() {
+/** 메뉴 한 줄: 누르면 하위 화면으로 */
+function MenuLink({ to, label, detail }: { to: string; label: string; detail?: string }) {
   return (
-    <section className="account-section" aria-labelledby="account-records">
-      <h2 id="account-records" className="t-label">
-        내 기록
-      </h2>
-      <ul className="account-links">
-        <li>
-          <Link to="/me/library" className="t-body">
-            보관함<span aria-hidden="true"> ›</span>
-          </Link>
-        </li>
-        <li>
-          <Link to="/endings" className="t-body">
-            엔딩 도감<span aria-hidden="true"> ›</span>
-          </Link>
-        </li>
-      </ul>
-    </section>
+    <li>
+      <Link to={to} className="account-menu__item">
+        <span className="t-body">{label}</span>
+        <span className="t-caption muted">
+          {detail}
+          <span aria-hidden="true"> ›</span>
+        </span>
+      </Link>
+    </li>
   )
 }
 
-const dateOnly = (value: string) =>
-  new Date(value).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
+function MyRecordsMenu() {
+  return (
+    <nav className="account-section" aria-labelledby="account-records">
+      <h2 id="account-records" className="t-label">
+        내 기록
+      </h2>
+      <ul className="account-menu">
+        <MenuLink to="/me/library" label="보관함" />
+        <MenuLink to="/endings" label="엔딩 도감" />
+      </ul>
+    </nav>
+  )
+}
 
-const signed = (amount: number) => `${amount > 0 ? '+' : ''}${amount.toLocaleString('ko-KR')}P`
-
-/** 포인트 잔액·소멸 예정·최근 내역 (F-13). 소멸 예정은 잔액 옆에 보여 줌 (compliance.md) */
 /**
  * 출석 체크 (F-17): 연속 7·14·21·28일째에 100·120·140·160P, 28일 주기. 하루라도 빠지면 1일부터.
  * 이번 주(7칸) 중 며칠 했는지 보여 주고, 출석하면 포인트 영역을 다시 불러옴
@@ -161,127 +155,63 @@ function AttendanceSection({ onAttended }: { onAttended: () => void }) {
   )
 }
 
-function PointsSection({ version }: { version: number }) {
-  const { state, reload } = useApi(fetchPoints, `points-${version}`)
+/** 위쪽 요약: 로그인 방식·포인트 잔액. 잔액을 누르면 포인트 내역 */
+function SummaryCard({ account, pointsVersion }: { account: Account; pointsVersion: number }) {
+  const { state } = useApi(fetchPoints, `points-${pointsVersion}`)
+  const provider = account.provider ? PROVIDER_NAME[account.provider] : ''
   return (
-    <section className="account-section" aria-labelledby="account-points">
-      <h2 id="account-points" className="t-label">
-        포인트
-      </h2>
-      {state.status === 'loading' && <p className="t-caption muted">불러오는 중…</p>}
-      {state.status === 'error' && (
-        <p className="t-caption muted">
-          포인트를 불러오지 못했어요.{' '}
-          <button type="button" className="chip" onClick={reload}>
-            다시 시도
-          </button>
-        </p>
-      )}
-      {state.status === 'done' && (
-        <>
-          <p className="t-display-xl account-points__balance">{state.data.balance.toLocaleString('ko-KR')}P</p>
-          {state.data.expiring.length > 0 && (
-            <ul className="account-points__expiring t-caption">
-              {state.data.expiring.map((e) => (
-                <li key={e.expiresAt}>
-                  {dateOnly(e.expiresAt)}에 {e.amount.toLocaleString('ko-KR')}P 소멸 예정
-                </li>
-              ))}
-            </ul>
-          )}
-          {state.data.history.length === 0 ? (
-            <p className="t-caption muted">아직 포인트 내역이 없어요.</p>
-          ) : (
-            <dl className="account-list">
-              {state.data.history.map((h) => (
-                <div key={h.id}>
-                  <dt className="t-caption muted">
-                    {POINT_REASON_LABEL[h.reason]} · {dateOnly(h.createdAt)}
-                  </dt>
-                  <dd className="t-body">
-                    {signed(h.amount)} <span className="muted">(잔액 {h.balanceAfter.toLocaleString('ko-KR')}P)</span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <p className="t-caption muted">포인트는 무상으로 지급돼 환불되지 않고, 탈퇴하면 함께 사라져요.</p>
-        </>
-      )}
+    <section className="account-summary" aria-label="요약">
+      <p className="t-caption muted">{provider} 계정으로 로그인됨</p>
+      <Link to="/me/points" className="account-summary__points">
+        <span className="t-label">포인트</span>
+        <span className="t-display-lg">
+          {state.status === 'done' ? points(state.data.balance) : state.status === 'error' ? '-' : '…'}
+          <span className="t-caption muted" aria-hidden="true">
+            {' '}
+            ›
+          </span>
+        </span>
+      </Link>
     </section>
   )
 }
 
+/**
+ * 회원: 요약(로그인 방식·잔액) + 출석 체크, 그 아래 분류별 메뉴.
+ * 포인트 내역·로그인·동의 내역은 하위 화면 (/me/points, /me/info)
+ */
 function MemberView({ account }: { account: Account }) {
-  // 출석으로 포인트가 생기면 포인트 영역을 다시 불러옴
+  // 출석으로 포인트가 생기면 요약의 잔액을 다시 불러옴
   const [pointsVersion, setPointsVersion] = useState(0)
-  const provider = account.provider ? PROVIDER_NAME[account.provider] : ''
   return (
     <>
-      <section className="account-section" aria-labelledby="account-login">
-        <h2 id="account-login" className="t-label">
-          로그인 정보
-        </h2>
-        <dl className="account-list">
-          <div>
-            <dt className="t-caption muted">로그인 방식</dt>
-            <dd className="t-body-strong">{provider}</dd>
-          </div>
-          {account.joinedAt && (
-            <div>
-              <dt className="t-caption muted">가입</dt>
-              <dd className="t-body">{dateTime(account.joinedAt)}</dd>
-            </div>
-          )}
-          {account.lastLoginAt && (
-            <div>
-              <dt className="t-caption muted">마지막 로그인</dt>
-              <dd className="t-body">{dateTime(account.lastLoginAt)}</dd>
-            </div>
-          )}
-        </dl>
-        <p className="t-caption muted">
-          {provider} 회원번호(로그인 확인용)와 이 화면의 시각만 보관해요. 닉네임·이메일은 받지 않아요.{' '}
-          <Link to="/privacy">개인정보 처리방침</Link>
-        </p>
-      </section>
-
-      {account.agreements && (
-        <section className="account-section" aria-labelledby="account-agreements">
-          <h2 id="account-agreements" className="t-label">
-            동의 내역
-          </h2>
-          <dl className="account-list">
-            <div>
-              <dt className="t-caption muted">
-                <Link to="/terms">이용약관</Link>
-              </dt>
-              <dd className="t-body">{dateTime(account.agreements.terms)} 동의</dd>
-            </div>
-            <div>
-              <dt className="t-caption muted">
-                <Link to="/privacy">개인정보 수집·이용</Link>
-              </dt>
-              <dd className="t-body">{dateTime(account.agreements.privacy)} 동의</dd>
-            </div>
-            <div>
-              <dt className="t-caption muted">만 14세 이상</dt>
-              <dd className="t-body">{dateTime(account.agreements.age)} 확인</dd>
-            </div>
-          </dl>
-        </section>
-      )}
-
+      <SummaryCard account={account} pointsVersion={pointsVersion} />
       <AttendanceSection onAttended={() => setPointsVersion((v) => v + 1)} />
-      <PointsSection version={pointsVersion} />
 
-      <MyRecordsLinks />
+      <nav className="account-section" aria-labelledby="account-points-menu">
+        <h2 id="account-points-menu" className="t-label">
+          포인트
+        </h2>
+        <ul className="account-menu">
+          <MenuLink to="/me/points" label="포인트 내역" detail="적립·사용·소멸" />
+        </ul>
+      </nav>
 
-      <section className="account-section account-actions" aria-label="계정 관리">
-        <LogoutControl />
-        <Link to="/me/erase" className="t-caption muted account-withdraw">
-          탈퇴하기
-        </Link>
+      <MyRecordsMenu />
+
+      <section className="account-section" aria-labelledby="account-manage">
+        <h2 id="account-manage" className="t-label">
+          계정
+        </h2>
+        <ul className="account-menu">
+          <MenuLink to="/me/info" label="로그인·동의 내역" />
+        </ul>
+        <div className="account-actions">
+          <LogoutControl />
+          <Link to="/me/erase" className="t-caption muted account-withdraw">
+            탈퇴하기
+          </Link>
+        </div>
       </section>
     </>
   )
@@ -301,7 +231,7 @@ function AnonymousView() {
         </Link>
       </section>
 
-      <MyRecordsLinks />
+      <MyRecordsMenu />
 
       <section className="account-section account-actions" aria-label="기록 관리">
         <Link to="/me/erase" className="t-caption muted account-withdraw">
@@ -312,20 +242,14 @@ function AnonymousView() {
   )
 }
 
-/** 14 내 계정 (api.md 3.15): 로그인 정보·동의 내역·내 기록 바로가기·로그아웃·탈퇴 */
+/** 14 내 계정 (api.md 3.15): 회원이면 요약·출석 + 분류별 메뉴(포인트·내 기록·계정), 비회원이면 로그인 안내 */
 export function MyAccountPage() {
   usePageTitle('내 계정')
   const { state, reload } = useApi(fetchAccount, 'account')
 
   return (
     <div className="screen">
-      <header className="account-header">
-        <Link to="/" className="t-label-sm muted">
-          <span aria-hidden="true">← </span>홈
-        </Link>
-        <p className="t-label-sm account-header__eyebrow">MY ACCOUNT</p>
-        <h1 className="t-display-lg">내 계정</h1>
-      </header>
+      <AccountHeader title="내 계정" back={{ to: '/', label: '홈' }} />
 
       <main className="account-content">
         {state.status === 'loading' && <p className="t-caption muted">불러오는 중…</p>}
