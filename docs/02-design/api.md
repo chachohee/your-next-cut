@@ -46,6 +46,7 @@
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
 | `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` / `ADMIN_ACCOUNT_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지·관리자 계정 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
+| `EPISODE_NOT_PURCHASED` | 403 | 플레이 시작(3.7): 유료 회차(3화부터)를 구매하지 않음. 구매 기능(F-13~F-16) 전이라 지금은 유료 회차를 아무도 시작할 수 없음 |
 | `SESSION_NOT_FOUND` | 404 | 없는 세션 |
 | `PROVIDER_NOT_FOUND` | 404 | 회원 로그인: 지원하지 않는 로그인 수단 (카카오·구글만) |
 | `LOGIN_NOT_PENDING` | 409 | 회원 로그인: 카카오·구글을 거치지 않았거나, 결과를 이미 읽었거나, 세션이 만료됨(30분) → 다시 로그인 |
@@ -165,10 +166,12 @@
   "primaryGenre": "ROMANCE",
   "genres": ["ROMANCE", "SLICE_OF_LIFE"],
   "episodes": [
-    { "id": 1, "episodeNo": 1, "title": "1화", "choiceCount": 3, "endingCount": 4, "myEndingCount": 0 }
+    { "id": 1, "episodeNo": 1, "title": "1화", "free": true, "choiceCount": 3, "endingCount": 4, "myEndingCount": 0 }
   ]
 }
 ```
+
+- `free` (F-12, 2026-12-16): 무료 회차인지. 작품마다 **1~2화 무료, 3화부터 유료** ([service-plan.md](../01-planning/service-plan.md) 8장). 서버가 회차 번호로 정함(`Episode.FREE_EPISODE_COUNT`). 화면은 회차가 둘 이상이면 회차 목록에 무료·유료를 표시하고, 유료 회차는 결제 준비 중이라 시작 버튼 대신 "결제 준비 중"
 
 ### 3.6 이어보기 — `GET /api/episodes/{episodeId}/sessions/current`
 엔딩에 도달하지 않은 내 최근 세션. 없으면 `204 No Content` → "이어보기" 버튼을 숨깁니다.
@@ -208,6 +211,7 @@
 
 - `choices`가 비어 있고 `ending`이 null이면 **자동 진행 장면**(합류 등)입니다. 대사를 다 보면 프론트가 `POST /sessions/{id}/advance`(3.9-1)를 호출합니다. `ending`이 있으면 엔딩 장면입니다.
 - 회차와 작품이 모두 공개(PUBLISHED)여야 시작할 수 있습니다. 아니면 404 `EPISODE_NOT_FOUND`.
+- 유료 회차(3화부터)는 구매한 사람만 시작할 수 있습니다. 아니면 403 `EPISODE_NOT_PURCHASED`, 세션을 만들지 않음. 구매 기능 전이라 지금은 모두 막힘 (F-12)
 - `dialogue`는 대사 여러 줄을 탭으로 넘기기 위해 배열로 내립니다. DB에는 JSON 문자열로 저장합니다.
 - 대사 줄의 `mediaUrl`: **이 줄부터 바꿔 보여줄 그림**(이미지만). null이면 앞 줄의 그림, 앞에도 없으면 장면 `mediaUrl`. 한 장면의 대사가 길어도 그림이 멈춰 있지 않게 장면 안에서 컷을 바꿈. 프론트는 지금 장면의 줄 그림을 미리 받아 두고, 그림이 바뀌는 줄에서 앞 그림 위로 겹쳐 나타나게 함(움직임 줄이기면 바로). 다음 장면의 그림은 첫 줄 기준으로 미리 받음
 - 대사 줄의 `audioUrl` (2026-12-13): **이 줄의 음성**(m4a·mp3). 없으면 null(앞 줄 것을 이어 쓰지 않음). 프론트는 사용자가 대사 카드의 "소리"를 켰을 때만 재생(기본 끔, 브라우저에 기억)하고, 소리가 켜져 있을 때만 지금 장면의 음성을 미리 받음. 자동 넘김이 켜져 있으면 음성이 끝난 뒤 0.6초 쉬고 넘김. "소리" 버튼은 음성이 있는 장면에서만 보임

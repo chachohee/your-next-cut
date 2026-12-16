@@ -20,6 +20,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Episode extends BaseTimeEntity {
 
+    /**
+     * 작품마다 1~FREE_EPISODE_COUNT화는 무료 (service-plan.md 8장, Notion P-13).
+     * 모든 작품에 같은 규칙이라 컬럼 대신 상수 하나로 둠. 작품·회차마다 달라지면 컬럼으로 옮김
+     */
+    public static final int FREE_EPISODE_COUNT = 2;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -53,6 +59,11 @@ public class Episode extends BaseTimeEntity {
         this.episodeNo = episodeNo;
         this.title = title;
         this.status = PublishStatus.DRAFT;
+    }
+
+    /** 무료 회차인지. 유료 회차는 구매한 사람만 볼 수 있음 (F-12) */
+    public boolean isFree() {
+        return episodeNo <= FREE_EPISODE_COUNT;
     }
 
     public void changeTitle(String title) {

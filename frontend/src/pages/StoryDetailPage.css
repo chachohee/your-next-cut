@@ -159,3 +159,62 @@
   margin: 0;
   color: var(--accent);
 }
+
+/* 회차 목록 (회차가 둘 이상일 때) */
+.detail-episodes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: var(--space-8);
+}
+
+.detail-episodes__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.detail-episode {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.detail-episode__no {
+  color: var(--ink-muted);
+}
+
+.detail-episode__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  font-size: 14px;
+}
+
+.detail-episode__tag {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.detail-episode__tag.is-paid {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.detail-episode__error {
+  grid-column: 1 / -1;
+}
+
+.detail-episodes__note {
+  margin: 0;
+}
