@@ -21,7 +21,7 @@
 - `./gradlew test`: 테스트. Testcontainers가 MySQL을 띄우고 Flyway 마이그레이션까지 적용
 - `./gradlew build`: 빌드 + 테스트
 - `docker build -t your-next-cut-api .`: 운영 이미지 (`Dockerfile`, 프로필 `prod` = `application-prod.yml`, 값은 모두 환경 변수). CI(`.github/workflows/ci.yml`)가 PR마다 서버 테스트·프론트 린트/빌드·이미지 빌드를 돌림
-- 배포: `deploy/`(서버 compose·nginx·백업)와 `.github/workflows/deploy.yml`(main 머지 뒤 버전 태그 `vX.Y.Z` → 서버 교체). 순서·되돌리기·복원은 [deploy.md](docs/03-implementation/deploy.md)
+- 배포: `deploy/`(서버 compose·nginx·백업)와 `.github/workflows/deploy.yml`(main 머지 뒤 버전 태그 `vX.Y.Z` → 서버 교체). 순서·되돌리기·복원은 [deploy.md](docs/03-implementation/deploy.md). Claude Code에서는 `/deploy` 스킬(`.claude/skills/deploy/SKILL.md`)로 같은 순서를 따름 (머지·태그·서버 명령은 사용자 확인 뒤)
 - 동시성 테스트 결과는 Gradle 콘솔이 실패 메시지를 보여주지 않으므로 `build/test-results/test/*.xml`에서 확인. 경합이 실제로 생기는지(안전장치를 빼면 실패하는지)도 한 번 확인
 - 여러 스레드가 실제로 커밋해야 하는 동시성 테스트는 `@CommittingIntegrationTest` (롤백 없음, 데이터는 테스트가 직접 지움)
 - API 통합 테스트는 `@IntegrationTest`(테스트 패키지 `support`)를 붙임: 컨텍스트·MySQL 컨테이너 공유, 테스트마다 롤백. `QueryCounter`로 API 한 번의 SQL 수를 확인 (N+1 검사)
@@ -82,6 +82,7 @@
 - 1화 기준 선택 3회, 엔딩 4개, 중간에 한 번 합류하는 구조입니다. 관리자 공개 전에 그래프를 검증합니다(도달 가능성, 순환 없음, 선택 횟수 동일, 미디어 존재).
 - 로그인 없이 익명 방문자 UUID(`X-Visitor-Id` 헤더)로 플레이합니다.
 - `choice_log`는 추가만 하는 원본, `choice_stat`은 1분마다 집계하는 테이블입니다.
-- 2차 범위(회원·유료화, Notion P-13): 1~5화 무료, 카카오·구글 로그인은 필요할 때만, 포인트·머니·외부 결제 복합결제. 상세는 [service-plan.md](docs/01-planning/service-plan.md) 8장
+- 2차 범위(회원·유료화, Notion P-13): 1~2화 무료·3화부터 유료(12-16 변경), 카카오·구글 로그인은 필요할 때만, 포인트·머니·외부 결제 복합결제. 상세는 [service-plan.md](docs/01-planning/service-plan.md) 8장
+- 새 작품부터 회차가 **다음 화로 이어집니다**: 앞 화 결말 → 다음 화 시작 장면(`episode_entry`, Notion P-22, 설계만·미구현). 공개된 1화짜리 6편은 단편
 - 장르는 enum이 아니라 `genre` 테이블입니다. 작품과는 N:M이고 대표 장르는 1개입니다.
 - 화면 색은 작품의 대표 장르 테마를 따릅니다. (base / romance / mystery)

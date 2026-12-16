@@ -30,7 +30,7 @@ flowchart LR
 | 이미지·영상·이력 보관 | Cloudflare R2 (S3와 같은 API) | S3 | 엔드포인트·키 환경 변수, 파일 복사 |
 | HTTPS | `yournextcut.com`(Cloudflare에서 구입): Cloudflare(사용자 쪽) + 원본 인증서(Cloudflare → nginx, Full strict) | CloudFront + ACM | DNS |
 
-- **도메인 하나 구조는 그대로** (Notion T-13): nginx가 `/api/*`는 Spring으로, 나머지는 프론트 빌드 파일로 보냄 → CORS 없음, 관리자 세션 쿠키 `SameSite=Strict` 유지
+- **도메인 하나 구조는 그대로** (Notion T-13): nginx가 `/api/*`는 Spring으로, 나머지는 프론트 빌드 파일로 보냄 → CORS 없음, 관리자 세션 쿠키는 `SameSite=Lax`(카카오·구글 로그인에서 돌아올 때 쿠키가 붙어야 해서 Strict에서 바꿈, T-16. 관리자 API는 CSRF 토큰으로 따로 확인)
 - **S3 코드는 AWS SDK로 한 번만**: R2가 S3 API를 따르므로 Presigned URL 발급·이력 업로드 코드는 엔드포인트만 설정으로 받음
 - **실제 IP**: Spring은 같은 Docker 네트워크의 nginx가 보낸 `X-Forwarded-For`만 믿음. nginx는 받은 헤더에 덧붙이지 않고 접속한 주소로 **덮어씀** (브라우저가 보낸 값으로 위조 방지)
   - Cloudflare를 거치면 nginx가 보는 접속 주소는 Cloudflare 서버 → **Cloudflare IP 범위에서 온 요청만** `CF-Connecting-IP`를 실제 IP로 씀 (`deploy/nginx/cloudflare-real-ip.conf`). 다른 곳에서 보낸 `CF-Connecting-IP`·`X-Forwarded-For`는 무시 (로컬에서 확인)
