@@ -256,6 +256,18 @@ erDiagram
 - **엔딩 도감**: 최종 엔딩만. 회차 결말을 "N화 결말"로 따로 보여 줄지는 [ ]. 엔딩 화면의 분포(`ending_stat`)는 두 종류 모두 셈
 - **내 기록 지우기·탈퇴·1년 정리**: 방문자의 세션을 한 번에 지우면 `prev_session_id`는 DB가 NULL로 바꿈(`ON DELETE SET NULL`) → 지우는 순서를 따로 정하지 않음. 로그인 합치기는 `visitor_id`만 바꿔 연결이 그대로 (테스트: `EpisodeContinuationApiTest`)
 
+### 포인트 (V12, F-13, 2026-12-16)
+출석·쿠폰·충전 보너스로 무상 지급하고 회차 구매에 씀. **회원만** (`member_id`)
+- **`point_account`**: 회원별 잔액 `balance` (CHECK `balance >= 0`). 원장 합계와 항상 같음. 화면·사용 때 원장을 다 더하지 않고 바로 읽으려고 둠
+- **`point_ledger`** (추가만 함): `reason`(ATTENDANCE·COUPON·CHARGE_BONUS / EPISODE_PURCHASE / EXPIRED), `amount`(적립 +, 사용·소멸 -, CHECK `amount <> 0`), `balance_after`, 적립 줄만 `remaining`(아직 안 쓴 양)·`expires_at`(NULL이면 소멸 없음), `ref_key`
+- **한 번만**: UNIQUE `(member_id, ref_key)`. 같은 일(예: `ATTENDANCE:2026-12-16`, 구매 주문)로 두 번 적립·사용되지 않게 if문이 아니라 DB가 막음
+- **잠금**: 적립·사용·소멸 모두 `point_account` 행을 `FOR UPDATE`로 잡고 원장 추가 + 잔액 갱신 → 한 회원의 요청이 동시에 와도 차례로 (`PointConcurrencyTest`: 70씩 8번 동시 사용 → 1번만 성공, 잠금을 빼면 실패하는 것도 확인)
+- **어떤 적립부터 쓰나**: 소멸 시각이 가까운 적립부터, 소멸 없는 적립은 맨 나중, 같으면 먼저 받은 것부터 (`remaining`을 줄임). 쓰기 전에 지난 적립을 먼저 소멸시켜 지난 포인트를 쓰지 못하게 함
+- **소멸**: 매일 0시 10분(`PointExpiryScheduler`) 회원마다 지난 적립의 `remaining`을 `EXPIRED` 줄로 남기고 0으로. 소멸 줄의 `ref_key`는 `EXPIRED:{적립 id}` → 두 번 돌아도 한 번만. **유효기간은 아직 정하지 않음** [ ] → 지금은 모든 적립이 소멸 없음
+- **탈퇴·1년 정리**: 회원을 지울 때 원장·잔액을 먼저 지움 (`VisitorErasureService`). 무상 지급이라 환불 없음 (compliance.md 3번)
+- 사용 취소(구매 취소 때 쓴 포인트 되돌리기)는 구매 기능(F-16)과 같이: 어느 적립에서 얼마를 썼는지 남길지 [ ]
+- 원장은 잠금·조건부 갱신을 SQL로 그대로 보이려고 JPA 엔티티 없이 `JdbcTemplate`로 다룸 (`choice_stat`과 같은 방식)
+
 ### 인덱스·제약
 | 테이블 | 인덱스 | 쓰는 곳 |
 |---|---|---|
@@ -267,6 +279,9 @@ erDiagram
 | `play_session` | `(started_at, episode_id)` | 홈 HOT: 최근 7일 작품별 플레이한 사람 수 (V10) |
 | `episode_entry` | UNIQUE `(prev_end_scene_id)` | 앞 화 결말 하나에 시작 장면 하나, 다음 화 시작 때 결말로 찾기 (V11) |
 | `episode_entry` | `(episode_id)` | 관리자 연결 화면·공개 검증 (V11) |
+| `point_ledger` | UNIQUE `(member_id, ref_key)` | 같은 일로 두 번 적립·사용 방지 (V12) |
+| `point_ledger` | `(member_id, id)` | 내 내역 최신순, 쓸 적립 찾기 (V12) |
+| `point_ledger` | `(expires_at)` | 매일 소멸 대상 찾기 (V12) |
 | `ending_stat` | `(episode_id)` | 회차의 엔딩 분포 읽기 |
 | `choice_log` | `(session_id)` | 내 경로(path) |
 | `choice_log` | `(choice_id, created_at)` | 기간별 선택 분석 |

@@ -46,6 +46,9 @@
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
 | `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` / `ADMIN_ACCOUNT_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지·관리자 계정 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
+| `MEMBER_LOGIN_REQUIRED` | 401 | 회원만 쓰는 API(3.19 내 포인트): 지금 방문자가 회원의 대표 방문자가 아님 |
+| `POINT_INSUFFICIENT` | 400 | 포인트 사용: 잔액보다 많이 씀(소멸 시각이 지난 포인트는 빼고 셈). 아무것도 바뀌지 않음 (F-13, 회차 구매에서 쓸 예정) |
+| `POINT_ALREADY_USED` | 409 | 포인트 사용: 같은 구매로 두 번 씀 (원장 UNIQUE `member_id, ref_key`) |
 | `PREVIOUS_EPISODE_NOT_FINISHED` | 409 | 플레이 시작(3.7): 2화부터는 앞 화를 이 회차로 이어지는 결말(회차 결말)로 끝내야 시작 (P-22) |
 | `EPISODE_NOT_PURCHASED` | 403 | 플레이 시작(3.7): 유료 회차(3화부터)를 구매하지 않음. 구매 기능(F-13~F-16) 전이라 지금은 유료 회차를 아무도 시작할 수 없음 |
 | `SESSION_NOT_FOUND` | 404 | 없는 세션 |
@@ -463,6 +466,22 @@
    "foundEndings": 1, "endingCount": 4, "lastPlayedAt": "2026-12-07T21:30:00" }]
 ```
 
+### 3.19 내 포인트 — `GET /api/me/points` (F-13, 2026-12-16)
+잔액·소멸 예정·최근 내역 50줄. **회원만**: 지금 방문자가 회원의 대표 방문자가 아니면 401 `MEMBER_LOGIN_REQUIRED` (3.15와 같은 기준). 화면은 내 계정의 "포인트"
+
+```json
+// 200
+{ "balance": 40,
+  "expiring": [ { "expiresAt": "2027-01-15T00:00:00", "amount": 30 } ],
+  "history": [ { "id": 2, "reason": "COUPON",     "amount": 30, "balanceAfter": 40, "expiresAt": "2027-01-15T00:00:00", "createdAt": "2026-12-16T12:00:00" },
+               { "id": 1, "reason": "ATTENDANCE", "amount": 10, "balanceAfter": 10, "expiresAt": null, "createdAt": "2026-12-15T12:00:00" } ] }
+```
+- `reason`: 적립 `ATTENDANCE`(출석, F-17)·`COUPON`(쿠폰, F-18)·`CHARGE_BONUS`(충전 보너스, F-14), 사용 `EPISODE_PURCHASE`(회차 구매, F-16), 소멸 `EXPIRED`. `amount`는 적립 +, 사용·소멸 -
+- `expiring`: 아직 남은 적립을 소멸 시각별로 (가까운 순, compliance.md "포인트 유효기간·소멸 예정은 잔액 화면에 표시"). 소멸 없는 적립은 들어가지 않음
+- `balance`: 매일 0시 10분 소멸 배치 전이라도 소멸 시각이 지난 적립은 빼고 보여 줌
+- 적립·사용 API는 아직 없음: 적립은 출석(F-17)·쿠폰(F-18), 사용은 회차 구매(F-16)가 서버 안에서 원장(`PointLedger`)을 부름. 금액은 요청으로 받지 않고 서버가 정함 (security.md 4·5번)
+- 알아 둘 것: 지금은 대표 방문자 UUID로 회원을 찾음(3.15와 같음). **포인트를 쓰는 요청(F-16)은 로그인을 다시 확인해야 함** [ ] (security.md 8번)
+
 ### 3.18 카카오 연결 해제 웹훅 — `GET·POST /api/auth/kakao/unlink`
 사용자가 **카카오 쪽에서** 이 서비스와의 연결을 끊으면(카카오계정 "연결된 서비스 관리"에서 끊기, 카카오계정 탈퇴, 카카오 고객센터 처리 등) 카카오가 부르는 주소. 우리 사이트 탈퇴(3.11)와 똑같이 그 회원과 대표 방문자의 기록을 지움. 화면에서 부르지 않음.
 
@@ -798,6 +817,7 @@ POST  /api/admin/stories/{id}/unfeature  → 204
 | `scene` | `is_episode_end` (V11) | 회차 결말(다음 화에 계속)과 최종 엔딩 구분 (P-22) |
 | `episode_entry` (새 테이블, V11) | `episode_id`, `prev_end_scene_id`(UNIQUE), `start_scene_id` | 앞 화 결말 → 다음 화 시작 장면 (3.7, 4.1-2) |
 | `play_session` | `prev_session_id` (V11) | 다음 화 세션이 이어받은 앞 화 세션 |
+| `point_account`, `point_ledger` (새 테이블, V12) | 회원별 잔액 / 적립·사용·소멸 원장 (`reason`, `amount`, `balance_after`, `remaining`, `expires_at`, `ref_key`) | 포인트 (3.19, erd.md "포인트") |
 | `member` (새 테이블, V7) | `provider`, `provider_user_id`, `visitor_id`(대표 방문자), 동의 시각 3개, `last_login_at` | 회원 로그인 (3.12~3.15) |
 
 ## 6. 결정 사항

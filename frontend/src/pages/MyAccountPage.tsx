@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { fetchAccount, logout, PROVIDER_NAME, type Account } from '../api/auth'
+import { fetchPoints, POINT_REASON_LABEL } from '../api/points'
 import { SiteFooter } from '../components/SiteFooter'
 import { useApi } from '../hooks/useApi'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -71,6 +72,63 @@ function MyRecordsLinks() {
   )
 }
 
+const dateOnly = (value: string) =>
+  new Date(value).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
+
+const signed = (amount: number) => `${amount > 0 ? '+' : ''}${amount.toLocaleString('ko-KR')}P`
+
+/** 포인트 잔액·소멸 예정·최근 내역 (F-13). 소멸 예정은 잔액 옆에 보여 줌 (compliance.md) */
+function PointsSection() {
+  const { state, reload } = useApi(fetchPoints, 'points')
+  return (
+    <section className="account-section" aria-labelledby="account-points">
+      <h2 id="account-points" className="t-label">
+        포인트
+      </h2>
+      {state.status === 'loading' && <p className="t-caption muted">불러오는 중…</p>}
+      {state.status === 'error' && (
+        <p className="t-caption muted">
+          포인트를 불러오지 못했어요.{' '}
+          <button type="button" className="chip" onClick={reload}>
+            다시 시도
+          </button>
+        </p>
+      )}
+      {state.status === 'done' && (
+        <>
+          <p className="t-display-xl account-points__balance">{state.data.balance.toLocaleString('ko-KR')}P</p>
+          {state.data.expiring.length > 0 && (
+            <ul className="account-points__expiring t-caption">
+              {state.data.expiring.map((e) => (
+                <li key={e.expiresAt}>
+                  {dateOnly(e.expiresAt)}에 {e.amount.toLocaleString('ko-KR')}P 소멸 예정
+                </li>
+              ))}
+            </ul>
+          )}
+          {state.data.history.length === 0 ? (
+            <p className="t-caption muted">아직 포인트 내역이 없어요.</p>
+          ) : (
+            <dl className="account-list">
+              {state.data.history.map((h) => (
+                <div key={h.id}>
+                  <dt className="t-caption muted">
+                    {POINT_REASON_LABEL[h.reason]} · {dateOnly(h.createdAt)}
+                  </dt>
+                  <dd className="t-body">
+                    {signed(h.amount)} <span className="muted">(잔액 {h.balanceAfter.toLocaleString('ko-KR')}P)</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <p className="t-caption muted">포인트는 무상으로 지급돼 환불되지 않고, 탈퇴하면 함께 사라져요.</p>
+        </>
+      )}
+    </section>
+  )
+}
+
 function MemberView({ account }: { account: Account }) {
   const provider = account.provider ? PROVIDER_NAME[account.provider] : ''
   return (
@@ -128,6 +186,8 @@ function MemberView({ account }: { account: Account }) {
           </dl>
         </section>
       )}
+
+      <PointsSection />
 
       <MyRecordsLinks />
 
