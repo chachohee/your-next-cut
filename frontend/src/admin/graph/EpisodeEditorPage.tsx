@@ -8,6 +8,7 @@ import { GraphCanvas } from './GraphCanvas'
 import { layoutGraph } from './layout'
 import { SceneInspector } from './SceneInspector'
 import { ValidationPanel } from './ValidationPanel'
+import { EntriesPanel } from './EntriesPanel'
 import { useAdminTitle } from '../useAdminTitle'
 
 /** 비어 있는 다음 장면 번호 (S1, S2 …). 나중에 S2-A처럼 바꿀 수 있음 */
@@ -167,6 +168,9 @@ function Editor({ initial }: { initial: EpisodeGraph }) {
             )}
           </div>
           <ValidationPanel state={validation.state} onRetry={validation.reload} />
+          {graph.episodeNo > 1 && (
+            <EntriesPanel graph={graph} canEdit={canEdit} onSaved={() => setValidationVersion((v) => v + 1)} />
+          )}
         </section>
 
         <aside className="graph-inspector" aria-label="장면 편집">

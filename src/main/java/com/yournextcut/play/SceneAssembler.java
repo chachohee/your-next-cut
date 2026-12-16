@@ -7,11 +7,15 @@ import com.yournextcut.play.dto.SceneResponse.Ending;
 import com.yournextcut.play.dto.SceneResponse.HotspotView;
 import com.yournextcut.play.dto.SceneResponse.Investigation;
 import com.yournextcut.play.dto.SceneResponse.LockView;
+import com.yournextcut.play.dto.SceneResponse.NextEpisode;
 import com.yournextcut.play.dto.SceneResponse.Line;
 import com.yournextcut.stat.EndingStatQuery;
 import com.yournextcut.stat.Percentages;
 import com.yournextcut.story.ChoiceRepository;
+import com.yournextcut.story.Episode;
+import com.yournextcut.story.EpisodeRepository;
 import com.yournextcut.story.Hotspot;
+import com.yournextcut.story.PublishStatus;
 import com.yournextcut.story.Scene;
 import com.yournextcut.story.SceneLock;
 import com.yournextcut.story.SceneRepository;
@@ -30,6 +34,7 @@ class SceneAssembler {
     private final ChoiceRepository choiceRepository;
     private final PlaySessionRepository playSessionRepository;
     private final SceneRepository sceneRepository;
+    private final EpisodeRepository episodeRepository;
     private final MediaUrlResolver mediaUrlResolver;
     private final EndingStatQuery endingStatQuery;
 
@@ -80,7 +85,19 @@ class SceneAssembler {
         int reachedPercent = reachedPercent(session, episodeId, scene.getId());
         int endingNo = (int) sceneRepository.countEndingsBefore(episodeId, scene.getCode()) + 1;
         return new Ending(scene.getCode(), endingNo, session.getEpisode().getEndingCount(), scene.getEndingTitle(),
-                scene.getEndingResult(), !seenBefore, reachedPercent);
+                scene.getEndingResult(), !seenBefore, reachedPercent, scene.isEpisodeEnd(), nextEpisode(session, scene));
+    }
+
+    /** 회차 결말일 때만 다음 화를 찾음 (최종 엔딩은 쿼리 없음). 다음 화가 아직 공개 전이면 null → "다음 화 준비 중" */
+    private @Nullable NextEpisode nextEpisode(PlaySession session, Scene scene) {
+        if (!scene.isEpisodeEnd()) {
+            return null;
+        }
+        Episode episode = session.getEpisode();
+        return episodeRepository.findByStoryIdAndEpisodeNo(episode.getStory().getId(), episode.getEpisodeNo() + 1)
+                .filter(next -> next.getStatus() == PublishStatus.PUBLISHED)
+                .map(next -> new NextEpisode(next.getId(), next.getEpisodeNo(), next.isFree()))
+                .orElse(null);
     }
 
     /**

@@ -2,6 +2,8 @@ package com.yournextcut.story.admin;
 
 import com.yournextcut.story.admin.dto.ChoiceOrderRequest;
 import com.yournextcut.story.admin.dto.ChoiceRequest;
+import com.yournextcut.story.admin.dto.EpisodeEntriesRequest;
+import com.yournextcut.story.admin.dto.EpisodeEntriesResponse;
 import com.yournextcut.story.admin.dto.GraphResponse;
 import com.yournextcut.story.admin.dto.InvestigationRequest;
 import com.yournextcut.story.admin.dto.SceneRequest;
@@ -36,6 +38,17 @@ public class AdminGraphController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changeStartScene(@PathVariable Long id, @Valid @RequestBody StartSceneRequest request) {
         adminGraphService.changeStartScene(id, request.sceneId());
+    }
+
+    @GetMapping("/episodes/{id}/entries")
+    public EpisodeEntriesResponse entries(@PathVariable Long id) {
+        return adminGraphService.entries(id);
+    }
+
+    @PutMapping("/episodes/{id}/entries")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void replaceEntries(@PathVariable Long id, @Valid @RequestBody EpisodeEntriesRequest request) {
+        adminGraphService.replaceEntries(id, request);
     }
 
     @PostMapping("/episodes/{id}/scenes")

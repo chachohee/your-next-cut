@@ -17,6 +17,8 @@ import com.yournextcut.stat.Percentages;
 import com.yournextcut.story.Choice;
 import com.yournextcut.story.ChoiceRepository;
 import com.yournextcut.story.Episode;
+import com.yournextcut.story.EpisodeEntry;
+import com.yournextcut.story.EpisodeEntryRepository;
 import com.yournextcut.story.EpisodeRepository;
 import com.yournextcut.story.PublishStatus;
 import com.yournextcut.story.Scene;
@@ -42,6 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlayService {
 
     private final EpisodeRepository episodeRepository;
+    private final EpisodeEntryRepository episodeEntryRepository;
     private final PlaySessionRepository playSessionRepository;
     private final ChoiceRepository choiceRepository;
     private final ChoiceLogRepository choiceLogRepository;
@@ -50,7 +53,7 @@ public class PlayService {
     private final EventService eventService;
     private final SceneAssembler sceneAssembler;
 
-    /** 플레이 시작: 새 세션 + 시작 장면 (api.md 3.7). 유료 회차는 구매한 사람만 */
+    /** 플레이 시작: 새 세션 + 시작 장면 (api.md 3.7). 유료 회차는 구매한 사람만, 2화부터는 앞 화를 끝낸 사람만 */
     public PlayResponse start(Long episodeId, UUID visitorId) {
         Episode episode = episodeRepository.findPlayable(episodeId, PublishStatus.PUBLISHED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EPISODE_NOT_FOUND));
@@ -58,16 +61,41 @@ public class PlayService {
         if (!episode.isFree()) {
             throw new BusinessException(ErrorCode.EPISODE_NOT_PURCHASED);
         }
-        Scene startScene = episode.getStartScene();
-        if (startScene == null) {
-            throw new IllegalStateException("공개된 회차에 시작 장면이 없음: episodeId=" + episodeId);
-        }
-        PlaySession session = playSessionRepository.save(new PlaySession(
-                visitorRepository.getReferenceById(visitorId), episode, startScene, LocalDateTime.now()));
+        PlaySession session = playSessionRepository.save(episode.getEpisodeNo() == 1
+                ? firstEpisodeSession(episode, visitorId)
+                : continuedSession(episode, visitorId));
+        Scene startScene = session.getCurrentScene();
         eventService.record(visitorId, EventType.START, null,
                 Map.of("episodeId", episodeId, "sessionId", session.getId()));
         return new PlayResponse(session.getId(), PlayEpisode.from(episode),
                 sceneAssembler.toResponse(session, startScene), new Progress(0, episode.getChoiceCount()));
+    }
+
+    private PlaySession firstEpisodeSession(Episode episode, UUID visitorId) {
+        Scene startScene = episode.getStartScene();
+        if (startScene == null) {
+            throw new IllegalStateException("공개된 회차에 시작 장면이 없음: episodeId=" + episode.getId());
+        }
+        return new PlaySession(visitorRepository.getReferenceById(visitorId), episode, startScene, LocalDateTime.now());
+    }
+
+    /**
+     * 2화부터 (P-22): 앞 화에서 가장 최근에 끝낸 내 세션의 결말로 시작 장면을 정함 (episode_entry).
+     * 앞 화를 끝내지 않았거나 그 결말이 이 회차로 이어지지 않으면(최종 엔딩 등) 시작을 막음
+     */
+    private PlaySession continuedSession(Episode episode, UUID visitorId) {
+        PlaySession prev = episodeRepository
+                .findByStoryIdAndEpisodeNo(episode.getStory().getId(), episode.getEpisodeNo() - 1)
+                .flatMap(prevEpisode -> playSessionRepository
+                        .findFirstByVisitorIdAndEpisodeIdAndFinishedAtIsNotNullOrderByFinishedAtDescIdDesc(
+                                visitorId, prevEpisode.getId()))
+                .orElseThrow(() -> new BusinessException(ErrorCode.PREVIOUS_EPISODE_NOT_FINISHED));
+        Scene startScene = episodeEntryRepository.findEntry(episode.getId(), prev.getEndingScene().getId())
+                .map(EpisodeEntry::getStartScene)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PREVIOUS_EPISODE_NOT_FINISHED,
+                        "앞 화를 이 회차로 이어지는 결말로 끝내야 시작할 수 있습니다."));
+        return new PlaySession(visitorRepository.getReferenceById(visitorId), episode, startScene, prev,
+                LocalDateTime.now());
     }
 
     /** 이어보기: 끝나지 않은 내 최근 세션 (api.md 3.6) */

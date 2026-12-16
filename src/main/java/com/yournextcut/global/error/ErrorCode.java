@@ -35,6 +35,7 @@ public enum ErrorCode {
     SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "플레이 세션을 찾을 수 없습니다."),
     PROVIDER_NOT_FOUND(HttpStatus.NOT_FOUND, "지원하지 않는 로그인 방식입니다."),
     SESSION_FINISHED(HttpStatus.CONFLICT, "이미 엔딩에 도달한 세션입니다."),
+    PREVIOUS_EPISODE_NOT_FINISHED(HttpStatus.CONFLICT, "앞 화를 끝내야 다음 화를 시작할 수 있습니다."),
     GRAPH_INVALID(HttpStatus.CONFLICT, "그래프 검증을 통과하지 못해 공개할 수 없습니다."),
     EPISODE_PUBLISHED(HttpStatus.CONFLICT, "공개된 회차는 문구와 미디어만 수정할 수 있습니다."),
     STORY_STATUS_CONFLICT(HttpStatus.CONFLICT, "공개된 작품만 비공개로, 비공개 작품만 다시 공개할 수 있습니다."),

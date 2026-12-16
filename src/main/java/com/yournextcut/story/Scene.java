@@ -71,6 +71,9 @@ public class Scene extends BaseTimeEntity {
 
     private boolean isHiddenEnding;
 
+    /** 회차 결말(다음 화에 계속, P-22). 엔딩 장면 중 이 값이 false면 최종 엔딩 → 엔딩 도감에는 최종 엔딩만 */
+    private boolean isEpisodeEnd;
+
     public Scene(Episode episode, String code, List<DialogueLine> dialogue) {
         this.episode = episode;
         this.code = code;
@@ -113,17 +116,26 @@ public class Scene extends BaseTimeEntity {
         this.endingHint = null;
         this.endingResult = null;
         this.isHiddenEnding = false;
+        this.isEpisodeEnd = false;
     }
 
     public void changeNextScene(Scene nextScene) {
         this.nextScene = nextScene;
     }
 
+    /** 최종 엔딩으로 표시 */
     public void markAsEnding(String endingTitle, String endingHint, EndingResult endingResult, boolean hidden) {
+        markAsEnding(endingTitle, endingHint, endingResult, hidden, false);
+    }
+
+    /** episodeEnd: 회차 결말(다음 화에 계속)이면 true, 최종 엔딩이면 false */
+    public void markAsEnding(String endingTitle, String endingHint, EndingResult endingResult, boolean hidden,
+                             boolean episodeEnd) {
         this.isEnding = true;
         this.endingTitle = endingTitle;
         this.endingHint = endingHint;
         this.endingResult = endingResult;
         this.isHiddenEnding = hidden;
+        this.isEpisodeEnd = episodeEnd;
     }
 }

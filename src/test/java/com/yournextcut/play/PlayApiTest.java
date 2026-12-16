@@ -146,10 +146,14 @@ class PlayApiTest {
     }
 
     @Test
-    void 무료_회차는_2화까지_시작할_수_있다() {
+    void 무료인_2화는_구매_확인에_막히지_않는다() {
         Episode ep2 = publishedEpisode(2);
 
-        assertThat(startEpisode(me, ep2.getId())).hasStatus(HttpStatus.CREATED);
+        // 결제가 아니라 "앞 화를 끝내야 함"으로만 막힘 (이어지는 회차는 EpisodeContinuationApiTest)
+        assertThat(startEpisode(me, ep2.getId()))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .hasPathSatisfying("$.code", v -> assertThat(v).isEqualTo("PREVIOUS_EPISODE_NOT_FINISHED"));
     }
 
     @Test

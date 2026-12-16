@@ -9,6 +9,8 @@ import com.yournextcut.story.Choice;
 import com.yournextcut.story.ChoiceRepository;
 import com.yournextcut.story.DialogueLine;
 import com.yournextcut.story.Episode;
+import com.yournextcut.story.EpisodeEntry;
+import com.yournextcut.story.EpisodeEntryRepository;
 import com.yournextcut.story.EpisodeRepository;
 import com.yournextcut.story.PublishStatus;
 import com.yournextcut.story.Scene;
@@ -18,6 +20,8 @@ import com.yournextcut.story.admin.dto.ChoiceOrderRequest;
 import com.yournextcut.story.admin.dto.ChoiceRequest;
 import com.yournextcut.story.admin.dto.DialogueRequest;
 import com.yournextcut.story.admin.dto.EndingRequest;
+import com.yournextcut.story.admin.dto.EpisodeEntriesRequest;
+import com.yournextcut.story.admin.dto.EpisodeEntriesResponse;
 import com.yournextcut.story.admin.dto.GraphResponse;
 import com.yournextcut.story.admin.dto.InvestigationRequest;
 import com.yournextcut.story.admin.dto.InvestigationRequest.HotspotRequest;
@@ -51,6 +55,7 @@ public class AdminGraphService {
     private final EpisodeRepository episodeRepository;
     private final SceneRepository sceneRepository;
     private final ChoiceRepository choiceRepository;
+    private final EpisodeEntryRepository episodeEntryRepository;
     private final MediaUrlResolver mediaUrlResolver;
 
     /** 쿼리 3번: 회차, 장면, 선택지 */
@@ -65,6 +70,63 @@ public class AdminGraphService {
     public void changeStartScene(Long episodeId, Long sceneId) {
         Episode episode = lockDraft(episodeId);
         episode.changeStartScene(sceneInEpisode(sceneId, episode));
+    }
+
+    // ---- 다음 화 시작 장면 연결 (P-22)
+
+    /** 앞 화의 회차 결말과 지금 연결된 시작 장면. 쿼리 4번: 회차, 앞 화, 앞 화 결말, 연결 */
+    @Transactional(readOnly = true)
+    public EpisodeEntriesResponse entries(Long episodeId) {
+        Episode episode = episodeRepository.findById(episodeId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EPISODE_NOT_FOUND));
+        Episode prev = previousEpisode(episode);
+        if (prev == null) {
+            return new EpisodeEntriesResponse(null, List.of());
+        }
+        Map<Long, Long> startByEnd = episodeEntryRepository.findByEpisodeId(episodeId).stream()
+                .collect(Collectors.toMap(e -> e.getPrevEndScene().getId(), e -> e.getStartScene().getId()));
+        return new EpisodeEntriesResponse(EpisodeEntriesResponse.PrevEpisode.from(prev),
+                sceneRepository.findEpisodeEnds(prev.getId()).stream()
+                        .map(end -> new EpisodeEntriesResponse.EndingEntry(end.getId(), end.getCode(),
+                                end.getEndingTitle(), startByEnd.get(end.getId())))
+                        .toList());
+    }
+
+    /**
+     * 연결을 통째로 바꿈. 공개 전 회차만. 앞 결말은 바로 앞 화의 회차 결말, 시작 장면은 이 회차의 장면만
+     * (id만 바꿔 다른 작품의 장면을 잇지 못하게, security.md 2번)
+     */
+    public void replaceEntries(Long episodeId, EpisodeEntriesRequest request) {
+        Episode episode = lockDraft(episodeId);
+        Episode prev = previousEpisode(episode);
+        if (prev == null) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "1화에는 앞 화가 없습니다.");
+        }
+        Map<Long, Scene> prevEnds = sceneRepository.findEpisodeEnds(prev.getId()).stream()
+                .collect(Collectors.toMap(Scene::getId, Function.identity()));
+        Set<Long> seen = new HashSet<>();
+        List<EpisodeEntry> entries = request.entries().stream()
+                .map(entry -> {
+                    Scene prevEnd = prevEnds.get(entry.prevEndSceneId());
+                    if (prevEnd == null) {
+                        throw new BusinessException(ErrorCode.SCENE_NOT_IN_EPISODE, "앞 화의 회차 결말만 연결할 수 있습니다.");
+                    }
+                    if (!seen.add(prevEnd.getId())) {
+                        throw new BusinessException(ErrorCode.INVALID_REQUEST, "결말 하나에는 시작 장면 하나만 연결합니다.");
+                    }
+                    return new EpisodeEntry(episode, prevEnd, sceneInEpisode(entry.startSceneId(), episode));
+                })
+                .toList();
+        episodeEntryRepository.deleteByEpisodeId(episodeId);
+        episodeEntryRepository.saveAll(entries);
+    }
+
+    private @Nullable Episode previousEpisode(Episode episode) {
+        if (episode.getEpisodeNo() <= 1) {
+            return null;
+        }
+        return episodeRepository.findByStoryIdAndEpisodeNo(episode.getStory().getId(), episode.getEpisodeNo() - 1)
+                .orElse(null);
     }
 
     // ---- 장면
@@ -101,7 +163,7 @@ public class AdminGraphService {
         saveScene(scene);
     }
 
-    /** 장면과 연결된 선택지·자동 진행·시작 장면 지정을 같이 정리하고 지움 */
+    /** 장면과 연결된 선택지·자동 진행·시작 장면 지정·다음 화 연결을 같이 정리하고 지움 */
     public void deleteScene(Long sceneId) {
         Scene scene = findScene(sceneId);
         Episode episode = lockDraft(scene.getEpisode().getId());
@@ -113,6 +175,8 @@ public class AdminGraphService {
                 .collect(Collectors.toSet());
         choiceRepository.deleteAll(connected);
         sceneRepository.findByNextSceneId(sceneId).forEach(s -> s.changeNextScene(null));
+        // 다음 화 연결: 이 장면이 앞 화 결말이면 연결을 지움 (시작 장면 쪽은 DB가 ON DELETE CASCADE)
+        episodeEntryRepository.deleteByPrevEndSceneId(sceneId);
         if (episode.getStartScene() != null && episode.getStartScene().getId().equals(sceneId)) {
             episode.changeStartScene(null);
         }
@@ -262,7 +326,7 @@ public class AdminGraphService {
         if (ending == null) {
             scene.unmarkEnding();
         } else {
-            scene.markAsEnding(ending.title(), ending.hint(), ending.result(), ending.hidden());
+            scene.markAsEnding(ending.title(), ending.hint(), ending.result(), ending.hidden(), ending.isEpisodeEnd());
         }
     }
 
@@ -281,7 +345,8 @@ public class AdminGraphService {
                 || !Objects.equals(currentNext, request.nextSceneId())
                 || scene.isEnding() != (ending != null)
                 || (ending != null && (scene.getEndingResult() != ending.result()
-                        || scene.isHiddenEnding() != ending.hidden()));
+                        || scene.isHiddenEnding() != ending.hidden()
+                        || scene.isEpisodeEnd() != ending.isEpisodeEnd()));
     }
 
     /** 선택지를 지우거나 순서를 바꾼 뒤 A, B, C… 와 1, 2, 3…을 빈틈없이 다시 매김 */

@@ -38,6 +38,8 @@ type Form = {
   endingHint: string
   endingResult: '' | EndingResult
   hidden: boolean
+  /** 회차 결말(다음 화에 계속, P-22) */
+  episodeEnd: boolean
 }
 
 const RESULTS: { value: EndingResult; label: string }[] = [
@@ -57,6 +59,7 @@ const toForm = (s: GraphScene): Form => ({
   endingHint: s.endingHint ?? '',
   endingResult: s.endingResult ?? '',
   hidden: s.isHiddenEnding,
+  episodeEnd: s.isEpisodeEnd,
 })
 
 const blankToNull = (v: string) => (v.trim() === '' ? null : v.trim())
@@ -68,7 +71,13 @@ const toRequest = (f: Form): SceneRequest => ({
   mediaKey: blankToNull(f.mediaKey),
   nextSceneId: f.isEnding || f.nextSceneId === '' ? null : Number(f.nextSceneId),
   ending: f.isEnding
-    ? { title: f.endingTitle.trim(), hint: blankToNull(f.endingHint), result: f.endingResult || null, hidden: f.hidden }
+    ? {
+        title: f.endingTitle.trim(),
+        hint: blankToNull(f.endingHint),
+        result: f.endingResult || null,
+        hidden: f.hidden,
+        episodeEnd: f.episodeEnd,
+      }
     : null,
 })
 
@@ -495,6 +504,15 @@ export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange
                     onChange={(e) => set('hidden', e.target.checked)}
                   />
                   숨은 엔딩
+                </label>
+                <label className="admin-tag inspector__hidden">
+                  <input
+                    type="checkbox"
+                    checked={form.episodeEnd}
+                    disabled={structureLocked}
+                    onChange={(e) => set('episodeEnd', e.target.checked)}
+                  />
+                  회차 결말 (다음 화에 계속)
                 </label>
               </div>
             </div>

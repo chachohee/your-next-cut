@@ -47,6 +47,7 @@ public record GraphResponse(
             @Nullable String endingHint,
             @Nullable EndingResult endingResult,
             boolean isHiddenEnding,
+            boolean isEpisodeEnd,
             List<HotspotItem> hotspots,
             @Nullable SceneLock lock) {
 
@@ -59,7 +60,7 @@ public record GraphResponse(
                     mediaUrl.apply(s.getMediaKey()), s.getMediaType(),
                     s.getNextScene() == null ? null : s.getNextScene().getId(),
                     s.isEnding(), s.getEndingTitle(), s.getEndingHint(), s.getEndingResult(), s.isHiddenEnding(),
-                    hotspots(s.getHotspots(), mediaUrl), s.getSceneLock());
+                    s.isEpisodeEnd(), hotspots(s.getHotspots(), mediaUrl), s.getSceneLock());
         }
 
         private static List<HotspotItem> hotspots(@Nullable List<Hotspot> hotspots, Function<String, String> mediaUrl) {

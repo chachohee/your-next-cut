@@ -9,6 +9,7 @@ const RULE_TEXT: Record<ValidationRule, string> = {
   LOCK_HAS_NEXT: '자물쇠 장면에 다음 장면이 있음 (선택지·엔딩에는 못 붙임)',
   HOTSPOT_IN_SAFE_AREA: '단서·자물쇠 영역이 휴대폰에서 잘리지 않는 곳에 있음',
   LOCK_HAS_HINT: '모든 자물쇠에 힌트가 있음',
+  ENTRIES_CONNECTED: '앞 화의 결말마다 시작 장면이 연결됨',
 }
 
 /** 그래프 검증 (Figma 08 아래, api.md 4.2). 저장할 때마다 다시 불러옴 */

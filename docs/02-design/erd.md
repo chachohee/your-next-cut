@@ -240,9 +240,9 @@ erDiagram
 - 장면·선택지 추가/삭제, 선택지 연결 대상(`to_scene_id`)·순서 변경, 시작 장면 변경, 장면 번호·자동 진행·엔딩 여부·판정·숨김 변경은 막음 (API 409 `EPISODE_PUBLISHED`, [api.md](api.md) 4.1 표)
 - 이유: 이미 쌓인 `choice_log`와 통계가 실제로 있었던 그래프와 어긋나지 않게. 구조를 바꾸려면 새 회차로 만듦
 
-### 이어지는 회차 (Notion P-22, 설계만·아직 구현 안 함)
+### 이어지는 회차 (Notion P-22, V11, 2026-12-16 구현)
 새 작품부터 앞 화의 결말이 다음 화의 시작 장면을 정함. 지금 공개된 1화짜리 6편은 단편으로 둠
-- **회차 끝 장면을 두 종류로**: `scene`에 끝 종류를 둠(예: `end_type` = `EPISODE_END` 회차 결말 / `FINAL` 최종 엔딩). 지금의 `is_ending`을 어떻게 옮길지는 구현 때 정함 [ ]
+- **회차 끝 장면을 두 종류로**: `scene.is_episode_end` (BOOLEAN, 기본 FALSE). `is_ending = TRUE`인 장면 중 이 값이 TRUE면 **회차 결말**(다음 화에 계속), FALSE면 **최종 엔딩**. 처음 설계의 `end_type` 칸 대신 플래그 하나를 더함 → `is_ending`을 쓰는 기존 코드(플레이 종료·검증·엔딩 분포)를 그대로 두고, 기존 엔딩은 모두 최종 엔딩(기본값)이라 데이터를 옮길 필요가 없음
 - **`episode_entry`** (새 테이블): 앞 화 결말 → 다음 화 시작 장면
   ```
   episode_id          bigint FK  다음 화
@@ -250,10 +250,11 @@ erDiagram
   start_scene_id      bigint FK  그 결말로 왔을 때 다음 화가 시작할 장면
   ```
   - 여러 결말이 같은 시작 장면을 가리켜도 됨(합류, 분량 조절)
-- **`play_session.prev_session_id`** (FK, NULL 허용): 다음 화 세션이 이어받은 앞 화 세션. 시작 장면은 서버가 정함 — 그 방문자가 **가장 최근에 끝낸** 앞 화 세션의 결말로 `episode_entry`를 찾음. 앞 화를 끝내지 않았으면 시작을 막음
-- **공개 전 검증 추가**: 다음 화를 공개할 때 앞 화의 모든 회차 결말에 `episode_entry`가 있는지, 시작 장면이 그 회차 장면인지
-- **엔딩 도감·엔딩 분포**: 최종 엔딩만 도감에 넣고, 회차 결말은 "N화 결말"로 따로 보여 줌
-- 내 기록 지우기·탈퇴·로그인 합치기는 `prev_session_id`가 가리키는 세션도 같이 다룸 (FK 순서) [ ]
+  - `start_scene_id`는 `ON DELETE CASCADE`: 공개 전 다음 화에서 그 장면을 지우면 연결도 지워지고 공개 검증이 빈 연결을 잡음. 앞 화 결말 장면을 지울 때는 서비스가 연결을 먼저 지움
+- **`play_session.prev_session_id`** (FK, NULL 허용, `ON DELETE SET NULL`): 다음 화 세션이 이어받은 앞 화 세션. 시작 장면은 서버가 정함 — 그 방문자가 **가장 최근에 끝낸** 앞 화 세션(`finished_at` 최신)의 결말로 `episode_entry`를 찾음. 앞 화를 끝내지 않았거나 최종 엔딩으로 끝냈으면 시작을 막음 (api.md 3.7)
+- **공개 전 검증 추가** (`ENTRIES_CONNECTED`, api.md 4.2): 2화부터 앞 화가 공개돼 있고, 앞 화의 회차 결말이 1개 이상이고, 모두 `episode_entry`가 있어야 함. 도달·선택 횟수 검사는 연결된 시작 장면들에서 같이 출발
+- **엔딩 도감**: 최종 엔딩만. 회차 결말을 "N화 결말"로 따로 보여 줄지는 [ ]. 엔딩 화면의 분포(`ending_stat`)는 두 종류 모두 셈
+- **내 기록 지우기·탈퇴·1년 정리**: 방문자의 세션을 한 번에 지우면 `prev_session_id`는 DB가 NULL로 바꿈(`ON DELETE SET NULL`) → 지우는 순서를 따로 정하지 않음. 로그인 합치기는 `visitor_id`만 바꿔 연결이 그대로 (테스트: `EpisodeContinuationApiTest`)
 
 ### 인덱스·제약
 | 테이블 | 인덱스 | 쓰는 곳 |
@@ -264,6 +265,8 @@ erDiagram
 | `play_session` | `(visitor_id, episode_id, finished_at)` | 이어보기, 엔딩 도감 |
 | `play_session` | `(episode_id, ending_scene_id)` | 엔딩 분포 다시 세기 (1분마다, V6 전에는 요청마다) |
 | `play_session` | `(started_at, episode_id)` | 홈 HOT: 최근 7일 작품별 플레이한 사람 수 (V10) |
+| `episode_entry` | UNIQUE `(prev_end_scene_id)` | 앞 화 결말 하나에 시작 장면 하나, 다음 화 시작 때 결말로 찾기 (V11) |
+| `episode_entry` | `(episode_id)` | 관리자 연결 화면·공개 검증 (V11) |
 | `ending_stat` | `(episode_id)` | 회차의 엔딩 분포 읽기 |
 | `choice_log` | `(session_id)` | 내 경로(path) |
 | `choice_log` | `(choice_id, created_at)` | 기간별 선택 분석 |

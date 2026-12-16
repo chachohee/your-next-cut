@@ -27,6 +27,10 @@ public interface PlaySessionRepository extends JpaRepository<PlaySession, Long> 
     Optional<PlaySession> findFirstByVisitorIdAndEpisodeIdAndFinishedAtIsNullOrderByIdDesc(
             UUID visitorId, Long episodeId);
 
+    /** 다음 화 시작: 앞 화에서 가장 최근에 끝낸 내 세션 (P-22, 인덱스: visitor_id, episode_id, finished_at) */
+    Optional<PlaySession> findFirstByVisitorIdAndEpisodeIdAndFinishedAtIsNotNullOrderByFinishedAtDescIdDesc(
+            UUID visitorId, Long episodeId);
+
     /** 이 세션보다 먼저 같은 엔딩을 본 적이 있는지 → 엔딩 화면의 "처음 본 엔딩" 표시 */
     boolean existsByVisitorIdAndEndingSceneIdAndIdLessThan(UUID visitorId, Long endingSceneId, Long sessionId);
 

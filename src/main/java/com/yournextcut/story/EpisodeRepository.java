@@ -25,6 +25,9 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
 
     List<Episode> findByStoryIdOrderByEpisodeNo(Long storyId);
 
+    /** 앞 화·다음 화 찾기 (이어지는 회차, P-22) */
+    Optional<Episode> findByStoryIdAndEpisodeNo(Long storyId, int episodeNo);
+
     /**
      * 구조를 바꾸는 편집과 공개는 회차 행을 잠그고 함 (SELECT … FOR UPDATE).
      * 공개 검증 중에 다른 탭에서 장면을 바꿔, 검증한 그래프와 공개된 그래프가 달라지는 일을 막음
