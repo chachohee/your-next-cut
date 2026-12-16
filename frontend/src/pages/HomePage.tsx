@@ -35,7 +35,8 @@ function StoryTitle({ story, className }: { story: StorySummary; className: stri
 function FeaturedCard({ story }: { story: StorySummary }) {
   return (
     <Link to={`/stories/${story.id}`} className="featured-card" data-theme={themeOf(story.primaryGenre)}>
-      <SceneFrame imageUrl={story.thumbnailUrl} placeholder="SCENE" corners="top-right" />
+      {/* 첫 화면 맨 위 그림: lazy로 미루지 않고 먼저 받음 */}
+      <SceneFrame imageUrl={story.thumbnailUrl} placeholder="SCENE" corners="top-right" priority />
       <span className="featured-card__fade" aria-hidden="true" />
       <span className="featured-card__tag t-label-sm">{genreLabel(story.primaryGenre)}</span>
       <div className="featured-card__text">
