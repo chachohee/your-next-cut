@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { fetchAccount, logout, PROVIDER_NAME, type Account } from '../api/auth'
+import { attend, fetchAttendance, type Attendance } from '../api/attendance'
+import { ApiError } from '../api/client'
 import { fetchPoints, POINT_REASON_LABEL } from '../api/points'
 import { SiteFooter } from '../components/SiteFooter'
 import { useApi } from '../hooks/useApi'
@@ -78,8 +80,89 @@ const dateOnly = (value: string) =>
 const signed = (amount: number) => `${amount > 0 ? '+' : ''}${amount.toLocaleString('ko-KR')}P`
 
 /** 포인트 잔액·소멸 예정·최근 내역 (F-13). 소멸 예정은 잔액 옆에 보여 줌 (compliance.md) */
-function PointsSection() {
-  const { state, reload } = useApi(fetchPoints, 'points')
+/**
+ * 출석 체크 (F-17): 연속 7·14·21·28일째에 100·120·140·160P, 28일 주기. 하루라도 빠지면 1일부터.
+ * 이번 주(7칸) 중 며칠 했는지 보여 주고, 출석하면 포인트 영역을 다시 불러옴
+ */
+function AttendanceSection({ onAttended }: { onAttended: () => void }) {
+  const { state, reload } = useApi(fetchAttendance, 'attendance')
+  const [result, setResult] = useState<Attendance | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const check = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      setResult(await attend())
+      onAttended()
+    } catch (e) {
+      setError(e instanceof ApiError && e.code === 'ALREADY_ATTENDED' ? '오늘은 이미 출석했어요.' : '출석하지 못했어요. 잠시 뒤 다시 눌러 주세요.')
+      if (e instanceof ApiError && e.code === 'ALREADY_ATTENDED') reload()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const data = result ?? (state.status === 'done' ? state.data : null)
+  // 이번 주(주기 안의 7일 묶음)에서 며칠째까지 했는지. 보상 날 당일이면 7칸이 다 참
+  const weekDone = data ? (data.cycleDay === 0 ? 0 : ((data.cycleDay - 1) % 7) + 1) : 0
+  const week = data ? Math.floor((Math.max(data.cycleDay, 1) - 1) / 7) + 1 : 1
+
+  return (
+    <section className="account-section" aria-labelledby="account-attendance">
+      <h2 id="account-attendance" className="t-label">
+        출석 체크
+      </h2>
+      {state.status === 'error' && !result && (
+        <p className="t-caption muted">
+          출석 정보를 불러오지 못했어요.{' '}
+          <button type="button" className="chip" onClick={reload}>
+            다시 시도
+          </button>
+        </p>
+      )}
+      {state.status === 'loading' && !result && <p className="t-caption muted">불러오는 중…</p>}
+      {data && (
+        <>
+          <p className="t-body">
+            {data.streak > 0 ? `${data.streak}일 연속 출석 중` : '오늘부터 연속 출석을 시작해요'}
+          </p>
+          <ol className="attendance-week" aria-label={`${week}주째 7일 중 ${weekDone}일 출석`}>
+            {Array.from({ length: 7 }, (_, i) => (
+              <li key={i} className={i < weekDone ? 'is-done' : undefined} aria-hidden="true">
+                {i < weekDone ? '✓' : i + 1}
+              </li>
+            ))}
+          </ol>
+          {data.rewardToday > 0 ? (
+            <p className="t-body-strong attendance-reward" role="status">
+              {data.streak}일 연속! {data.rewardToday}P를 받았어요.
+            </p>
+          ) : (
+            <p className="t-caption muted">
+              {data.daysToNextReward}일 더 출석하면 {data.nextReward}P
+            </p>
+          )}
+          <button type="button" className="btn btn--primary" onClick={check} disabled={busy || data.attendedToday}>
+            {data.attendedToday ? '오늘 출석 완료' : busy ? '출석하는 중…' : '오늘 출석하기'}
+          </button>
+          {error && (
+            <p className="t-caption attendance-error" role="alert">
+              {error}
+            </p>
+          )}
+          <p className="t-caption muted">
+            연속 7·14·21·28일째에 100·120·140·160P. 28일을 채우면 다시 100P부터, 하루라도 빠지면 1일부터예요.
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
+
+function PointsSection({ version }: { version: number }) {
+  const { state, reload } = useApi(fetchPoints, `points-${version}`)
   return (
     <section className="account-section" aria-labelledby="account-points">
       <h2 id="account-points" className="t-label">
@@ -130,6 +213,8 @@ function PointsSection() {
 }
 
 function MemberView({ account }: { account: Account }) {
+  // 출석으로 포인트가 생기면 포인트 영역을 다시 불러옴
+  const [pointsVersion, setPointsVersion] = useState(0)
   const provider = account.provider ? PROVIDER_NAME[account.provider] : ''
   return (
     <>
@@ -187,7 +272,8 @@ function MemberView({ account }: { account: Account }) {
         </section>
       )}
 
-      <PointsSection />
+      <AttendanceSection onAttended={() => setPointsVersion((v) => v + 1)} />
+      <PointsSection version={pointsVersion} />
 
       <MyRecordsLinks />
 
