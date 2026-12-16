@@ -2,22 +2,26 @@ package com.yournextcut.story.admin;
 
 import com.yournextcut.story.Episode;
 import com.yournextcut.story.Hotspot;
+import com.yournextcut.story.PublishStatus;
 import com.yournextcut.story.SceneLock;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 공개 전 그래프 검증 (api.md 4.2, T-04). 쿼리 3번: 장면 정보, 도달 가능한 장면(재귀 CTE), 경로 요약(재귀 CTE)
+ * 공개 전 그래프 검증 (api.md 4.2, T-04). 쿼리 3번: 장면 정보, 도달 가능한 장면(재귀 CTE), 경로 요약(재귀 CTE).
+ * 2화부터는 다음 화 연결 확인에 2~3번 더 (연결, 앞 화, 앞 화 결말)
  *
  * <p>간선은 두 종류: 선택지(choice, 선택 1회로 셈)와 자동 진행(scene.next_scene_id, 선택으로 세지 않음)
  */
@@ -61,22 +65,88 @@ public class GraphValidator {
                 rs.getString("media_key"), (Long) rs.getObject("next_scene_id"), rs.getInt("choice_count"),
                 read(rs.getString("hotspots"), HOTSPOTS), read(rs.getString("scene_lock"), SceneLock.class)));
 
+        // 2화부터는 앞 화 결말마다 연결된 시작 장면들에서 출발 (P-22). 연결이 없으면 회차의 시작 장면
+        @Nullable EntryCheck entries = episode.getEpisodeNo() > 1 ? entries(episode) : null;
         Long startId = episode.getStartScene() == null ? null : episode.getStartScene().getId();
-        if (scenes.isEmpty() || startId == null) {
+        List<Long> roots = entries != null && !entries.startSceneIds().isEmpty() ? entries.startSceneIds()
+                : startId == null ? List.of() : List.of(startId);
+        if (scenes.isEmpty() || roots.isEmpty()) {
             String reason = scenes.isEmpty() ? "장면이 없음" : "시작 장면이 지정되지 않음";
-            return ValidationResult.of(withInvestigation(scenes, List.of(
+            return ValidationResult.of(withEntries(entries, withInvestigation(scenes, List.of(
                     Check.fail(Rule.ALL_REACHABLE, reason),
                     Check.fail(Rule.ALL_PATHS_END, reason),
                     Check.fail(Rule.CHOICE_COUNT_EQUAL, reason),
-                    media(scenes))), 0, 0);
+                    media(scenes)))), 0, 0);
         }
 
-        PathSummary paths = paths(params, startId, scenes.size());
+        Map<String, Object> rootParams = with(params, "roots", roots);
+        PathSummary paths = paths(rootParams, scenes.size());
         Check choiceCount = choiceCount(paths);
         int endingCount = (int) scenes.stream().filter(SceneRow::ending).count();
-        return ValidationResult.of(withInvestigation(scenes,
-                List.of(reachable(params, startId, scenes), allPathsEnd(scenes, paths), choiceCount, media(scenes))),
+        return ValidationResult.of(withEntries(entries, withInvestigation(scenes,
+                List.of(reachable(rootParams, scenes), allPathsEnd(scenes, paths), choiceCount, media(scenes)))),
                 paths.minChoices() == null ? 0 : paths.minChoices(), endingCount);
+    }
+
+    /**
+     * 2화부터 (P-22): 앞 화가 공개돼 있고, 앞 화의 회차 결말마다 이 회차의 시작 장면이 연결돼 있어야 함.
+     * 앞 화 결말이 하나도 없으면(모두 최종 엔딩) 이어질 수 없음 → 단편으로 끝난 작품에는 2화를 공개할 수 없음
+     */
+    private EntryCheck entries(Episode episode) {
+        List<EntryRow> rows = jdbc.query("""
+                SELECT prev_end_scene_id, start_scene_id FROM episode_entry WHERE episode_id = :episodeId
+                ORDER BY id
+                """, Map.of("episodeId", episode.getId()),
+                (rs, i) -> new EntryRow(rs.getLong("prev_end_scene_id"), rs.getLong("start_scene_id")));
+        List<Long> starts = rows.stream().map(EntryRow::startSceneId).distinct().toList();
+        int prevNo = episode.getEpisodeNo() - 1;
+
+        List<Map<String, Object>> prev = jdbc.queryForList("""
+                SELECT id, status FROM episode WHERE story_id = :storyId AND episode_no = :episodeNo
+                """, Map.of("storyId", episode.getStory().getId(), "episodeNo", prevNo));
+        if (prev.isEmpty()) {
+            return new EntryCheck(starts, Check.fail(Rule.ENTRIES_CONNECTED, "%d화가 없음".formatted(prevNo)));
+        }
+        if (!PublishStatus.PUBLISHED.name().equals(prev.getFirst().get("status"))) {
+            return new EntryCheck(starts,
+                    Check.fail(Rule.ENTRIES_CONNECTED, "%d화를 먼저 공개해야 함".formatted(prevNo)));
+        }
+        Map<Long, String> ends = new LinkedHashMap<>();
+        jdbc.query("""
+                SELECT id, code FROM scene
+                WHERE episode_id = :prevId AND is_ending = TRUE AND is_episode_end = TRUE
+                ORDER BY code
+                """, Map.of("prevId", prev.getFirst().get("id")),
+                (RowCallbackHandler) rs -> ends.put(rs.getLong("id"), rs.getString("code")));
+        if (ends.isEmpty()) {
+            return new EntryCheck(starts, Check.fail(Rule.ENTRIES_CONNECTED,
+                    "%d화에 다음 화로 이어지는 회차 결말이 없음".formatted(prevNo)));
+        }
+        Set<Long> connected = rows.stream().map(EntryRow::prevEndSceneId).collect(Collectors.toSet());
+        String missing = ends.entrySet().stream().filter(e -> !connected.contains(e.getKey()))
+                .map(Map.Entry::getValue).collect(Collectors.joining(", "));
+        long stale = connected.stream().filter(id -> !ends.containsKey(id)).count();
+        if (!missing.isEmpty() || stale > 0) {
+            List<String> problems = new ArrayList<>();
+            if (!missing.isEmpty()) {
+                problems.add("시작 장면이 연결되지 않은 %d화 결말: %s".formatted(prevNo, missing));
+            }
+            if (stale > 0) {
+                problems.add("회차 결말이 아닌 장면에 걸린 연결 %d개".formatted(stale));
+            }
+            return new EntryCheck(starts, Check.fail(Rule.ENTRIES_CONNECTED, String.join(" / ", problems)));
+        }
+        return new EntryCheck(starts, Check.pass(Rule.ENTRIES_CONNECTED,
+                "%d화 결말 %d개 모두 연결".formatted(prevNo, ends.size())));
+    }
+
+    private static List<Check> withEntries(@Nullable EntryCheck entries, List<Check> checks) {
+        if (entries == null) {
+            return checks;
+        }
+        List<Check> all = new ArrayList<>(checks);
+        all.add(entries.check());
+        return all;
     }
 
     /** 조사 장면(investigation.md 8장) 규칙은 단서·자물쇠가 있는 회차에만 붙임 → 다른 회차의 검증 패널은 그대로 */
@@ -139,16 +209,16 @@ public class GraphValidator {
         return json == null ? null : objectMapper.readValue(json, type);
     }
 
-    /** 시작 장면에서 간선을 따라 갈 수 있는 장면. UNION(중복 제거)이라 순환이 있어도 끝남 */
-    private Check reachable(Map<String, Object> params, Long startId, List<SceneRow> scenes) {
+    /** 시작 장면(2화부터는 연결된 시작 장면들)에서 간선을 따라 갈 수 있는 장면. UNION(중복 제거)이라 순환이 있어도 끝남 */
+    private Check reachable(Map<String, Object> params, List<SceneRow> scenes) {
         Set<Long> reached = new HashSet<>(jdbc.queryForList("WITH RECURSIVE " + EDGES + """
                 , reach (scene_id) AS (
-                    SELECT :startId
+                    SELECT s.id FROM scene s WHERE s.id IN (:roots)
                     UNION
                     SELECT e.to_id FROM reach r JOIN edges e ON e.from_id = r.scene_id
                 )
                 SELECT scene_id FROM reach
-                """, with(params, "startId", startId), Long.class));
+                """, params, Long.class));
         List<String> unreachable = scenes.stream().filter(s -> !reached.contains(s.id())).map(SceneRow::code).toList();
         return unreachable.isEmpty()
                 ? Check.pass(Rule.ALL_REACHABLE, "%d / %d 장면 도달 가능".formatted(scenes.size(), scenes.size()))
@@ -160,10 +230,10 @@ public class GraphValidator {
      * 순환이 없으면 경로 길이는 장면 수 - 1을 넘지 못하므로, 깊이가 장면 수에 닿으면 순환으로 보고 멈춤
      * (MySQL 재귀 깊이 제한 1000에 걸려 쿼리가 실패하지 않게)
      */
-    private PathSummary paths(Map<String, Object> params, Long startId, int sceneCount) {
+    private PathSummary paths(Map<String, Object> params, int sceneCount) {
         return jdbc.queryForObject("WITH RECURSIVE " + EDGES + """
                 , paths (scene_id, choices, depth) AS (
-                    SELECT :startId, 0, 0
+                    SELECT s.id, 0, 0 FROM scene s WHERE s.id IN (:roots)
                     UNION ALL
                     SELECT e.to_id, p.choices + e.is_choice, p.depth + 1
                     FROM paths p JOIN edges e ON e.from_id = p.scene_id
@@ -174,7 +244,7 @@ public class GraphValidator {
                        MAX(CASE WHEN s.is_ending THEN p.choices END) AS max_choices,
                        MAX(p.depth) AS max_depth
                 FROM paths p JOIN scene s ON s.id = p.scene_id
-                """, with(with(params, "startId", startId), "limit", sceneCount),
+                """, with(params, "limit", sceneCount),
                 (rs, i) -> new PathSummary(rs.getLong("path_count"), (Integer) intOrNull(rs.getObject("min_choices")),
                         (Integer) intOrNull(rs.getObject("max_choices")), rs.getInt("max_depth") >= sceneCount));
     }
@@ -242,6 +312,12 @@ public class GraphValidator {
         }
     }
 
+    private record EntryRow(long prevEndSceneId, long startSceneId) {
+    }
+
+    private record EntryCheck(List<Long> startSceneIds, Check check) {
+    }
+
     private record PathSummary(long pathCount, @Nullable Integer minChoices, @Nullable Integer maxChoices,
                                boolean cycle) {
     }
@@ -253,7 +329,8 @@ public class GraphValidator {
         MEDIA_PRESENT,
         LOCK_HAS_NEXT,
         HOTSPOT_IN_SAFE_AREA,
-        LOCK_HAS_HINT
+        LOCK_HAS_HINT,
+        ENTRIES_CONNECTED
     }
 
     public record Check(Rule rule, boolean passed, String detail) {

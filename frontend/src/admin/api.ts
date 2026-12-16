@@ -1,5 +1,6 @@
 import { api, ApiError } from '../api/client'
 import type {
+  EpisodeEntries,
   AdminAccount,
   AdminEpisodeItem,
   AdminGenre,
@@ -111,6 +112,12 @@ export const fetchGraph = (episodeId: string) =>
   adminApi<EpisodeGraph>('GET', `/episodes/${encodeURIComponent(episodeId)}/graph`)
 export const fetchValidation = (episodeId: number) => adminApi<GraphValidation>('GET', `/episodes/${episodeId}/validation`)
 export const publishEpisode = (episodeId: number) => adminApi<void>('POST', `/episodes/${episodeId}/publish`)
+export const fetchEpisodeEntries = (episodeId: number) =>
+  adminApi<EpisodeEntries>('GET', `/episodes/${episodeId}/entries`)
+export const replaceEpisodeEntries = (
+  episodeId: number,
+  body: { entries: { prevEndSceneId: number; startSceneId: number }[] },
+) => adminApi<void>('PUT', `/episodes/${episodeId}/entries`, body)
 export const changeStartScene = (episodeId: number, sceneId: number) =>
   adminApi<void>('PUT', `/episodes/${episodeId}/start-scene`, { sceneId })
 export const createScene = (episodeId: number, body: SceneRequest) =>

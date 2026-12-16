@@ -20,12 +20,20 @@ public interface SceneRepository extends JpaRepository<Scene, Long> {
             """)
     long countEndingsBefore(Long episodeId, String code);
 
-    /** 회차들의 엔딩 장면을 회차 순서·장면 코드 순서로 */
+    /** 회차들의 최종 엔딩 장면을 회차 순서·장면 코드 순서로. 회차 결말(다음 화에 계속)은 도감에 넣지 않음 (P-22) */
     @Query("""
             SELECT s FROM Scene s
             JOIN FETCH s.episode e
-            WHERE e.id IN :episodeIds AND s.isEnding = true
+            WHERE e.id IN :episodeIds AND s.isEnding = true AND s.isEpisodeEnd = false
             ORDER BY e.episodeNo, s.code
             """)
     List<Scene> findEndings(Collection<Long> episodeIds);
+
+    /** 앞 화의 회차 결말 (다음 화 공개 검증·관리자 연결 화면) */
+    @Query("""
+            SELECT s FROM Scene s
+            WHERE s.episode.id = :episodeId AND s.isEnding = true AND s.isEpisodeEnd = true
+            ORDER BY s.code
+            """)
+    List<Scene> findEpisodeEnds(Long episodeId);
 }

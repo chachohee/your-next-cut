@@ -172,6 +172,21 @@ class StoryQueryApiTest {
     }
 
     @Test
+    void 작품_상세는_회차마다_무료인지_알려준다_2화까지_무료() {
+        Episode ep3 = new Episode(em.find(Story.class, umbrella.getId()), 3, "3화");
+        ep3.publish(3, 4, LocalDateTime.now());
+        em.persist(ep3);
+        em.flush();
+        em.clear();
+
+        assertThat(mvc.get().uri("/api/stories/{id}", umbrella.getId()))
+                .hasStatusOk()
+                .bodyJson()
+                .hasPathSatisfying("$.episodes[*].episodeNo", v -> assertThat(v).isEqualTo(List.of(1, 3)))
+                .hasPathSatisfying("$.episodes[*].free", v -> assertThat(v).isEqualTo(List.of(true, false)));
+    }
+
+    @Test
     void 방문자_헤더가_없으면_내_엔딩_수는_null() {
         assertThat(mvc.get().uri("/api/stories/{id}", umbrella.getId()))
                 .hasStatusOk()

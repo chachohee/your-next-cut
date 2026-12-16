@@ -81,23 +81,8 @@ function EndingSlots({ episode }: { episode: EpisodeSummary }) {
  * 영상에서 본 대사를 다시 넘기지 않게 첫 선택지부터 시작하는 버튼을 먼저 보여 줌. 세션은 버튼을 눌러야 만듦 (들어오기만 한 사람은 플레이 기록 없음)
  */
 function EpisodeActions({ episode, fromReel }: { episode: EpisodeSummary; fromReel: boolean }) {
-  const navigate = useNavigate()
   const current = useApi(() => fetchCurrentSession(episode.id), `current-${episode.id}`)
-  const [starting, setStarting] = useState(false)
-  const [startError, setStartError] = useState(false)
-
-  const start = async (startAtChoice: boolean) => {
-    setStarting(true)
-    setStartError(false)
-    try {
-      const play = await startSession(episode.id)
-      // 첫 장면을 같이 넘겨서 플레이 화면이 다시 조회하지 않게
-      navigate(`/sessions/${play.sessionId}`, { state: { ...play, startAtChoice } })
-    } catch {
-      setStartError(true)
-      setStarting(false)
-    }
-  }
+  const { start, starting, startError } = useStartEpisode(episode.id)
 
   const session = current.state.status === 'done' ? current.state.data : null
 
@@ -123,10 +108,90 @@ function EpisodeActions({ episode, fromReel }: { episode: EpisodeSummary; fromRe
       )}
       {startError && (
         <p className="t-caption detail-error" role="alert">
-          시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.
+          {startError}
         </p>
       )}
     </div>
+  )
+}
+
+/** 회차 시작: 세션을 만들고 첫 장면을 같이 넘겨서 플레이 화면이 다시 조회하지 않게 */
+function useStartEpisode(episodeId: number) {
+  const navigate = useNavigate()
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState('')
+
+  const start = async (startAtChoice: boolean) => {
+    setStarting(true)
+    setStartError('')
+    try {
+      const play = await startSession(episodeId)
+      navigate(`/sessions/${play.sessionId}`, { state: { ...play, startAtChoice } })
+    } catch (error) {
+      // 유료 회차(구매 기능 전이라 버튼을 숨기지만 목록이 오래된 경우 대비), 2화부터는 앞 화를 끝내야 시작 (P-22)
+      const code = error instanceof ApiError ? error.code : ''
+      setStartError(
+        code === 'EPISODE_NOT_PURCHASED'
+          ? '유료 회차예요. 결제는 준비 중이에요.'
+          : code === 'PREVIOUS_EPISODE_NOT_FINISHED'
+            ? '앞 화를 끝내야 이어서 볼 수 있어요.'
+            : '시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.',
+      )
+      setStarting(false)
+    }
+  }
+
+  return { start, starting, startError }
+}
+
+/** 회차가 둘 이상일 때 회차 목록. 1~2화는 무료, 3화부터 유료 (결제 준비 중이라 시작 버튼 없음) */
+function EpisodeList({ episodes }: { episodes: EpisodeSummary[] }) {
+  const hasPaid = episodes.some((episode) => !episode.free)
+  return (
+    <section className="detail-episodes" aria-labelledby="episodes-title">
+      <div className="detail-endings__head">
+        <h2 id="episodes-title" className="t-label">
+          EPISODES
+        </h2>
+        {hasPaid && <span className="t-label-sm muted">1~2화 무료 · 3화부터 유료</span>}
+      </div>
+      <ol className="detail-episodes__list">
+        {episodes.map((episode) => (
+          <EpisodeRow key={episode.id} episode={episode} />
+        ))}
+      </ol>
+      <p className="t-caption muted detail-episodes__note">
+        회차는 앞 화의 결말에서 이어져요.{hasPaid && ' 유료 회차 결제는 준비 중이에요.'}
+      </p>
+    </section>
+  )
+}
+
+function EpisodeRow({ episode }: { episode: EpisodeSummary }) {
+  const { start, starting, startError } = useStartEpisode(episode.id)
+  return (
+    <li className="detail-episode">
+      <span className="detail-episode__no t-label">EP.{pad(episode.episodeNo)}</span>
+      <span className="detail-episode__title">
+        {episode.title}
+        <span className={episode.free ? 'detail-episode__tag' : 'detail-episode__tag is-paid'}>
+          {episode.free ? '무료' : '유료'}
+        </span>
+      </span>
+      {episode.free ? (
+        <button type="button" className="chip" onClick={() => start(false)} disabled={starting}>
+          {starting ? '시작하는 중…' : '시작'}
+          <span className="visually-hidden"> · {episode.episodeNo}화</span>
+        </button>
+      ) : (
+        <span className="t-caption muted">결제 준비 중</span>
+      )}
+      {startError && (
+        <p className="t-caption detail-error detail-episode__error" role="alert">
+          {startError}
+        </p>
+      )}
+    </li>
   )
 }
 
@@ -136,7 +201,7 @@ function StoryDetailView({ story }: { story: StoryDetail }) {
   const fromReel = params.get('from') === 'reel'
   const genres = useApi(fetchGenres, 'genres')
   const names = new Map(genres.state.status === 'done' ? genres.state.data.map((g) => [g.code, g.name]) : [])
-  // 1차 출시는 작품마다 1화. 회차가 늘면 회차 목록을 따로 만듦
+  // 위쪽(선택·엔딩·시작 버튼)은 첫 회차 기준. 회차가 둘 이상이면 아래에 회차 목록 (EpisodeList)
   const episode = story.episodes[0]
 
   return (
@@ -193,6 +258,7 @@ function StoryDetailView({ story }: { story: StoryDetail }) {
             </dl>
             <EndingSlots episode={episode} />
             <EpisodeActions episode={episode} fromReel={fromReel} />
+            {story.episodes.length > 1 && <EpisodeList episodes={story.episodes} />}
           </>
         ) : (
           <p className="t-caption muted">공개된 회차가 아직 없어요.</p>

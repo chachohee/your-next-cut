@@ -34,6 +34,8 @@
   - 공개 전(DRAFT) 작품·회차는 id를 알아도 404 (✅ 작품 상세에 적용·테스트)
   - 방문자 id는 순번이 아니라 랜덤 UUID(122비트)라 다른 사람 것을 추측할 수 없음
 - **검증**: 다른 방문자의 세션 조회·선택·자동 진행 → 403 (✅ `PlayApiTest`), 자물쇠 풀기 → 403 (✅ `PlayInvestigationApiTest`), 비공개 작품·회차 → 404 (✅ `StoryQueryApiTest`, `PlayApiTest`)
+- **앞 화를 건너뛰고 다음 화 시작하기** (P-22, 2026-12-16): 시작 장면은 요청으로 받지 않고 서버가 내 앞 화 세션의 결말로 정함. 앞 화를 끝내지 않았으면 409. 관리자 연결 API에 다른 작품·회차의 장면 id를 넣으면 400 `SCENE_NOT_IN_EPISODE` (✅ `EpisodeContinuationApiTest`)
+- **유료 회차 id로 바로 시작하기** (F-12, 2026-12-16): 화면에 시작 버튼이 없어도 3화 id로 시작 API를 부르면 → 403 `EPISODE_NOT_PURCHASED`, 세션을 만들지 않음. 무료 여부는 요청 값이 아니라 서버가 회차 번호로 정함 (✅ `PlayApiTest`)
 - **같이 막은 것**: 현재 장면이 아닌 선택지로 건너뛰기 → 400, 같은 세션에 동시에 두 번 선택 → 한 번만 반영 (✅ `PlayConcurrencyTest`). 자물쇠 장면을 자동 진행으로 건너뛰기 → 400 `SCENE_LOCKED`, 자물쇠 정답은 응답에 넣지 않고 서버에서만 비교 (✅ `PlayInvestigationApiTest`). 관리자 에디터에서 다른 회차(다른 작품)의 장면 id로 선택지·자동 진행·시작 장면 연결 → 400 `SCENE_NOT_IN_EPISODE` (✅ `AdminGraphApiTest`)
 - **남는 위험**: `X-Visitor-Id`는 로그인 없는 신분증이라 유출되면 그 사람의 플레이 기록을 볼 수 있음. 기록에 개인정보가 없어서 허용. 돈이 걸린 기능은 반드시 로그인(2차)
 
@@ -59,6 +61,7 @@
   - 금액은 `@Positive`로 검증하고, DB에도 `CHECK (amount > 0)`을 걸어 두 겹으로 막음
   - 사용 금액은 서버가 계산(포인트 먼저 → 머니 → 외부 결제)하고, 잔액보다 많이 쓸 수 없음
 - **검증**: 음수·0·잔액 초과 요청 → 400, 잔액 변화 없음
+- 포인트 원장 (F-13, 2026-12-16): 0·음수 적립·사용은 400, 잔액 초과 사용은 400 `POINT_INSUFFICIENT`이고 잔액·원장 그대로, 동시에 여러 번 써도 잔액보다 많이 쓰이지 않음, 같은 `ref_key`는 한 번만 (✅ `PointLedgerTest`, `PointConcurrencyTest`). DB에도 CHECK(`balance >= 0`, `amount <> 0`). 머니·결제 쪽은 F-14~F-16 때
 
 ## 6. 결제 성공 위조 ⏳ (2차)
 - **노리는 곳**: 결제창에서 돌아오는 주소(`/payment/success?...`)를 직접 열거나 파라미터를 바꾸기
@@ -72,9 +75,11 @@
 ## 7. 쿠폰 100번 쓰기 ⏳ (2차)
 - **노리는 곳**: 쿠폰 코드, 출석 체크 (동시에 여러 번 요청 보내기 포함)
 - **막는 방법**
-  - "계정당 1번"은 코드 if문이 아니라 **DB 유니크 제약**으로: `UNIQUE(coupon_id, member_id)`, 출석은 `UNIQUE(member_id, attended_on)`. 동시에 100번 보내도 1번만 INSERT 성공
+  - "계정당 1번"은 코드 if문이 아니라 **DB 유니크 제약**으로: `UNIQUE(coupon_id, member_id)`, 출석은 PK `(member_id, attend_date)`. 동시에 100번 보내도 1번만 INSERT 성공
   - 수량 제한 쿠폰은 `UPDATE … SET remaining = remaining - 1 WHERE id = ? AND remaining > 0`처럼 조건부 차감
 - **검증**: 같은 쿠폰을 동시에 여러 스레드로 사용 → 1번만 성공 (동시성 테스트)
+- 출석 (F-17, 2026-12-16) ✅: 보상 날(7일째)에 8번 동시 출석 → 출석 1번·100P 1번, 나머지 409 `ALREADY_ATTENDED` (`AttendanceConcurrencyTest`, PK를 빼면 실패하는 것도 확인). 보상 포인트는 출석과 같은 트랜잭션에서 원장 `ATTENDANCE:{날짜}`로 적립. 연속 일수·보상은 서버가 DB의 어제 출석으로 정하고 요청으로 받지 않음. 날짜는 서버가 한국 시간으로 정함
+- 쿠폰은 F-18 때 [ ]
 
 ## 8. 가입할 때 관리자로 ✅
 - **노리는 곳**: 가입·회원 정보 수정 요청에 `role: "ADMIN"` 같은 필드를 끼워 넣기, 회원 로그인으로 관리자 API 열기

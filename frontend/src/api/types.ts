@@ -28,6 +28,8 @@ export type EpisodeSummary = {
   id: number
   episodeNo: number
   title: string
+  /** 무료 회차인지 (1~2화). 유료 회차는 구매한 사람만 시작할 수 있음 (결제 준비 중) */
+  free: boolean
   choiceCount: number
   endingCount: number
   /** 내가 본 엔딩 수 (같은 엔딩 여러 번은 1개). 방문자 헤더가 없으면 null */
@@ -78,6 +80,10 @@ export type Ending = {
   isNew: boolean
   /** 끝까지 플레이한 사람 중 이 엔딩에 도달한 비율 */
   reachedPercent: number
+  /** 회차 결말(다음 화에 계속)인지. false면 최종 엔딩 (엔딩 도감에는 최종 엔딩만) */
+  episodeEnd: boolean
+  /** 회차 결말이고 다음 화가 공개돼 있으면 그 회차. null이면 다음 화 준비 중 */
+  nextEpisode?: { id: number; episodeNo: number; free: boolean } | null
 }
 
 export type Scene = {

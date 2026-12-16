@@ -92,6 +92,10 @@ public class VisitorErasureService {
         jdbc.update("DELETE FROM play_session WHERE visitor_id = ?", id);
         jdbc.update("DELETE FROM event_log WHERE visitor_id = ?", id);
         jdbc.update("DELETE FROM story_bookmark WHERE visitor_id = ?", id);
+        // 탈퇴하면 출석·포인트도 지움 (무상 지급이라 환불 없음, compliance.md 3번). 출석·원장·잔액 → 회원 순서 (FK)
+        jdbc.update("DELETE a FROM attendance a JOIN member m ON m.id = a.member_id WHERE m.visitor_id = ?", id);
+        jdbc.update("DELETE pl FROM point_ledger pl JOIN member m ON m.id = pl.member_id WHERE m.visitor_id = ?", id);
+        jdbc.update("DELETE pa FROM point_account pa JOIN member m ON m.id = pa.member_id WHERE m.visitor_id = ?", id);
         jdbc.update("DELETE FROM member WHERE visitor_id = ?", id);
         jdbc.update("DELETE FROM visitor WHERE id = ?", id);
     }

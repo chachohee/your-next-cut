@@ -48,6 +48,11 @@ public class PlaySession {
     @JoinColumn(name = "ending_scene_id")
     private Scene endingScene;
 
+    /** 다음 화 세션이 이어받은 앞 화 세션 (P-22). 1화·단편은 null, 앞 세션이 지워지면 DB가 null로 바꿈 */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "prev_session_id")
+    private PlaySession prevSession;
+
     /** 같은 세션에 선택이 동시에 두 번 들어오면(더블 클릭) 두 번째를 실패시킴 → 409 CONCURRENT_CHOICE */
     @Version
     private int version;
@@ -57,6 +62,13 @@ public class PlaySession {
         this.episode = episode;
         this.currentScene = startScene;
         this.startedAt = startedAt;
+    }
+
+    /** 앞 화 결말을 이어받아 다음 화를 시작 (시작 장면은 episode_entry로 서버가 정함) */
+    public PlaySession(Visitor visitor, Episode episode, Scene startScene, PlaySession prevSession,
+                       LocalDateTime startedAt) {
+        this(visitor, episode, startScene, startedAt);
+        this.prevSession = prevSession;
     }
 
     /** 다음 장면으로 이동. 엔딩 장면이면 세션이 끝남 */

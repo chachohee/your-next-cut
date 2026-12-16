@@ -7,7 +7,9 @@ import com.yournextcut.event.EventLogRepository;
 import com.yournextcut.event.EventType;
 import com.yournextcut.stat.EndingStatAggregator;
 import com.yournextcut.story.DialogueLine;
+import com.yournextcut.story.Episode;
 import com.yournextcut.story.Scene;
+import com.yournextcut.story.Story;
 import com.yournextcut.support.IntegrationTest;
 import com.yournextcut.support.PlayFixture;
 import com.yournextcut.support.QueryCounter;
@@ -141,6 +143,29 @@ class PlayApiTest {
                 .hasStatus(HttpStatus.NOT_FOUND)
                 .bodyJson()
                 .hasPathSatisfying("$.code", v -> assertThat(v).isEqualTo("EPISODE_NOT_FOUND"));
+    }
+
+    @Test
+    void 무료인_2화는_구매_확인에_막히지_않는다() {
+        Episode ep2 = publishedEpisode(2);
+
+        // 결제가 아니라 "앞 화를 끝내야 함"으로만 막힘 (이어지는 회차는 EpisodeContinuationApiTest)
+        assertThat(startEpisode(me, ep2.getId()))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .hasPathSatisfying("$.code", v -> assertThat(v).isEqualTo("PREVIOUS_EPISODE_NOT_FINISHED"));
+    }
+
+    @Test
+    void 유료_회차는_구매_기능이_생기기_전까지_시작할_수_없고_세션도_만들지_않는다() {
+        Episode ep3 = publishedEpisode(3);
+
+        assertThat(startEpisode(me, ep3.getId()))
+                .hasStatus(HttpStatus.FORBIDDEN)
+                .bodyJson()
+                .hasPathSatisfying("$.code", v -> assertThat(v).isEqualTo("EPISODE_NOT_PURCHASED"));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM play_session WHERE episode_id = ?",
+                Long.class, ep3.getId())).isZero();
     }
 
     @Test
@@ -329,6 +354,26 @@ class PlayApiTest {
         return mvc.post().uri("/api/episodes/{id}/sessions", f.episode.getId())
                 .header("X-Visitor-Id", visitor.getId().toString())
                 .exchange();
+    }
+
+    private MvcTestResult startEpisode(Visitor visitor, long episodeId) {
+        return mvc.post().uri("/api/episodes/{id}/sessions", episodeId)
+                .header("X-Visitor-Id", visitor.getId().toString())
+                .exchange();
+    }
+
+    /** 픽스처 작품에 장면 하나짜리 공개 회차를 더함 (시작 가능 여부만 볼 때) */
+    private Episode publishedEpisode(int episodeNo) {
+        Story story = em.find(Story.class, f.story.getId());
+        Episode episode = new Episode(story, episodeNo, episodeNo + "화");
+        em.persist(episode);
+        Scene start = new Scene(episode, "S1", List.of(new DialogueLine(null, "대사")));
+        em.persist(start);
+        episode.changeStartScene(start);
+        episode.publish(0, 0, LocalDateTime.now());
+        em.flush();
+        em.clear();
+        return episode;
     }
 
     private MvcTestResult choose(Visitor visitor, long sessionId, long choiceId) {

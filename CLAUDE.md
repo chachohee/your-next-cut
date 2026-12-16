@@ -29,7 +29,7 @@
 - DB 스키마는 `src/main/resources/db/migration`의 Flyway 파일로만 바꿉니다. 적용된 파일은 고치지 않고 새 버전(`V3__...sql`)을 추가합니다. JPA는 `ddl-auto: validate`
 
 ## 코드 구조 (`com.yournextcut`)
-- 기능(도메인)별 패키지: `genre`, `story`(작품·회차·장면·선택지), `visitor`(방문자, 내 기록 지우기, 1년 쓰지 않은 기록 지우기), `play`(세션·선택 로그), `event`, `stat`(선택 비율 집계), `ending`(엔딩 도감), `library`(보관함: 나중에 볼 작품·내 플레이 목록), `admin`(관리자 로그인·계정·권한·수정 이력과 연 1회 보관: `admin.account`, `admin.audit`), `member`(회원: 카카오·구글 로그인, 가입 동의. 회원 1명 = 대표 방문자 1개, 로그인 때 기기 기록을 `visitor.VisitorMerger`가 합침, 탈퇴 전 카카오 연결 끊기 `SocialUnlinkService`, 카카오 쪽에서 끊으면 연결 해제 웹훅 `KakaoUnlinkWebhookController`). 관리자 기능은 각 도메인의 `admin` 하위 패키지(`genre.admin`, `story.admin`)에 `Admin*Controller`·`Admin*Service`로 둠
+- 기능(도메인)별 패키지: `genre`, `story`(작품·회차·장면·선택지), `visitor`(방문자, 내 기록 지우기, 1년 쓰지 않은 기록 지우기), `play`(세션·선택 로그), `event`, `stat`(선택 비율 집계), `ending`(엔딩 도감), `library`(보관함: 나중에 볼 작품·내 플레이 목록), `point`(포인트 원장 `PointLedger`: 회원별 잔액 행을 `FOR UPDATE`로 잠그고 적립·사용·소멸, 같은 일은 UNIQUE `ref_key`로 한 번만. JPA 없이 `JdbcTemplate`, 매일 소멸 배치), `attendance`(출석 체크: 하루 한 번은 PK, 보상 규칙 `AttendanceRule`, 보상은 같은 트랜잭션에서 `PointLedger.earn`), `admin`(관리자 로그인·계정·권한·수정 이력과 연 1회 보관: `admin.account`, `admin.audit`), `member`(회원: 카카오·구글 로그인, 가입 동의. 회원 1명 = 대표 방문자 1개, 로그인 때 기기 기록을 `visitor.VisitorMerger`가 합침, 탈퇴 전 카카오 연결 끊기 `SocialUnlinkService`, 카카오 쪽에서 끊으면 연결 해제 웹훅 `KakaoUnlinkWebhookController`). 관리자 기능은 각 도메인의 `admin` 하위 패키지(`genre.admin`, `story.admin`)에 `Admin*Controller`·`Admin*Service`로 둠
 - `global`: 설정, `BaseTimeEntity`(created_at·updated_at Auditing), 에러 처리
 - 에러는 `throw new BusinessException(ErrorCode.XXX)`로 던지면 `GlobalExceptionHandler`가 ProblemDetail + `code`로 응답. 새 code는 `ErrorCode`와 [api.md](docs/02-design/api.md) 에러 표에 같이 추가
 - 방문자가 필요한 API는 컨트롤러 파라미터에 `@CurrentVisitor UUID visitorId`. `X-Visitor-Id` 헤더를 읽고 등록된 방문자인지 확인함 (없으면 401 `VISITOR_NOT_FOUND`, `required = false`면 null)
@@ -82,7 +82,7 @@
 - 1화 기준 선택 3회, 엔딩 4개, 중간에 한 번 합류하는 구조입니다. 관리자 공개 전에 그래프를 검증합니다(도달 가능성, 순환 없음, 선택 횟수 동일, 미디어 존재).
 - 로그인 없이 익명 방문자 UUID(`X-Visitor-Id` 헤더)로 플레이합니다.
 - `choice_log`는 추가만 하는 원본, `choice_stat`은 1분마다 집계하는 테이블입니다.
-- 2차 범위(회원·유료화, Notion P-13): 1~2화 무료·3화부터 유료(12-16 변경), 카카오·구글 로그인은 필요할 때만, 포인트·머니·외부 결제 복합결제. 상세는 [service-plan.md](docs/01-planning/service-plan.md) 8장
-- 새 작품부터 회차가 **다음 화로 이어집니다**: 앞 화 결말 → 다음 화 시작 장면(`episode_entry`, Notion P-22, 설계만·미구현). 공개된 1화짜리 6편은 단편
+- 2차 범위(회원·유료화, Notion P-13): 1~2화 무료·3화부터 유료(12-16 변경, `Episode.FREE_EPISODE_COUNT`, 구매 전이라 유료 회차는 403), 카카오·구글 로그인은 필요할 때만, 포인트·머니·외부 결제 복합결제. 상세는 [service-plan.md](docs/01-planning/service-plan.md) 8장
+- 새 작품부터 회차가 **다음 화로 이어집니다**: 앞 화 결말(`scene.is_episode_end`) → 다음 화 시작 장면(`episode_entry`, Notion P-22, V11). 2화부터 시작 장면은 서버가 내 앞 화 결말로 정함(`PlayService`), 엔딩 도감은 최종 엔딩만. 공개된 1화짜리 6편은 단편
 - 장르는 enum이 아니라 `genre` 테이블입니다. 작품과는 N:M이고 대표 장르는 1개입니다.
 - 화면 색은 작품의 대표 장르 테마를 따릅니다. (base / romance / mystery)

@@ -240,9 +240,9 @@ erDiagram
 - 장면·선택지 추가/삭제, 선택지 연결 대상(`to_scene_id`)·순서 변경, 시작 장면 변경, 장면 번호·자동 진행·엔딩 여부·판정·숨김 변경은 막음 (API 409 `EPISODE_PUBLISHED`, [api.md](api.md) 4.1 표)
 - 이유: 이미 쌓인 `choice_log`와 통계가 실제로 있었던 그래프와 어긋나지 않게. 구조를 바꾸려면 새 회차로 만듦
 
-### 이어지는 회차 (Notion P-22, 설계만·아직 구현 안 함)
+### 이어지는 회차 (Notion P-22, V11, 2026-12-16 구현)
 새 작품부터 앞 화의 결말이 다음 화의 시작 장면을 정함. 지금 공개된 1화짜리 6편은 단편으로 둠
-- **회차 끝 장면을 두 종류로**: `scene`에 끝 종류를 둠(예: `end_type` = `EPISODE_END` 회차 결말 / `FINAL` 최종 엔딩). 지금의 `is_ending`을 어떻게 옮길지는 구현 때 정함 [ ]
+- **회차 끝 장면을 두 종류로**: `scene.is_episode_end` (BOOLEAN, 기본 FALSE). `is_ending = TRUE`인 장면 중 이 값이 TRUE면 **회차 결말**(다음 화에 계속), FALSE면 **최종 엔딩**. 처음 설계의 `end_type` 칸 대신 플래그 하나를 더함 → `is_ending`을 쓰는 기존 코드(플레이 종료·검증·엔딩 분포)를 그대로 두고, 기존 엔딩은 모두 최종 엔딩(기본값)이라 데이터를 옮길 필요가 없음
 - **`episode_entry`** (새 테이블): 앞 화 결말 → 다음 화 시작 장면
   ```
   episode_id          bigint FK  다음 화
@@ -250,10 +250,30 @@ erDiagram
   start_scene_id      bigint FK  그 결말로 왔을 때 다음 화가 시작할 장면
   ```
   - 여러 결말이 같은 시작 장면을 가리켜도 됨(합류, 분량 조절)
-- **`play_session.prev_session_id`** (FK, NULL 허용): 다음 화 세션이 이어받은 앞 화 세션. 시작 장면은 서버가 정함 — 그 방문자가 **가장 최근에 끝낸** 앞 화 세션의 결말로 `episode_entry`를 찾음. 앞 화를 끝내지 않았으면 시작을 막음
-- **공개 전 검증 추가**: 다음 화를 공개할 때 앞 화의 모든 회차 결말에 `episode_entry`가 있는지, 시작 장면이 그 회차 장면인지
-- **엔딩 도감·엔딩 분포**: 최종 엔딩만 도감에 넣고, 회차 결말은 "N화 결말"로 따로 보여 줌
-- 내 기록 지우기·탈퇴·로그인 합치기는 `prev_session_id`가 가리키는 세션도 같이 다룸 (FK 순서) [ ]
+  - `start_scene_id`는 `ON DELETE CASCADE`: 공개 전 다음 화에서 그 장면을 지우면 연결도 지워지고 공개 검증이 빈 연결을 잡음. 앞 화 결말 장면을 지울 때는 서비스가 연결을 먼저 지움
+- **`play_session.prev_session_id`** (FK, NULL 허용, `ON DELETE SET NULL`): 다음 화 세션이 이어받은 앞 화 세션. 시작 장면은 서버가 정함 — 그 방문자가 **가장 최근에 끝낸** 앞 화 세션(`finished_at` 최신)의 결말로 `episode_entry`를 찾음. 앞 화를 끝내지 않았거나 최종 엔딩으로 끝냈으면 시작을 막음 (api.md 3.7)
+- **공개 전 검증 추가** (`ENTRIES_CONNECTED`, api.md 4.2): 2화부터 앞 화가 공개돼 있고, 앞 화의 회차 결말이 1개 이상이고, 모두 `episode_entry`가 있어야 함. 도달·선택 횟수 검사는 연결된 시작 장면들에서 같이 출발
+- **엔딩 도감**: 최종 엔딩만. 회차 결말을 "N화 결말"로 따로 보여 줄지는 [ ]. 엔딩 화면의 분포(`ending_stat`)는 두 종류 모두 셈
+- **내 기록 지우기·탈퇴·1년 정리**: 방문자의 세션을 한 번에 지우면 `prev_session_id`는 DB가 NULL로 바꿈(`ON DELETE SET NULL`) → 지우는 순서를 따로 정하지 않음. 로그인 합치기는 `visitor_id`만 바꿔 연결이 그대로 (테스트: `EpisodeContinuationApiTest`)
+
+### 포인트 (V12, F-13, 2026-12-16)
+출석·쿠폰·충전 보너스로 무상 지급하고 회차 구매에 씀. **회원만** (`member_id`)
+- **`point_account`**: 회원별 잔액 `balance` (CHECK `balance >= 0`). 원장 합계와 항상 같음. 화면·사용 때 원장을 다 더하지 않고 바로 읽으려고 둠
+- **`point_ledger`** (추가만 함): `reason`(ATTENDANCE·COUPON·CHARGE_BONUS / EPISODE_PURCHASE / EXPIRED), `amount`(적립 +, 사용·소멸 -, CHECK `amount <> 0`), `balance_after`, 적립 줄만 `remaining`(아직 안 쓴 양)·`expires_at`(NULL이면 소멸 없음), `ref_key`
+- **한 번만**: UNIQUE `(member_id, ref_key)`. 같은 일(예: `ATTENDANCE:2026-12-16`, 구매 주문)로 두 번 적립·사용되지 않게 if문이 아니라 DB가 막음
+- **잠금**: 적립·사용·소멸 모두 `point_account` 행을 `FOR UPDATE`로 잡고 원장 추가 + 잔액 갱신 → 한 회원의 요청이 동시에 와도 차례로 (`PointConcurrencyTest`: 70씩 8번 동시 사용 → 1번만 성공, 잠금을 빼면 실패하는 것도 확인)
+- **어떤 적립부터 쓰나**: 소멸 시각이 가까운 적립부터, 소멸 없는 적립은 맨 나중, 같으면 먼저 받은 것부터 (`remaining`을 줄임). 쓰기 전에 지난 적립을 먼저 소멸시켜 지난 포인트를 쓰지 못하게 함
+- **소멸**: 매일 0시 10분(`PointExpiryScheduler`) 회원마다 지난 적립의 `remaining`을 `EXPIRED` 줄로 남기고 0으로. 소멸 줄의 `ref_key`는 `EXPIRED:{적립 id}` → 두 번 돌아도 한 번만. **유효기간은 아직 정하지 않음** [ ] → 지금은 모든 적립이 소멸 없음
+- **탈퇴·1년 정리**: 회원을 지울 때 원장·잔액을 먼저 지움 (`VisitorErasureService`). 무상 지급이라 환불 없음 (compliance.md 3번)
+- 사용 취소(구매 취소 때 쓴 포인트 되돌리기)는 구매 기능(F-16)과 같이: 어느 적립에서 얼마를 썼는지 남길지 [ ]
+- 원장은 잠금·조건부 갱신을 SQL로 그대로 보이려고 JPA 엔티티 없이 `JdbcTemplate`로 다룸 (`choice_stat`과 같은 방식)
+
+### 출석 (V13, F-17, 2026-12-16)
+- **`attendance`**: `(member_id, attend_date)` PK, `streak`(그날까지 연속 일수), `reward`(그날 받은 포인트, 아니면 0)
+- 하루 한 번은 PK가 막음 (동시에 눌러도 1번만, security.md 7번)
+- 연속 일수는 저장해 둠: 어제 줄의 `streak + 1`, 없으면 1. 매번 지난 출석을 거슬러 세지 않아도 됨
+- 보상(연속 7·14·21·28일째에 100·120·140·160P, 28일 주기)은 `AttendanceRule`. 포인트는 같은 트랜잭션에서 원장에 `ATTENDANCE:{날짜}`로 적립 → 출석만 되고 포인트가 빠지는 일이 없음
+- 탈퇴·1년 정리 때 같이 지움
 
 ### 인덱스·제약
 | 테이블 | 인덱스 | 쓰는 곳 |
@@ -264,6 +284,11 @@ erDiagram
 | `play_session` | `(visitor_id, episode_id, finished_at)` | 이어보기, 엔딩 도감 |
 | `play_session` | `(episode_id, ending_scene_id)` | 엔딩 분포 다시 세기 (1분마다, V6 전에는 요청마다) |
 | `play_session` | `(started_at, episode_id)` | 홈 HOT: 최근 7일 작품별 플레이한 사람 수 (V10) |
+| `episode_entry` | UNIQUE `(prev_end_scene_id)` | 앞 화 결말 하나에 시작 장면 하나, 다음 화 시작 때 결말로 찾기 (V11) |
+| `episode_entry` | `(episode_id)` | 관리자 연결 화면·공개 검증 (V11) |
+| `point_ledger` | UNIQUE `(member_id, ref_key)` | 같은 일로 두 번 적립·사용 방지 (V12) |
+| `point_ledger` | `(member_id, id)` | 내 내역 최신순, 쓸 적립 찾기 (V12) |
+| `point_ledger` | `(expires_at)` | 매일 소멸 대상 찾기 (V12) |
 | `ending_stat` | `(episode_id)` | 회차의 엔딩 분포 읽기 |
 | `choice_log` | `(session_id)` | 내 경로(path) |
 | `choice_log` | `(choice_id, created_at)` | 기간별 선택 분석 |

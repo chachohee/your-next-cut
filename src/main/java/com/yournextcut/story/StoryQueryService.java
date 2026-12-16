@@ -102,6 +102,7 @@ public class StoryQueryService {
                         episode.getId(),
                         episode.getEpisodeNo(),
                         episode.getTitle(),
+                        episode.isFree(),
                         episode.getChoiceCount(),
                         episode.getEndingCount(),
                         visitorId == null ? null : myEndings.getOrDefault(episode.getId(), 0L)))

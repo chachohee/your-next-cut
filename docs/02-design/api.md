@@ -46,6 +46,12 @@
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
 | `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` / `ADMIN_ACCOUNT_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지·관리자 계정 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
+| `MEMBER_LOGIN_REQUIRED` | 401 | 회원만 쓰는 API(3.19 내 포인트): 지금 방문자가 회원의 대표 방문자가 아님 |
+| `POINT_INSUFFICIENT` | 400 | 포인트 사용: 잔액보다 많이 씀(소멸 시각이 지난 포인트는 빼고 셈). 아무것도 바뀌지 않음 (F-13, 회차 구매에서 쓸 예정) |
+| `ALREADY_ATTENDED` | 409 | 3.20 출석: 오늘(한국 시간) 이미 출석함. 동시에 여러 번 눌러도 1번만 (PK) |
+| `POINT_ALREADY_USED` | 409 | 포인트 사용: 같은 구매로 두 번 씀 (원장 UNIQUE `member_id, ref_key`) |
+| `PREVIOUS_EPISODE_NOT_FINISHED` | 409 | 플레이 시작(3.7): 2화부터는 앞 화를 이 회차로 이어지는 결말(회차 결말)로 끝내야 시작 (P-22) |
+| `EPISODE_NOT_PURCHASED` | 403 | 플레이 시작(3.7): 유료 회차(3화부터)를 구매하지 않음. 구매 기능(F-13~F-16) 전이라 지금은 유료 회차를 아무도 시작할 수 없음 |
 | `SESSION_NOT_FOUND` | 404 | 없는 세션 |
 | `PROVIDER_NOT_FOUND` | 404 | 회원 로그인: 지원하지 않는 로그인 수단 (카카오·구글만) |
 | `LOGIN_NOT_PENDING` | 409 | 회원 로그인: 카카오·구글을 거치지 않았거나, 결과를 이미 읽었거나, 세션이 만료됨(30분) → 다시 로그인 |
@@ -165,10 +171,12 @@
   "primaryGenre": "ROMANCE",
   "genres": ["ROMANCE", "SLICE_OF_LIFE"],
   "episodes": [
-    { "id": 1, "episodeNo": 1, "title": "1화", "choiceCount": 3, "endingCount": 4, "myEndingCount": 0 }
+    { "id": 1, "episodeNo": 1, "title": "1화", "free": true, "choiceCount": 3, "endingCount": 4, "myEndingCount": 0 }
   ]
 }
 ```
+
+- `free` (F-12, 2026-12-16): 무료 회차인지. 작품마다 **1~2화 무료, 3화부터 유료** ([service-plan.md](../01-planning/service-plan.md) 8장). 서버가 회차 번호로 정함(`Episode.FREE_EPISODE_COUNT`). 화면은 회차가 둘 이상이면 회차 목록에 무료·유료를 표시하고, 유료 회차는 결제 준비 중이라 시작 버튼 대신 "결제 준비 중"
 
 ### 3.6 이어보기 — `GET /api/episodes/{episodeId}/sessions/current`
 엔딩에 도달하지 않은 내 최근 세션. 없으면 `204 No Content` → "이어보기" 버튼을 숨깁니다.
@@ -208,6 +216,8 @@
 
 - `choices`가 비어 있고 `ending`이 null이면 **자동 진행 장면**(합류 등)입니다. 대사를 다 보면 프론트가 `POST /sessions/{id}/advance`(3.9-1)를 호출합니다. `ending`이 있으면 엔딩 장면입니다.
 - 회차와 작품이 모두 공개(PUBLISHED)여야 시작할 수 있습니다. 아니면 404 `EPISODE_NOT_FOUND`.
+- 유료 회차(3화부터)는 구매한 사람만 시작할 수 있습니다. 아니면 403 `EPISODE_NOT_PURCHASED`, 세션을 만들지 않음. 구매 기능 전이라 지금은 모두 막힘 (F-12)
+- **2화부터는 앞 화에서 이어집니다** (P-22, 2026-12-16): 시작 장면을 요청으로 받지 않고, 서버가 이 방문자가 **앞 화에서 가장 최근에 끝낸 세션**의 결말로 `episode_entry`를 찾아 정합니다. 새 세션의 `prev_session_id`에 그 세션을 남김. 앞 화를 끝내지 않았거나 그 결말이 이 회차로 이어지지 않으면(최종 엔딩) 409 `PREVIOUS_EPISODE_NOT_FINISHED`. 앞 화를 다시 해서 다른 결말을 보면 다음 화는 새 결말을 따름
 - `dialogue`는 대사 여러 줄을 탭으로 넘기기 위해 배열로 내립니다. DB에는 JSON 문자열로 저장합니다.
 - 대사 줄의 `mediaUrl`: **이 줄부터 바꿔 보여줄 그림**(이미지만). null이면 앞 줄의 그림, 앞에도 없으면 장면 `mediaUrl`. 한 장면의 대사가 길어도 그림이 멈춰 있지 않게 장면 안에서 컷을 바꿈. 프론트는 지금 장면의 줄 그림을 미리 받아 두고, 그림이 바뀌는 줄에서 앞 그림 위로 겹쳐 나타나게 함(움직임 줄이기면 바로). 다음 장면의 그림은 첫 줄 기준으로 미리 받음
 - 대사 줄의 `audioUrl` (2026-12-13): **이 줄의 음성**(m4a·mp3). 없으면 null(앞 줄 것을 이어 쓰지 않음). 프론트는 사용자가 대사 카드의 "소리"를 켰을 때만 재생(기본 끔, 브라우저에 기억)하고, 소리가 켜져 있을 때만 지금 장면의 음성을 미리 받음. 자동 넘김이 켜져 있으면 음성이 끝난 뒤 0.6초 쉬고 넘김. "소리" 버튼은 음성이 있는 장면에서만 보임
@@ -269,7 +279,9 @@
   "title": "억울한 누명",
   "result": "WRONG",
   "isNew": true,
-  "reachedPercent": 27
+  "reachedPercent": 27,
+  "episodeEnd": false,
+  "nextEpisode": null
 }
 ```
 
@@ -278,6 +290,8 @@
 - `endingNo` / `totalEndings`: 회차의 엔딩 중 몇 번째인지 / 회차의 엔딩 수. 순서는 장면 코드 순으로 엔딩 도감(3.10)과 같음 (`E10`처럼 두 자리가 되면 문자열 순서라 `E2`보다 앞에 옴 → 엔딩은 9개까지로 운영)
 - `isNew`: 이 세션보다 먼저 같은 엔딩을 본 적이 없으면 true
 - `reachedPercent`: 이 회차를 끝까지 플레이한 세션 중 이 엔딩에 도달한 비율. 1분마다 다시 세는 `ending_stat`에서 읽음(**최대 1분 늦게 반영**). 방금 끝난 내 세션은 아직 집계 전이라 1건 더해서 계산 → 첫 플레이어도 100% (ERD, V6)
+- `episodeEnd` (P-22, 2026-12-16): 회차 결말(다음 화에 계속)이면 true, 최종 엔딩이면 false. 화면은 회차 결말이면 THE END 대신 TO BE CONTINUED, 엔딩 도감 대신 다음 화로
+- `nextEpisode`: 회차 결말이고 다음 화가 공개돼 있으면 `{ "id": 12, "episodeNo": 2, "free": true }`, 아니면 null("다음 화는 준비 중"). `free`가 false면 결제 준비 중이라 시작 버튼 대신 안내 (F-12). 회차 결말일 때만 회차를 한 번 더 조회
 
 ### 3.9-1 자동 진행 — `POST /api/sessions/{sessionId}/advance`
 선택지 없이 다음 장면으로 넘어가는 장면(예: S2-A·S2-B → 합류 S3)에서 호출합니다. 장면의 `next_scene_id`로 이동하고 응답은 3.7과 같습니다.
@@ -310,6 +324,7 @@
 
 - 못 본 엔딩의 제목·썸네일·판정은 **응답에 아예 넣지 않습니다**(스포일러 방지, 프론트에서 숨기는 것이 아님). 값이 없는 필드는 JSON에서 생략
 - `episodeNo`: 작품에 회차가 여러 개면 엔딩 코드(E1…)가 회차마다 겹치므로 같이 내림
+- **최종 엔딩만** 내림 (P-22). 회차 결말(다음 화에 계속)은 도감에 넣지 않음. "N화 결말"을 따로 보여 줄지는 [ ]
 - `hidden`은 본 엔딩·못 본 엔딩 모두에 내림
 - `reachedPercent`: 회차를 끝까지 플레이한 세션 중 비율. 회차 안에서 합이 100. `totalPlays`는 엔딩에 도달한 세션 수. 둘 다 `ending_stat`(1분마다 다시 셈)에서 읽음
 - 방문자 헤더 필수(없으면 401), 공개되지 않은 작품은 404 `STORY_NOT_FOUND`
@@ -452,6 +467,38 @@
    "foundEndings": 1, "endingCount": 4, "lastPlayedAt": "2026-12-07T21:30:00" }]
 ```
 
+### 3.19 내 포인트 — `GET /api/me/points` (F-13, 2026-12-16)
+잔액·소멸 예정·최근 내역 50줄. **회원만**: 지금 방문자가 회원의 대표 방문자가 아니면 401 `MEMBER_LOGIN_REQUIRED` (3.15와 같은 기준). 화면은 내 계정의 "포인트"
+
+```json
+// 200
+{ "balance": 40,
+  "expiring": [ { "expiresAt": "2027-01-15T00:00:00", "amount": 30 } ],
+  "history": [ { "id": 2, "reason": "COUPON",     "amount": 30, "balanceAfter": 40, "expiresAt": "2027-01-15T00:00:00", "createdAt": "2026-12-16T12:00:00" },
+               { "id": 1, "reason": "ATTENDANCE", "amount": 10, "balanceAfter": 10, "expiresAt": null, "createdAt": "2026-12-15T12:00:00" } ] }
+```
+- `reason`: 적립 `ATTENDANCE`(출석, F-17)·`COUPON`(쿠폰, F-18)·`CHARGE_BONUS`(충전 보너스, F-14), 사용 `EPISODE_PURCHASE`(회차 구매, F-16), 소멸 `EXPIRED`. `amount`는 적립 +, 사용·소멸 -
+- `expiring`: 아직 남은 적립을 소멸 시각별로 (가까운 순, compliance.md "포인트 유효기간·소멸 예정은 잔액 화면에 표시"). 소멸 없는 적립은 들어가지 않음
+- `balance`: 매일 0시 10분 소멸 배치 전이라도 소멸 시각이 지난 적립은 빼고 보여 줌
+- 적립·사용 API는 아직 없음: 적립은 출석(F-17)·쿠폰(F-18), 사용은 회차 구매(F-16)가 서버 안에서 원장(`PointLedger`)을 부름. 금액은 요청으로 받지 않고 서버가 정함 (security.md 4·5번)
+- 알아 둘 것: 지금은 대표 방문자 UUID로 회원을 찾음(3.15와 같음). **포인트를 쓰는 요청(F-16)은 로그인을 다시 확인해야 함** [ ] (security.md 8번)
+
+### 3.20 출석 체크 — `GET·POST /api/me/attendance` (F-17, 2026-12-16)
+회원만 (아니면 401 `MEMBER_LOGIN_REQUIRED`). `GET`은 상태, `POST`는 오늘 출석하고 같은 모양으로 상태를 돌려줌. 요청 본문 없음: 날짜·연속 일수·보상은 서버가 정함
+
+- **규칙** (2026-12-16 결정): 연속 7·14·21·28일째에 100·120·140·160P. 28일을 채우면 다음 날이 새 주기 1일째(다음 보상 다시 100P). **하루라도 빠지면 연속 1일부터**. 날짜 경계는 한국 시간 0시
+- 하루 한 번: 두 번째는 409 `ALREADY_ATTENDED`
+- 보상은 출석과 같은 트랜잭션에서 포인트 원장에 적립(`ATTENDANCE`, 3.19). 유효기간은 [ ]라 지금은 소멸 없음
+
+```json
+// POST → 200 (7일째)
+{ "attendedToday": true, "streak": 7, "cycleDay": 7, "rewardToday": 100, "daysToNextReward": 7, "nextReward": 120 }
+```
+- `streak`: 이어지는 연속 일수. 오늘 아직이면 어제까지, 어제도 안 왔으면 0
+- `cycleDay`: 28일 주기에서 며칠째(0~28). 화면은 이걸로 이번 주 7칸을 채움
+- `rewardToday`: 오늘 받은 포인트(보상 날이 아니면 0)
+- `daysToNextReward`·`nextReward`: 다음 보상까지 더 출석해야 하는 날 수(1~7)와 그 양
+
 ### 3.18 카카오 연결 해제 웹훅 — `GET·POST /api/auth/kakao/unlink`
 사용자가 **카카오 쪽에서** 이 서비스와의 연결을 끊으면(카카오계정 "연결된 서비스 관리"에서 끊기, 카카오계정 탈퇴, 카카오 고객센터 처리 등) 카카오가 부르는 주소. 우리 사이트 탈퇴(3.11)와 똑같이 그 회원과 대표 방문자의 기록을 지움. 화면에서 부르지 않음.
 
@@ -485,6 +532,7 @@
 | PATCH | `/episodes/{id}` | 회차 제목 수정 (공개 뒤에도 가능) |
 | GET | `/episodes/{id}/graph` | 에디터 화면 전체: 장면(노드) + 선택지(간선) |
 | PUT | `/episodes/{id}/start-scene` | 시작 장면 지정 (`sceneId`) |
+| GET·PUT | `/episodes/{id}/entries` | 다음 화 시작 장면 연결 (2화부터, 4.1-2) |
 | POST | `/episodes/{id}/scenes` | 장면 추가 |
 | PATCH / DELETE | `/scenes/{id}` | 장면 수정(대사·자동 진행·엔딩 정보)·삭제 |
 | POST | `/scenes/{id}/choices` | 선택지 추가 (`label`, `toSceneId`) |
@@ -638,15 +686,16 @@ POST  /api/admin/stories/{id}/unfeature  → 204
 ```json
 { "code": "S2-A", "summary": "…", "dialogue": [{"speaker": "민지", "text": "…"}], "nextSceneId": 303,
   "ending": null }
-// 엔딩 장면: "ending": {"title": "…", "hint": "…", "result": "CORRECT", "hidden": false}
+// 엔딩 장면: "ending": {"title": "…", "hint": "…", "result": "CORRECT", "hidden": false, "episodeEnd": false}
 ```
+- `ending.episodeEnd` (P-22): 회차 결말(다음 화에 계속)이면 true. 보내지 않으면 false(최종 엔딩). 구조라 공개 뒤에는 못 바꿈
 - `code`: 영문 대문자·숫자·`-` 20자까지, 회차 안에서 중복이면 409 `SCENE_CODE_DUPLICATE`
 - `nextSceneId`: 선택지 없이 자동으로 넘어갈 장면. **같은 회차의 장면만** (다른 회차면 400 `SCENE_NOT_IN_EPISODE`, 선택지 연결·시작 장면도 같음)
 - 대사는 50줄, 한 줄 500자까지. 서버는 받은 글자를 그대로 저장하고 JSON으로만 돌려줌 (HTML 이스케이프는 화면에서, security.md 11번)
 - `mediaKey`: `scenes/이름.webp|png|jpg|mp4` 형식만 (4.3). 이미지·영상 종류는 확장자로 서버가 정함 (`.mp4` → VIDEO). 미디어는 문구처럼 공개 뒤에도 바꿀 수 있음
 - 대사 줄의 `mediaKey`(선택): 이 줄부터 바꿔 보여줄 그림. `scenes/이름.webp|png|jpg`, **이미지만**(영상·다른 폴더는 400 `INVALID_REQUEST`). 공개 뒤에도 바꿀 수 있음. 에디터 대사 칸에서는 `[scenes/이름.webp]`만 있는 줄로 적고 "대사에 그림 넣기"로 올리면 커서가 있는 대사 앞에 들어감
 - 대사 줄의 `audioKey`(선택, 2026-12-13): 이 줄의 음성. `scenes/이름.m4a|mp3`만(다른 형식·폴더는 400 `INVALID_REQUEST`). 공개 뒤에도 바꿀 수 있음(미디어). 에디터에서는 `[scenes/이름.m4a]` 줄로 적고 "대사에 음성 넣기"로 올림 (그림 줄과 같은 방식, 확장자로 구분)
-- 장면을 지우면 연결된 선택지(나가는 것·들어오는 것), 이 장면으로 자동 진행하던 연결, 시작 장면 지정을 같이 정리
+- 장면을 지우면 연결된 선택지(나가는 것·들어오는 것), 이 장면으로 자동 진행하던 연결, 시작 장면 지정, 다음 화 연결(4.1-2, 이 장면이 앞 화 결말이거나 시작 장면인 것)을 같이 정리
 
 **선택지 글자·순서는 서버가 매김**: 추가하면 다음 글자(A → B → C)와 맨 뒤 순서. 지우거나 순서를 바꾸면 남은 선택지를 A, 1부터 다시 매김. 순서 변경은 장면의 선택지 id를 빠짐없이 원하는 순서로 보냄
 
@@ -656,7 +705,7 @@ POST  /api/admin/stories/{id}/unfeature  → 204
 
 | 공개 뒤에도 가능 (문구) | 409 `EPISODE_PUBLISHED` (구조) |
 |---|---|
-| 대사, 장면 요약, 엔딩 제목·힌트, 선택지 문구 | 장면·선택지 추가/삭제, 장면 번호, 자동 진행 대상, 엔딩 여부·판정·숨김, 선택지 연결 대상·순서, 시작 장면 |
+| 대사, 장면 요약, 엔딩 제목·힌트, 선택지 문구 | 장면·선택지 추가/삭제, 장면 번호, 자동 진행 대상, 엔딩 여부·판정·숨김·회차 결말, 선택지 연결 대상·순서, 시작 장면, 다음 화 연결(4.1-2) |
 
 장면 수정은 화면 값을 통째로 받으므로, 서버가 지금 값과 비교해 구조가 그대로면 문구만 반영합니다. 에디터는 공개 여부와 관계없이 같은 방식으로 저장하면 됩니다.
 
@@ -674,8 +723,22 @@ POST  /api/admin/stories/{id}/unfeature  → 204
 - 확대 그림 `mediaKey`는 `scenes/이름.webp|png|jpg`(이미지만). 숫자 자물쇠 정답에 숫자 외 글자가 있으면 400
 - 자물쇠를 떼려면 `"lock": null`, 단서를 모두 지우려면 `"hotspots": []`
 
+### 4.1-2 다음 화 시작 장면 연결 — `GET·PUT /api/admin/episodes/{id}/entries`
+2화부터: 앞 화의 **회차 결말**마다 이 회차의 어느 장면에서 시작할지 정합니다 (P-22, `episode_entry`). 권한 `STORY_EDIT`. 에디터에서는 2화부터 검증 패널 아래 "앞 화에서 이어지기"
+```json
+// GET 200 — 앞 화의 회차 결말과 지금 연결된 시작 장면 (없으면 null). 1화는 "prevEpisode": null, "endings": []
+{ "prevEpisode": { "id": 11, "episodeNo": 1, "title": "1화", "status": "PUBLISHED" },
+  "endings": [ { "sceneId": 105, "code": "E1", "title": "범인을 놓쳤다", "startSceneId": 201 },
+               { "sceneId": 106, "code": "E2", "title": "단서를 챙겼다", "startSceneId": null } ] }
+// PUT — 통째로 바꿈. 204
+{ "entries": [ { "prevEndSceneId": 105, "startSceneId": 201 }, { "prevEndSceneId": 106, "startSceneId": 202 } ] }
+```
+- 앞 결말은 **바로 앞 화의 회차 결말**만, 시작 장면은 **이 회차의 장면**만 (아니면 400 `SCENE_NOT_IN_EPISODE`, id만 바꿔 다른 작품의 장면을 잇지 못하게). 같은 결말을 두 번 보내면 400. 여러 결말이 같은 시작 장면을 가리키는 것은 됨
+- 공개된 회차는 409 `EPISODE_PUBLISHED` (구조). 1화에 PUT하면 400
+- 회차 행을 잠그고(`FOR UPDATE`) 지운 뒤 다시 넣음 (그래프 편집과 같은 잠금)
+
 ### 4.2 그래프 검증 — `GET /api/admin/episodes/{id}/validation`
-저장할 때마다 에디터가 호출해 하단 패널에 보여줍니다. 쿼리는 회차 + 3번(장면 정보, 도달 가능 장면, 경로 요약).
+저장할 때마다 에디터가 호출해 하단 패널에 보여줍니다. 쿼리는 회차 + 3번(장면 정보, 도달 가능 장면, 경로 요약), 2화부터는 다음 화 연결 확인에 2~3번 더(연결, 앞 화, 앞 화 결말).
 
 ```json
 {
@@ -698,8 +761,10 @@ POST  /api/admin/stories/{id}/unfeature  → 204
 | `LOCK_HAS_NEXT` | 자물쇠 장면은 `next_scene_id`가 있고 선택지·엔딩이 아님 | 조사 장면 ([investigation.md](investigation.md) 8장) |
 | `HOTSPOT_IN_SAFE_AREA` | 단서·자물쇠 영역이 x 10~90%, y + 높이 ≤ 86% | 휴대폰에서 그림 좌우가 잘려도 보이게 |
 | `LOCK_HAS_HINT` | 자물쇠마다 힌트 1개 이상 | 조사 장면 세 규칙은 단서·자물쇠가 있는 회차에만 붙음 |
+| `ENTRIES_CONNECTED` | 2화부터: 앞 화가 공개돼 있고, 앞 화의 회차 결말이 1개 이상이고, 결말마다 이 회차의 시작 장면이 연결돼 있다 (P-22) | `episode_entry` 조회. 앞 화가 모두 최종 엔딩이면(단편) 2화를 공개할 수 없음 |
 
 - 간선은 선택지와 자동 진행(`next_scene_id`) 두 종류. 선택 횟수는 선택지만 셈
+- 출발점: 1화는 회차의 시작 장면. **2화부터는 연결된 시작 장면들**(4.1-2)에서 같이 출발 → 결말마다 다른 장면에서 시작해도 모두 도달·선택 횟수 검사에 들어감. 연결이 하나도 없으면 회차의 시작 장면
 - 도달 가능: 재귀 CTE를 `UNION`(중복 제거)으로 → 순환이 있어도 끝남
 - 경로: 재귀 CTE를 `UNION ALL`로 펼쳐 엔딩까지의 선택 횟수를 셈. 순환이 없으면 경로 길이는 장면 수 − 1을 넘지 못하므로 **깊이가 장면 수에 닿으면 순환**으로 판단하고 멈춤 (MySQL 재귀 깊이 제한 1000에 걸려 쿼리가 실패하지 않게)
 - 경로 수는 선택지 수의 거듭제곱(선택 3회 × 2개 = 8)이라, 기획 규모에서는 펼쳐도 부담이 없음
@@ -766,6 +831,11 @@ POST  /api/admin/stories/{id}/unfeature  → 204
 | `visitor` | `first_utm_medium`, `first_utm_campaign` | 릴스별 유입 구분 (KPI 유입 수) |
 | `choice` | `choice_key` (A, B) | 선택 버튼의 A/B 표시 |
 | `scene` | `hotspots`, `scene_lock` (JSON, V9) | 조사 장면의 단서·자물쇠 ([investigation.md](investigation.md)) |
+| `scene` | `is_episode_end` (V11) | 회차 결말(다음 화에 계속)과 최종 엔딩 구분 (P-22) |
+| `episode_entry` (새 테이블, V11) | `episode_id`, `prev_end_scene_id`(UNIQUE), `start_scene_id` | 앞 화 결말 → 다음 화 시작 장면 (3.7, 4.1-2) |
+| `play_session` | `prev_session_id` (V11) | 다음 화 세션이 이어받은 앞 화 세션 |
+| `attendance` (새 테이블, V13) | 회원별 출석일·연속 일수·받은 포인트, PK `(member_id, attend_date)` | 출석 (3.20, erd.md "출석") |
+| `point_account`, `point_ledger` (새 테이블, V12) | 회원별 잔액 / 적립·사용·소멸 원장 (`reason`, `amount`, `balance_after`, `remaining`, `expires_at`, `ref_key`) | 포인트 (3.19, erd.md "포인트") |
 | `member` (새 테이블, V7) | `provider`, `provider_user_id`, `visitor_id`(대표 방문자), 동의 시각 3개, `last_login_at` | 회원 로그인 (3.12~3.15) |
 
 ## 6. 결정 사항

@@ -108,3 +108,51 @@
   align-items: center;
   gap: var(--space-12);
 }
+
+/* 포인트 (F-13) */
+.account-points__balance {
+  margin: 0;
+}
+
+.account-points__expiring {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--accent);
+}
+
+/* 출석 체크 (F-17): 이번 주 7칸 */
+.attendance-week {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attendance-week li {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.attendance-week li.is-done {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.attendance-reward {
+  margin: 0;
+  color: var(--accent);
+}
+
+.attendance-error {
+  margin: 0;
+  color: var(--accent);
+}
