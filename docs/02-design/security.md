@@ -34,6 +34,7 @@
   - 공개 전(DRAFT) 작품·회차는 id를 알아도 404 (✅ 작품 상세에 적용·테스트)
   - 방문자 id는 순번이 아니라 랜덤 UUID(122비트)라 다른 사람 것을 추측할 수 없음
 - **검증**: 다른 방문자의 세션 조회·선택·자동 진행 → 403 (✅ `PlayApiTest`), 자물쇠 풀기 → 403 (✅ `PlayInvestigationApiTest`), 비공개 작품·회차 → 404 (✅ `StoryQueryApiTest`, `PlayApiTest`)
+- **유료 회차 id로 바로 시작하기** (F-12, 2026-12-16): 화면에 시작 버튼이 없어도 3화 id로 시작 API를 부르면 → 403 `EPISODE_NOT_PURCHASED`, 세션을 만들지 않음. 무료 여부는 요청 값이 아니라 서버가 회차 번호로 정함 (✅ `PlayApiTest`)
 - **같이 막은 것**: 현재 장면이 아닌 선택지로 건너뛰기 → 400, 같은 세션에 동시에 두 번 선택 → 한 번만 반영 (✅ `PlayConcurrencyTest`). 자물쇠 장면을 자동 진행으로 건너뛰기 → 400 `SCENE_LOCKED`, 자물쇠 정답은 응답에 넣지 않고 서버에서만 비교 (✅ `PlayInvestigationApiTest`). 관리자 에디터에서 다른 회차(다른 작품)의 장면 id로 선택지·자동 진행·시작 장면 연결 → 400 `SCENE_NOT_IN_EPISODE` (✅ `AdminGraphApiTest`)
 - **남는 위험**: `X-Visitor-Id`는 로그인 없는 신분증이라 유출되면 그 사람의 플레이 기록을 볼 수 있음. 기록에 개인정보가 없어서 허용. 돈이 걸린 기능은 반드시 로그인(2차)
 

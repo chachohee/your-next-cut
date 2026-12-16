@@ -28,6 +28,8 @@ export type EpisodeSummary = {
   id: number
   episodeNo: number
   title: string
+  /** 무료 회차인지 (1~2화). 유료 회차는 구매한 사람만 시작할 수 있음 (결제 준비 중) */
+  free: boolean
   choiceCount: number
   endingCount: number
   /** 내가 본 엔딩 수 (같은 엔딩 여러 번은 1개). 방문자 헤더가 없으면 null */

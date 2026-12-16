@@ -25,6 +25,7 @@ public enum ErrorCode {
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "권한이 없습니다."),
     PASSWORD_CHANGE_REQUIRED(HttpStatus.FORBIDDEN, "임시 비밀번호로 로그인했습니다. 비밀번호를 먼저 바꾸세요."),
     SESSION_NOT_OWNED(HttpStatus.FORBIDDEN, "다른 방문자의 플레이 세션입니다."),
+    EPISODE_NOT_PURCHASED(HttpStatus.FORBIDDEN, "유료 회차는 구매한 뒤에 볼 수 있습니다. (결제 준비 중)"),
     GENRE_NOT_FOUND(HttpStatus.NOT_FOUND, "장르를 찾을 수 없습니다."),
     STORY_NOT_FOUND(HttpStatus.NOT_FOUND, "작품을 찾을 수 없습니다."),
     EPISODE_NOT_FOUND(HttpStatus.NOT_FOUND, "회차를 찾을 수 없습니다."),

@@ -13,11 +13,12 @@ public record StoryDetailResponse(
         List<String> genres,
         List<EpisodeSummary> episodes) {
 
-    /** myEndingCount: 내가 본 엔딩 수. 방문자 헤더가 없으면 null */
+    /** free: 무료 회차인지 (1~2화). myEndingCount: 내가 본 엔딩 수. 방문자 헤더가 없으면 null */
     public record EpisodeSummary(
             Long id,
             int episodeNo,
             String title,
+            boolean free,
             int choiceCount,
             int endingCount,
             @Nullable Long myEndingCount) {

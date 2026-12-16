@@ -50,10 +50,14 @@ public class PlayService {
     private final EventService eventService;
     private final SceneAssembler sceneAssembler;
 
-    /** 플레이 시작: 새 세션 + 시작 장면 (api.md 3.7) */
+    /** 플레이 시작: 새 세션 + 시작 장면 (api.md 3.7). 유료 회차는 구매한 사람만 */
     public PlayResponse start(Long episodeId, UUID visitorId) {
         Episode episode = episodeRepository.findPlayable(episodeId, PublishStatus.PUBLISHED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EPISODE_NOT_FOUND));
+        // 구매(F-13~F-16) 전이라 유료 회차는 아무도 시작할 수 없음. 구매가 생기면 여기서 구매 기록을 확인
+        if (!episode.isFree()) {
+            throw new BusinessException(ErrorCode.EPISODE_NOT_PURCHASED);
+        }
         Scene startScene = episode.getStartScene();
         if (startScene == null) {
             throw new IllegalStateException("공개된 회차에 시작 장면이 없음: episodeId=" + episodeId);
