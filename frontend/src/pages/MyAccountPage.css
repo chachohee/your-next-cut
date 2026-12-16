@@ -108,3 +108,15 @@
   align-items: center;
   gap: var(--space-12);
 }
+
+/* 포인트 (F-13) */
+.account-points__balance {
+  margin: 0;
+}
+
+.account-points__expiring {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--accent);
+}
