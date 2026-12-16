@@ -48,6 +48,7 @@ public enum ErrorCode {
     CONCURRENT_EDIT(HttpStatus.CONFLICT, "동시에 같은 내용을 저장했습니다. 다시 시도하세요."),
     CONCURRENT_CHOICE(HttpStatus.CONFLICT, "같은 세션에 선택이 동시에 들어왔습니다."),
     POINT_ALREADY_USED(HttpStatus.CONFLICT, "이미 처리된 포인트 사용입니다."),
+    ALREADY_ATTENDED(HttpStatus.CONFLICT, "오늘은 이미 출석했습니다."),
     LOGIN_NOT_PENDING(HttpStatus.CONFLICT, "로그인 진행 정보가 없거나 만료되었습니다. 다시 로그인하세요."),
     ADMIN_LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "로그인 실패가 많아 잠겼습니다. 15분 뒤에 다시 시도하세요."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다."),

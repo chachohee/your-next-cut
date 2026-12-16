@@ -48,6 +48,7 @@
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
 | `MEMBER_LOGIN_REQUIRED` | 401 | 회원만 쓰는 API(3.19 내 포인트): 지금 방문자가 회원의 대표 방문자가 아님 |
 | `POINT_INSUFFICIENT` | 400 | 포인트 사용: 잔액보다 많이 씀(소멸 시각이 지난 포인트는 빼고 셈). 아무것도 바뀌지 않음 (F-13, 회차 구매에서 쓸 예정) |
+| `ALREADY_ATTENDED` | 409 | 3.20 출석: 오늘(한국 시간) 이미 출석함. 동시에 여러 번 눌러도 1번만 (PK) |
 | `POINT_ALREADY_USED` | 409 | 포인트 사용: 같은 구매로 두 번 씀 (원장 UNIQUE `member_id, ref_key`) |
 | `PREVIOUS_EPISODE_NOT_FINISHED` | 409 | 플레이 시작(3.7): 2화부터는 앞 화를 이 회차로 이어지는 결말(회차 결말)로 끝내야 시작 (P-22) |
 | `EPISODE_NOT_PURCHASED` | 403 | 플레이 시작(3.7): 유료 회차(3화부터)를 구매하지 않음. 구매 기능(F-13~F-16) 전이라 지금은 유료 회차를 아무도 시작할 수 없음 |
@@ -482,6 +483,22 @@
 - 적립·사용 API는 아직 없음: 적립은 출석(F-17)·쿠폰(F-18), 사용은 회차 구매(F-16)가 서버 안에서 원장(`PointLedger`)을 부름. 금액은 요청으로 받지 않고 서버가 정함 (security.md 4·5번)
 - 알아 둘 것: 지금은 대표 방문자 UUID로 회원을 찾음(3.15와 같음). **포인트를 쓰는 요청(F-16)은 로그인을 다시 확인해야 함** [ ] (security.md 8번)
 
+### 3.20 출석 체크 — `GET·POST /api/me/attendance` (F-17, 2026-12-16)
+회원만 (아니면 401 `MEMBER_LOGIN_REQUIRED`). `GET`은 상태, `POST`는 오늘 출석하고 같은 모양으로 상태를 돌려줌. 요청 본문 없음: 날짜·연속 일수·보상은 서버가 정함
+
+- **규칙** (2026-12-16 결정): 연속 7·14·21·28일째에 100·120·140·160P. 28일을 채우면 다음 날이 새 주기 1일째(다음 보상 다시 100P). **하루라도 빠지면 연속 1일부터**. 날짜 경계는 한국 시간 0시
+- 하루 한 번: 두 번째는 409 `ALREADY_ATTENDED`
+- 보상은 출석과 같은 트랜잭션에서 포인트 원장에 적립(`ATTENDANCE`, 3.19). 유효기간은 [ ]라 지금은 소멸 없음
+
+```json
+// POST → 200 (7일째)
+{ "attendedToday": true, "streak": 7, "cycleDay": 7, "rewardToday": 100, "daysToNextReward": 7, "nextReward": 120 }
+```
+- `streak`: 이어지는 연속 일수. 오늘 아직이면 어제까지, 어제도 안 왔으면 0
+- `cycleDay`: 28일 주기에서 며칠째(0~28). 화면은 이걸로 이번 주 7칸을 채움
+- `rewardToday`: 오늘 받은 포인트(보상 날이 아니면 0)
+- `daysToNextReward`·`nextReward`: 다음 보상까지 더 출석해야 하는 날 수(1~7)와 그 양
+
 ### 3.18 카카오 연결 해제 웹훅 — `GET·POST /api/auth/kakao/unlink`
 사용자가 **카카오 쪽에서** 이 서비스와의 연결을 끊으면(카카오계정 "연결된 서비스 관리"에서 끊기, 카카오계정 탈퇴, 카카오 고객센터 처리 등) 카카오가 부르는 주소. 우리 사이트 탈퇴(3.11)와 똑같이 그 회원과 대표 방문자의 기록을 지움. 화면에서 부르지 않음.
 
@@ -817,6 +834,7 @@ POST  /api/admin/stories/{id}/unfeature  → 204
 | `scene` | `is_episode_end` (V11) | 회차 결말(다음 화에 계속)과 최종 엔딩 구분 (P-22) |
 | `episode_entry` (새 테이블, V11) | `episode_id`, `prev_end_scene_id`(UNIQUE), `start_scene_id` | 앞 화 결말 → 다음 화 시작 장면 (3.7, 4.1-2) |
 | `play_session` | `prev_session_id` (V11) | 다음 화 세션이 이어받은 앞 화 세션 |
+| `attendance` (새 테이블, V13) | 회원별 출석일·연속 일수·받은 포인트, PK `(member_id, attend_date)` | 출석 (3.20, erd.md "출석") |
 | `point_account`, `point_ledger` (새 테이블, V12) | 회원별 잔액 / 적립·사용·소멸 원장 (`reason`, `amount`, `balance_after`, `remaining`, `expires_at`, `ref_key`) | 포인트 (3.19, erd.md "포인트") |
 | `member` (새 테이블, V7) | `provider`, `provider_user_id`, `visitor_id`(대표 방문자), 동의 시각 3개, `last_login_at` | 회원 로그인 (3.12~3.15) |
 

@@ -75,9 +75,11 @@
 ## 7. 쿠폰 100번 쓰기 ⏳ (2차)
 - **노리는 곳**: 쿠폰 코드, 출석 체크 (동시에 여러 번 요청 보내기 포함)
 - **막는 방법**
-  - "계정당 1번"은 코드 if문이 아니라 **DB 유니크 제약**으로: `UNIQUE(coupon_id, member_id)`, 출석은 `UNIQUE(member_id, attended_on)`. 동시에 100번 보내도 1번만 INSERT 성공
+  - "계정당 1번"은 코드 if문이 아니라 **DB 유니크 제약**으로: `UNIQUE(coupon_id, member_id)`, 출석은 PK `(member_id, attend_date)`. 동시에 100번 보내도 1번만 INSERT 성공
   - 수량 제한 쿠폰은 `UPDATE … SET remaining = remaining - 1 WHERE id = ? AND remaining > 0`처럼 조건부 차감
 - **검증**: 같은 쿠폰을 동시에 여러 스레드로 사용 → 1번만 성공 (동시성 테스트)
+- 출석 (F-17, 2026-12-16) ✅: 보상 날(7일째)에 8번 동시 출석 → 출석 1번·100P 1번, 나머지 409 `ALREADY_ATTENDED` (`AttendanceConcurrencyTest`, PK를 빼면 실패하는 것도 확인). 보상 포인트는 출석과 같은 트랜잭션에서 원장 `ATTENDANCE:{날짜}`로 적립. 연속 일수·보상은 서버가 DB의 어제 출석으로 정하고 요청으로 받지 않음. 날짜는 서버가 한국 시간으로 정함
+- 쿠폰은 F-18 때 [ ]
 
 ## 8. 가입할 때 관리자로 ✅
 - **노리는 곳**: 가입·회원 정보 수정 요청에 `role: "ADMIN"` 같은 필드를 끼워 넣기, 회원 로그인으로 관리자 API 열기
