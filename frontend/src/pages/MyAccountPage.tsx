@@ -4,6 +4,8 @@ import { fetchAccount, logout, PROVIDER_NAME, type Account } from '../api/auth'
 import { attend, fetchAttendance, type Attendance } from '../api/attendance'
 import { ApiError } from '../api/client'
 import { fetchPoints } from '../api/points'
+import { ConfettiBurst } from '../components/ConfettiBurst'
+import { PopNumber } from '../components/PopNumber'
 import { SiteFooter } from '../components/SiteFooter'
 import { useApi } from '../hooks/useApi'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -78,11 +80,32 @@ function MyRecordsMenu() {
  * 출석 체크 (F-17): 연속 7·14·21·28일째에 100·120·140·160P, 28일 주기. 하루라도 빠지면 1일부터.
  * 이번 주(7칸) 중 며칠 했는지 보여 주고, 출석하면 포인트 영역을 다시 불러옴
  */
+/** 컨페티 색: 테마 색을 읽지 않고 고정(캔버스라 CSS 변수를 못 씀). 서비스 강조색 계열 */
+const CONFETTI_COLORS = ['#bd3722', '#e3b23c', '#17161a', '#b03f55', '#56626e']
+
+/** 출석한 칸: 동그라미가 떨어지듯 들어오고 체크가 그려짐 */
+function CheckMark() {
+  return (
+    <svg className="attendance-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path
+        d="M3.5 8.5l3 3 6-7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        pathLength={20}
+      />
+    </svg>
+  )
+}
+
 function AttendanceSection({ onAttended }: { onAttended: () => void }) {
   const { state, reload } = useApi(fetchAttendance, 'attendance')
   const [result, setResult] = useState<Attendance | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [button, setButton] = useState<HTMLButtonElement | null>(null)
 
   const check = async () => {
     setBusy(true)
@@ -124,13 +147,21 @@ function AttendanceSection({ onAttended }: { onAttended: () => void }) {
           </p>
           <ol className="attendance-week" aria-label={`${week}주째 7일 중 ${weekDone}일 출석`}>
             {Array.from({ length: 7 }, (_, i) => (
-              <li key={i} className={i < weekDone ? 'is-done' : undefined} aria-hidden="true">
-                {i < weekDone ? '✓' : i + 1}
+              <li
+                key={i}
+                // 방금 출석한 칸(result가 있을 때 마지막으로 찬 칸)만 움직임
+                className={i < weekDone ? (result && i === weekDone - 1 ? 'is-done is-new' : 'is-done') : undefined}
+                aria-hidden="true"
+              >
+                {i < weekDone ? <CheckMark /> : i + 1}
               </li>
             ))}
           </ol>
           {data.rewardToday > 0 ? (
-            <p className="t-body-strong attendance-reward" role="status">
+            <p
+              className={result ? 't-body-strong attendance-reward motion-rise' : 't-body-strong attendance-reward'}
+              role="status"
+            >
               {data.streak}일 연속! {data.rewardToday}P를 받았어요.
             </p>
           ) : (
@@ -138,7 +169,14 @@ function AttendanceSection({ onAttended }: { onAttended: () => void }) {
               {data.daysToNextReward}일 더 출석하면 {data.nextReward}P
             </p>
           )}
-          <button type="button" className="btn btn--primary" onClick={check} disabled={busy || data.attendedToday}>
+          {result && result.rewardToday > 0 && <ConfettiBurst anchor={button} colors={CONFETTI_COLORS} />}
+          <button
+            ref={setButton}
+            type="button"
+            className="btn btn--primary"
+            onClick={check}
+            disabled={busy || data.attendedToday}
+          >
             {data.attendedToday ? '오늘 출석 완료' : busy ? '출석하는 중…' : '오늘 출석하기'}
           </button>
           {error && (
@@ -158,6 +196,9 @@ function AttendanceSection({ onAttended }: { onAttended: () => void }) {
 /** 위쪽 요약: 로그인 방식·포인트 잔액. 잔액을 누르면 포인트 내역 */
 function SummaryCard({ account, pointsVersion }: { account: Account; pointsVersion: number }) {
   const { state } = useApi(fetchPoints, `points-${pointsVersion}`)
+  // 출석으로 다시 불러오는 동안에도 직전 잔액을 보여 줘야, 새 잔액이 왔을 때 바뀐 자릿수만 튀어 오름
+  const [balance, setBalance] = useState<number | null>(null)
+  if (state.status === 'done' && state.data.balance !== balance) setBalance(state.data.balance)
   const provider = account.provider ? PROVIDER_NAME[account.provider] : ''
   return (
     <section className="account-summary" aria-label="요약">
@@ -165,7 +206,7 @@ function SummaryCard({ account, pointsVersion }: { account: Account; pointsVersi
       <Link to="/me/points" className="account-summary__points">
         <span className="t-label">포인트</span>
         <span className="t-display-lg">
-          {state.status === 'done' ? points(state.data.balance) : state.status === 'error' ? '-' : '…'}
+          {balance !== null ? <PopNumber value={balance} format={points} /> : state.status === 'error' ? '-' : '…'}
           <span className="t-caption muted" aria-hidden="true">
             {' '}
             ›

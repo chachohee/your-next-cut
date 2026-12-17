@@ -86,11 +86,11 @@ export function EndingView({ episode, scene, ending }: Props) {
             {pad(ending.totalEndings)}
           </span>
         </p>
-        <h1 ref={headingRef} tabIndex={-1} className="t-display-xl">
+        <h1 ref={headingRef} tabIndex={-1} className="t-display-xl motion-rise">
           {ending.title}
         </h1>
         {verdict && (
-          <p className="ending-panel__verdict t-caption">
+          <p className="ending-panel__verdict t-caption motion-rise motion-rise--late">
             <span aria-hidden="true">{verdict.mark}</span> {verdict.label}
           </p>
         )}

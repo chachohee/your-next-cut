@@ -412,6 +412,20 @@
   background: var(--ink-muted);
 }
 
+/* 비율 막대가 0에서 제 길이로 자람 */
+@media (prefers-reduced-motion: no-preference) {
+  .result-row__track > span {
+    transform-origin: left;
+    animation: result-grow 600ms var(--ease-out) 150ms both;
+  }
+}
+
+@keyframes result-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 .result-row.is-mine .result-row__track > span {
   background: var(--accent);
 }

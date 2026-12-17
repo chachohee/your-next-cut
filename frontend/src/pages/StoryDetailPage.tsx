@@ -207,7 +207,7 @@ function StoryDetailView({ story }: { story: StoryDetail }) {
   return (
     <div className="screen story-detail" data-theme={themeOf(story.primaryGenre)}>
       <div className="detail-hero">
-        <SceneFrame imageUrl={story.coverUrl} placeholder="SCENE" corners="top" />
+        <SceneFrame imageUrl={story.coverUrl} placeholder="SCENE" corners="top" reveal />
         <span className="detail-hero__fade" aria-hidden="true" />
         <nav className="detail-nav" aria-label="작품">
           <Link to="/" className="detail-nav__link">
@@ -226,7 +226,7 @@ function StoryDetailView({ story }: { story: StoryDetail }) {
             {genreLabel(story.primaryGenre)}
             {episode && <> · EP.{pad(episode.episodeNo)}</>}
           </p>
-          <h1 className="t-display-xl">{story.title}</h1>
+          <h1 className="t-display-xl motion-rise">{story.title}</h1>
           <p className="t-body">{story.logline}</p>
         </div>
 
