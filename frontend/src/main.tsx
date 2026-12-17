@@ -23,6 +23,19 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
+// 작품 그림·영상에서 우클릭·꾹 누르기 메뉴(이미지 저장)와 끌어 옮기기를 막음. 관리자 화면은 그대로 둠
+function blockMediaSave(event: Event) {
+  const target = event.target
+  if (
+    (target instanceof HTMLImageElement || target instanceof HTMLVideoElement) &&
+    !window.location.pathname.startsWith('/admin')
+  ) {
+    event.preventDefault()
+  }
+}
+document.addEventListener('contextmenu', blockMediaSave)
+document.addEventListener('dragstart', blockMediaSave)
+
 // 서비스 워커(public/sw.js)는 운영 빌드에서만. 개발 서버에서 켜면 저장본 때문에 수정이 바로 안 보임
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

@@ -35,6 +35,14 @@ img {
   max-width: 100%;
 }
 
+/* 작품 그림·영상: 꾹 눌러 저장하는 메뉴(iOS)와 끌어서 옮기기를 끔. 화면 캡처는 웹에서 막을 수 없음 (2026-12-17) */
+img,
+video {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
 /* 휴대폰에서 누를 때 브라우저가 그리는 회색 네모를 끔. 누름 표시는 요소마다 모양(알약)에 맞춰 따로 (2026-12-17) */
 a,
 button {
