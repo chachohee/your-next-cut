@@ -16,7 +16,7 @@
 
 .legal-page__body h2 {
   margin-top: var(--space-20);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.45;
 }
@@ -25,7 +25,7 @@
 .legal-page__body li,
 .legal-page__body td,
 .legal-page__body th {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 
@@ -57,7 +57,7 @@
   background: transparent;
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* 문장 안의 링크는 색만으로 구분하지 않고 밑줄 (WCAG 1.4.1) */

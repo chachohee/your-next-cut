@@ -141,13 +141,13 @@
   background: var(--surface-2);
   color: var(--ink-muted);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 /* 7일째 칸: 보상이 있는 날이라 숫자 대신 받을 포인트를 미리 보여 줌 */
 .attendance-week__reward {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--accent);
 }
@@ -239,4 +239,50 @@
   padding: var(--space-12) 0;
   border-bottom: 1px solid var(--line);
   text-decoration: none;
+}
+
+/* 화면 > 글씨 크기: 라디오를 칩 모양으로 (고른 것은 채운 칩) */
+.text-size {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.text-size legend {
+  padding: 0;
+  margin-bottom: var(--space-12);
+}
+
+.text-size__options {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.text-size__option {
+  cursor: pointer;
+}
+
+/* 라디오 동그라미는 숨기고 칩으로 보여 줌. 포커스는 칩에 테두리로 */
+.text-size__option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.text-size__option:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.text-size__option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.text-size p {
+  margin: 0;
 }
