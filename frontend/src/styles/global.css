@@ -35,6 +35,12 @@ img {
   max-width: 100%;
 }
 
+/* 휴대폰에서 누를 때 브라우저가 그리는 회색 네모를 끔. 누름 표시는 요소마다 모양(알약)에 맞춰 따로 (2026-12-17) */
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* 키보드로 이동할 때만 포커스 테두리 */
 :focus-visible {
   outline: 2px solid var(--accent);
