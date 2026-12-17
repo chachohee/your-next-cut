@@ -35,7 +35,7 @@
   padding: var(--space-4) 0 var(--space-12);
   border-bottom: 2px solid transparent;
   color: var(--ink-muted);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
   white-space: nowrap;
 }

@@ -10,6 +10,10 @@ import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import './styles/global.css'
 import App from './App'
+import { applyTextSize, readTextSize } from './api/displayPrefs'
+
+// 저장해 둔 글씨 크기를 첫 화면을 그리기 전에 적용 (그린 뒤에 바꾸면 한 번 깜빡임)
+applyTextSize(readTextSize())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

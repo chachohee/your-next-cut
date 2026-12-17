@@ -10,6 +10,7 @@ import { useApi } from '../hooks/useApi'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { AccountHeader } from './account/AccountHeader'
 import { NextRewardToast, RewardDialog } from './account/AttendanceCelebration'
+import { TextSizeSetting } from './account/TextSizeSetting'
 import { points } from './account/format'
 import './MyAccountPage.css'
 
@@ -251,6 +252,7 @@ function MemberView({ account }: { account: Account }) {
       </nav>
 
       <MyRecordsMenu />
+      <TextSizeSetting />
 
       <section className="account-section" aria-labelledby="account-manage">
         <h2 id="account-manage" className="t-label">
@@ -285,6 +287,7 @@ function AnonymousView() {
       </section>
 
       <MyRecordsMenu />
+      <TextSizeSetting />
 
       <section className="account-section account-actions" aria-label="기록 관리">
         <Link to="/me/erase" className="t-caption muted account-withdraw">
