@@ -10,7 +10,6 @@ import { useApi } from '../hooks/useApi'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { AccountHeader } from './account/AccountHeader'
 import { NextRewardToast, RewardDialog } from './account/AttendanceCelebration'
-import { TextSizeSetting } from './account/TextSizeSetting'
 import { points } from './account/format'
 import './MyAccountPage.css'
 
@@ -72,6 +71,20 @@ function MyRecordsMenu() {
       <ul className="account-menu">
         <MenuLink to="/me/library" label="보관함" />
         <MenuLink to="/endings" label="엔딩 도감" />
+      </ul>
+    </nav>
+  )
+}
+
+/** 설정: 화면(글씨 크기)·플레이(자동 넘김·음성). 회원·비회원 모두 */
+function SettingsMenu() {
+  return (
+    <nav className="account-section" aria-labelledby="account-settings">
+      <h2 id="account-settings" className="t-label">
+        설정
+      </h2>
+      <ul className="account-menu">
+        <MenuLink to="/me/settings" label="화면·플레이 설정" detail="글씨 크기·자동 넘김·음성" />
       </ul>
     </nav>
   )
@@ -243,7 +256,6 @@ function MemberView({ account }: { account: Account }) {
       <AttendanceSection onAttended={() => setPointsVersion((v) => v + 1)} />
 
       <MyRecordsMenu />
-      <TextSizeSetting />
 
       <section className="account-section" aria-labelledby="account-manage">
         <h2 id="account-manage" className="t-label">
@@ -252,6 +264,12 @@ function MemberView({ account }: { account: Account }) {
         <ul className="account-menu">
           <MenuLink to="/me/info" label="로그인·동의 내역" />
         </ul>
+      </section>
+
+      <SettingsMenu />
+
+      {/* 로그아웃·탈퇴는 맨 아래 (설정보다 아래: 자주 누르지 않고, 잘못 누르면 곤란해서) */}
+      <section className="account-section" aria-label="로그아웃·탈퇴">
         <div className="account-actions">
           <LogoutControl />
           <Link to="/me/erase" className="t-caption muted account-withdraw">
@@ -278,7 +296,7 @@ function AnonymousView() {
       </section>
 
       <MyRecordsMenu />
-      <TextSizeSetting />
+      <SettingsMenu />
 
       <section className="account-section account-actions" aria-label="기록 관리">
         <Link to="/me/erase" className="t-caption muted account-withdraw">
@@ -289,7 +307,7 @@ function AnonymousView() {
   )
 }
 
-/** 14 내 계정 (api.md 3.15): 회원이면 요약·출석 + 분류별 메뉴(포인트·내 기록·계정), 비회원이면 로그인 안내 */
+/** 14 내 계정 (api.md 3.15): 회원이면 요약·출석 + 분류별 메뉴(내 기록·계정·설정) + 로그아웃·탈퇴, 비회원이면 로그인 안내 + 내 기록·설정 */
 export function MyAccountPage() {
   usePageTitle('내 계정')
   const { state, reload } = useApi(fetchAccount, 'account')

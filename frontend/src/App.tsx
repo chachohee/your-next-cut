@@ -14,6 +14,7 @@ import { EraseRecordsSheet } from './pages/EraseRecordsSheet'
 import { LibraryPage } from './pages/LibraryPage'
 import { MyAccountPage } from './pages/MyAccountPage'
 import { MyInfoPage } from './pages/account/MyInfoPage'
+import { MySettingsPage } from './pages/account/MySettingsPage'
 import { MyPointsPage } from './pages/account/MyPointsPage'
 import { StoryDetailPage } from './pages/StoryDetailPage'
 import { PlayPage } from './pages/play/PlayPage'
@@ -49,9 +50,11 @@ export default function App() {
       <Route path="/login/complete" element={<LoginCompletePage />} />
       {/* 14 내 계정: 요약·출석 + 메뉴(포인트·내 기록·계정)·로그아웃·탈퇴 */}
       <Route path="/me" element={<MyAccountPage />} />
-      {/* 내 계정 하위: 포인트 내역(3.19), 로그인·동의 내역(3.15) */}
+      {/* 내 계정 하위: 포인트 내역(3.19), 로그인·동의 내역(3.15), 설정 */}
       <Route path="/me/points" element={<MyPointsPage />} />
       <Route path="/me/info" element={<MyInfoPage />} />
+      {/* 내 계정 › 설정: 글씨 크기·대사 자동 넘김·음성 (이 브라우저에만 저장) */}
+      <Route path="/me/settings" element={<MySettingsPage />} />
       <Route
         path="/me/erase"
         element={
