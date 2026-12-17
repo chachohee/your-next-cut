@@ -100,7 +100,8 @@ button {
 .t-label-sm {
   font-family: var(--font-mono);
   font-weight: 400;
-  font-size: 10px;
+  /* 10px → 11px (2026-12-17 화면 점검: 한글 10px는 읽기 어려움) */
+  font-size: 11px;
   line-height: 1.3;
   letter-spacing: 0.04em;
 }
