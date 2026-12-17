@@ -224,3 +224,67 @@ button.chip {
 [tabindex='-1']:focus {
   outline: none;
 }
+
+/*
+ * 공통 움직임 (2026-12-17). 움직임 줄이기 설정이면 전부 꺼짐(no-preference 안에만 둠)
+ * - motion-rise: 블러에서 선명해지며 제자리로 올라옴 (제목). --late는 한 박자 늦게
+ * - motion-reveal: 불러온 내용이 블러와 함께 나타남 (스켈레톤 다음)
+ * - motion-pop: 누른 버튼이 톡 튐
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* 제목은 --ease-out보다 덜 급한 커브: 앞부분에서 거의 다 끝나 버리면 올라오는 게 안 보임. 화면이 그려진 뒤 시작하게 100ms 늦춤 */
+  .motion-rise {
+    animation: motion-rise 800ms cubic-bezier(0.33, 1, 0.68, 1) 100ms both;
+  }
+
+  .motion-rise--late {
+    animation-delay: 220ms;
+  }
+
+  .motion-reveal {
+    animation: motion-reveal 400ms ease-in-out both;
+  }
+
+  .motion-pop {
+    animation: motion-pop 350ms var(--ease-spring);
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+    filter: blur(4px);
+  }
+}
+
+@keyframes motion-reveal {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+@keyframes motion-pop {
+  40% {
+    transform: scale(0.92);
+  }
+}
+
+/* 불러오는 중 자리 표시(스켈레톤): 실제 내용과 같은 모양의 회색 덩어리 */
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton-blink 1000ms ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-blink {
+  50% {
+    opacity: 0.5;
+  }
+}

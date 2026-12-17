@@ -40,7 +40,7 @@ function EndingCard({ ending, label }: { ending: EndingEntry; label: string }) {
   return (
     <li className="ending-card is-found">
       <div className="ending-card__thumb">
-        <SceneFrame imageUrl={ending.thumbnailUrl} placeholder={`SCENE ${ending.code}`} />
+        <SceneFrame imageUrl={ending.thumbnailUrl} placeholder={`SCENE ${ending.code}`} reveal />
       </div>
       <div className="ending-card__text">
         <span className="t-label-sm muted">

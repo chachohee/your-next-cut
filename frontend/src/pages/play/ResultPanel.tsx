@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ChooseResponse } from '../../api/types'
+import { PopNumber } from '../../components/PopNumber'
 
 type Props = {
   response: ChooseResponse
@@ -24,7 +25,7 @@ export function ResultPanel({ response, choiceNo, onNext }: Props) {
       <div className="result-panel__heading">
         <p className="t-label result-panel__step">CHOICE {choiceNo} · RESULT</p>
         <h2 id="result-heading" ref={headingRef} tabIndex={-1} className="t-display-lg">
-          {result.totalPicks.toLocaleString()}번 중 {mine?.percent ?? 0}%가
+          {result.totalPicks.toLocaleString()}번 중 <PopNumber value={mine?.percent ?? 0} animateOnMount />%가
           <br />
           같은 컷을 골랐어요
         </h2>

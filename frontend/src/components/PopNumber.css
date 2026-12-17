@@ -1,0 +1,32 @@
+.pop-number {
+  display: inline-flex;
+  overflow: hidden;
+  /* 자릿수 폭이 같아야 숫자가 바뀌어도 옆 글자가 흔들리지 않음 */
+  font-variant-numeric: tabular-nums;
+}
+
+.pop-number__char {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pop-number__char.is-pop {
+    animation: pop-number-in 600ms var(--ease-out) both;
+  }
+}
+
+@keyframes pop-number-in {
+  0% {
+    opacity: 0;
+    transform: translateY(0.52em) scale(0.7);
+    filter: blur(2px);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+    filter: blur(0);
+  }
+  100% {
+    transform: none;
+  }
+}
