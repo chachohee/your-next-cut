@@ -20,7 +20,7 @@ function LogoutControl() {
 
   if (!confirming) {
     return (
-      <button type="button" className="btn btn--ghost" onClick={() => setConfirming(true)}>
+      <button type="button" className="btn btn--ghost btn--plain" onClick={() => setConfirming(true)}>
         로그아웃
       </button>
     )
@@ -31,7 +31,7 @@ function LogoutControl() {
       <div className="account-confirm__row">
         <button
           type="button"
-          className="btn btn--primary"
+          className="btn btn--primary btn--plain"
           onClick={() => {
             logout()
             window.location.replace('/')
@@ -40,7 +40,7 @@ function LogoutControl() {
           로그아웃
         </button>
         {/* 확인 문구가 나타나면 누른 버튼이 사라지므로 포커스를 취소로 옮김 (Enter 한 번에 로그아웃되지 않게) */}
-        <button type="button" className="btn btn--ghost" onClick={() => setConfirming(false)} autoFocus>
+        <button type="button" className="btn btn--ghost btn--plain" onClick={() => setConfirming(false)} autoFocus>
           취소
         </button>
       </div>
@@ -217,7 +217,7 @@ function SummaryCard({ account, pointsVersion }: { account: Account; pointsVersi
     <section className="account-summary" aria-label="요약">
       <p className="t-caption muted">{provider} 계정으로 로그인됨</p>
       <Link to="/me/points" className="account-summary__points">
-        <span className="t-label">포인트</span>
+        <span className="t-label">포인트 내역</span>
         <span className="t-display-lg">
           {balance !== null ? <PopNumber value={balance} format={points} /> : state.status === 'error' ? '-' : '…'}
           <span className="t-caption muted" aria-hidden="true">
@@ -241,15 +241,6 @@ function MemberView({ account }: { account: Account }) {
     <>
       <SummaryCard account={account} pointsVersion={pointsVersion} />
       <AttendanceSection onAttended={() => setPointsVersion((v) => v + 1)} />
-
-      <nav className="account-section" aria-labelledby="account-points-menu">
-        <h2 id="account-points-menu" className="t-label">
-          포인트
-        </h2>
-        <ul className="account-menu">
-          <MenuLink to="/me/points" label="포인트 내역" detail="적립·사용·소멸" />
-        </ul>
-      </nav>
 
       <MyRecordsMenu />
       <TextSizeSetting />

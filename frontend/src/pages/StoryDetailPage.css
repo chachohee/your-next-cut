@@ -146,20 +146,22 @@
   list-style: none;
 }
 
+/* 못 본 엔딩은 빈 테두리 칸, 본 엔딩만 채움. 칸은 낮게: 시작 버튼보다 눈에 띄지 않게 (화면 점검: 표처럼 보임) */
 .detail-endings__slots li {
   flex: 1;
   display: grid;
   place-items: center;
-  height: 56px;
-  border-radius: 3px;
-  background: var(--surface-2);
+  height: 32px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
   color: var(--ink-muted);
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 1.25rem;
+  font-size: 0.8125rem;
 }
 
 .detail-endings__slots li.is-found {
+  border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
