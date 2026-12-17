@@ -106,7 +106,9 @@ export function HomePage() {
 
   const select = (code?: string) => setParams(code ? { genre: code } : {}, { replace: true })
   const genreList = genres.status === 'done' ? genres.data : []
+  // 칩은 작품이 있는 장르만. 준비 중인 장르는 아래 COMING SOON에서만 보여 줌 (눌러도 빈 화면이라서)
   const comingSoon = genreList.filter((g) => g.storyCount === 0)
+  const chipGenres = genreList.filter((g) => g.storyCount > 0 || g.code === selected)
 
   return (
     <div className="screen">
@@ -140,7 +142,7 @@ export function HomePage() {
         <button type="button" className="chip" aria-pressed={!selected} onClick={() => select()}>
           전체
         </button>
-        {genreList.map((g) => (
+        {chipGenres.map((g) => (
           <button
             key={g.code}
             type="button"
@@ -172,7 +174,12 @@ export function HomePage() {
             </div>
           )}
           {stories.status === 'done' && stories.data.length === 0 && (
-            <p className="t-caption muted home-message">이 장르는 아직 준비 중이에요.</p>
+            <div className="home-message">
+              <p className="t-caption muted">이 장르는 아직 준비 중이에요.</p>
+              <button type="button" className="chip" onClick={() => select()}>
+                전체 작품 보기
+              </button>
+            </div>
           )}
           {stories.status === 'done' && stories.data.length > 0 && (
             <ul className="story-list motion-reveal">

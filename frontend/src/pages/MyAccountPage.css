@@ -13,7 +13,10 @@
 
 .account-header > a {
   align-self: flex-start;
-  margin-bottom: var(--space-12);
+  /* 누르는 영역 24px 이상: 안쪽 여백을 늘리고 바깥으로 빼서 글자 위치는 그대로 */
+  margin: calc(-1 * var(--space-8));
+  margin-bottom: var(--space-4);
+  padding: var(--space-8);
 }
 
 .account-header__eyebrow {
@@ -92,6 +95,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-20);
+}
+
+/* 탈퇴하기·이 기기 기록 지우기: 작은 글자 링크라 누르는 영역을 24px 이상으로 */
+.account-withdraw {
+  margin-block: -5px;
+  padding-block: 5px;
 }
 
 .account-confirm {

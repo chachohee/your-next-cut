@@ -189,7 +189,7 @@
 }
 
 .row-card__genre {
-  color: var(--accent);
+  color: var(--genre-label);
 }
 
 /* 제목 + NEW·HOT. 제목이 길면 배지는 다음 줄로 */

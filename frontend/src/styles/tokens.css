@@ -17,6 +17,8 @@
   --on-scene: #f3f1ec;
   /* 장면 위 강조 글자. 강조색이 장면 배경과 대비가 낮으면(4.5:1 미만) 장면 글자색을 씀 */
   --scene-accent: var(--on-scene);
+  /* 밝은 홈 배경(base bg·surface) 위에 쓰는 장르 글자색. 홈 목록의 장르 라벨 */
+  --genre-label: var(--accent);
 }
 
 [data-theme='romance'] {
@@ -45,6 +47,8 @@
   --scene: #08090b;
   --on-scene: #eceae3;
   --scene-accent: var(--accent); /* 10.15:1 */
+  /* 노란 강조색은 밝은 홈 배경 위에서 1.7:1이라 어둡게: #f3f1ec 위 4.9:1, #ffffff 위 5.5:1 */
+  --genre-label: #8a6200;
 }
 
 :root {
