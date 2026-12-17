@@ -51,7 +51,58 @@
 
 .home-header__count {
   margin-left: 2px;
+  color: var(--ink-muted);
+}
+
+/* 하나라도 찾았을 때만 강조색 (0/25가 빨간색이면 오류처럼 보임) */
+.home-header__count.is-some {
   color: var(--accent);
+}
+
+/* 이어보기: 끝내지 않은 최근 플레이 한 줄. 작품 장르 테마의 면 위에 */
+.continue-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8);
+  padding-right: var(--space-16);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.continue-card__thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.continue-card__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.continue-card__text p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.continue-card__go {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.continue-card:active {
+  background: var(--surface-2);
 }
 
 /* 장르 칩: 가로 스크롤 */

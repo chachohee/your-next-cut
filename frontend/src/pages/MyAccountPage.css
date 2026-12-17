@@ -19,9 +19,6 @@
   padding: var(--space-8);
 }
 
-.account-header__eyebrow {
-  color: var(--accent);
-}
 
 .account-content {
   display: flex;
@@ -294,4 +291,13 @@
 
 .text-size p {
   margin: 0;
+}
+
+/* 한글 분류 제목(출석 체크·내 기록 등): .t-label은 영문 대문자용 고정폭 글꼴이라 한글 사이 띄어쓰기가 넓게 벌어짐 → 본문 글꼴 */
+.account-section > h2.t-label,
+.account-section legend.t-label,
+.account-summary .t-label {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0;
 }

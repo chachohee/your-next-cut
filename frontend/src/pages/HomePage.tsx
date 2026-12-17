@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import { fetchGenres, fetchStories } from '../api/catalog'
 import { fetchAllMyEndings } from '../api/endings'
+import { fetchPlays, type PlayHistory } from '../api/library'
 import type { StorySummary } from '../api/types'
 import { SceneFrame } from '../components/SceneFrame'
 import { AccountBox } from '../components/AccountBox'
@@ -67,6 +68,37 @@ function RowCard({ story }: { story: StorySummary }) {
   )
 }
 
+/**
+ * 이어보기: 끝내지 않은 가장 최근 플레이 하나 (보관함 '내 플레이'와 같은 /api/me/plays, 최근 순).
+ * 중간에 나갔다가 홈으로 돌아온 사람이 보관함을 몰라도 바로 이어 보게
+ */
+function ContinueCard({ play }: { play: PlayHistory }) {
+  return (
+    <section aria-labelledby="continue-title">
+      <div className="section-head">
+        <h2 id="continue-title" className="t-label">
+          CONTINUE
+        </h2>
+        <Link to="/me/library" className="t-label-sm muted">
+          보관함
+        </Link>
+      </div>
+      <Link to={`/sessions/${play.sessionId}`} className="continue-card" data-theme={themeOf(play.primaryGenre)}>
+        <div className="continue-card__thumb">
+          <SceneFrame imageUrl={play.thumbnailUrl} placeholder="SCENE" reveal />
+        </div>
+        <div className="continue-card__text">
+          <p className="t-body-strong">{play.storyTitle}</p>
+          <p className="t-caption muted">
+            {play.episodeNo}화 {play.episodeTitle && `· ${play.episodeTitle}`}
+          </p>
+        </div>
+        <span className="continue-card__go t-caption">이어보기</span>
+      </Link>
+    </section>
+  )
+}
+
 /** 작품 목록을 불러오는 동안: 대표 카드 1개 + 목록 3줄 모양의 자리 (글자는 화면 읽기 프로그램에만) */
 function StoryListSkeleton() {
   return (
@@ -96,6 +128,8 @@ export function HomePage() {
   const { state: stories, reload } = useApi(() => fetchStories(selected), selected ?? '')
   // 헤더의 "엔딩 도감 2/8": 모든 작품의 내가 본 엔딩 / 전체 엔딩 (실패하면 숫자 없이 링크만)
   const endings = useApi(fetchAllMyEndings, 'my-endings').state
+  const plays = useApi(fetchPlays, 'my-plays').state
+  const unfinished = plays.status === 'done' ? plays.data.find((p) => !p.finished) : undefined
   const dex =
     endings.status === 'done'
       ? endings.data.reduce(
@@ -124,7 +158,7 @@ export function HomePage() {
           <Link to="/endings" className="t-caption home-header__dex">
             엔딩 도감
             {dex && dex.total > 0 && (
-              <span className="t-label home-header__count">
+              <span className={dex.found > 0 ? 't-label home-header__count is-some' : 't-label home-header__count'}>
                 {' '}
                 {dex.found}/{dex.total}
                 <span className="visually-hidden"> 발견</span>
@@ -156,6 +190,8 @@ export function HomePage() {
       </nav>
 
       <main className="home-content">
+        {/* 장르를 고른 중이면 목록에 집중 (이어보기는 '전체'에서만) */}
+        {unfinished && !selected && <ContinueCard play={unfinished} />}
         <section aria-labelledby="now-playing">
           <div className="section-head">
             <h2 id="now-playing" className="t-label">
