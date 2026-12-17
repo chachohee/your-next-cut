@@ -144,6 +144,14 @@
   font-size: 13px;
 }
 
+/* 7일째 칸: 보상이 있는 날이라 숫자 대신 받을 포인트를 미리 보여 줌 */
+.attendance-week__reward {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
 .attendance-week li.is-done {
   background: var(--accent);
   color: var(--on-accent);
