@@ -8,7 +8,6 @@ export function AccountHeader({ title, back }: { title: string; back: { to: stri
         <span aria-hidden="true">← </span>
         {back.label}
       </Link>
-      <p className="t-label-sm account-header__eyebrow">MY ACCOUNT</p>
       <h1 className="t-display-lg">{title}</h1>
     </header>
   )

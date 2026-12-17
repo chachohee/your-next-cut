@@ -171,6 +171,15 @@ button {
   font-size: 1rem;
 }
 
+/* 다음 화면으로 넘어가지 않는 버튼(로그아웃·취소 등)은 화살표 없이 가운데 */
+.btn--plain {
+  justify-content: center;
+}
+
+.btn--plain::after {
+  content: none;
+}
+
 .btn--primary {
   background: var(--accent);
   color: var(--on-accent);
