@@ -1,0 +1,120 @@
+/* 보상 날 축하 창: 화면 전체를 덮는 투명 <dialog> 안에 가운데 카드. 컨페티 캔버스는 창 안에 있어야 배경 위로 보임 */
+.reward-dialog {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+
+.reward-dialog:not([open]) {
+  display: none;
+}
+
+.reward-dialog::backdrop {
+  background: color-mix(in srgb, var(--scene) 55%, transparent);
+}
+
+.reward-dialog__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  width: min(320px, calc(100vw - 48px));
+  padding: var(--space-32) var(--space-24) var(--space-24);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--scene) 35%, transparent);
+}
+
+.reward-dialog__card h2,
+.reward-dialog__card p {
+  margin: 0;
+}
+
+.reward-dialog__emoji {
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.reward-dialog__amount {
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+.reward-dialog form {
+  align-self: stretch;
+  margin-top: var(--space-12);
+}
+
+.reward-dialog__ok {
+  width: 100%;
+}
+
+/* 다음 보상 알림: 화면 아래 가운데에서 올라옴 */
+.reward-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--bg);
+  transform: translateX(-50%);
+  transition: opacity 250ms var(--ease-out);
+}
+
+.reward-toast--hide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reward-toast {
+    animation: reward-toast-in 350ms var(--ease-out) both;
+  }
+
+  .reward-dialog[open] .reward-dialog__card {
+    animation: reward-card-in 450ms var(--ease-spring) both;
+  }
+
+  .reward-dialog__emoji {
+    animation: reward-emoji 700ms var(--ease-spring) 150ms both;
+  }
+}
+
+@keyframes reward-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.97);
+    filter: blur(2px);
+  }
+}
+
+@keyframes reward-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+
+@keyframes reward-emoji {
+  from {
+    transform: scale(0.3) rotate(-25deg);
+    opacity: 0;
+  }
+}

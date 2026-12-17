@@ -86,6 +86,25 @@ function EpisodeActions({ episode, fromReel }: { episode: EpisodeSummary; fromRe
 
   const session = current.state.status === 'done' ? current.state.data : null
 
+  // 보던 기록이 있으면 이어보기가 주 버튼, 새로 시작은 보조 하나만 (잘못 눌러 처음부터 시작하지 않게)
+  if (session) {
+    return (
+      <div className="detail-cta">
+        <Link to={`/sessions/${session.sessionId}`} className="btn btn--primary">
+          이어보기 · CUT {cutNo(session.choicesMade)}부터
+        </Link>
+        <button type="button" className="btn btn--ghost" onClick={() => start(fromReel)} disabled={starting}>
+          {starting ? '시작하는 중…' : fromReel ? '새로 · 첫 선택부터' : '처음부터 다시 보기'}
+        </button>
+        {startError && (
+          <p className="t-caption detail-error" role="alert">
+            {startError}
+          </p>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="detail-cta">
       {fromReel && (
@@ -101,11 +120,6 @@ function EpisodeActions({ episode, fromReel }: { episode: EpisodeSummary; fromRe
       >
         {starting && !fromReel ? '시작하는 중…' : fromReel ? '처음부터 보기' : `${episode.episodeNo}화 시작하기`}
       </button>
-      {session && (
-        <Link to={`/sessions/${session.sessionId}`} className="btn btn--ghost">
-          이어보기 · CUT {cutNo(session.choicesMade)}부터
-        </Link>
-      )}
       {startError && (
         <p className="t-caption detail-error" role="alert">
           {startError}
@@ -201,6 +215,7 @@ function StoryDetailView({ story }: { story: StoryDetail }) {
   const fromReel = params.get('from') === 'reel'
   const genres = useApi(fetchGenres, 'genres')
   const names = new Map(genres.state.status === 'done' ? genres.state.data.map((g) => [g.code, g.name]) : [])
+  const otherGenres = names.size > 0 ? story.genres.filter((code) => code !== story.primaryGenre) : []
   // 위쪽(선택·엔딩·시작 버튼)은 첫 회차 기준. 회차가 둘 이상이면 아래에 회차 목록 (EpisodeList)
   const episode = story.episodes[0]
 
@@ -230,32 +245,21 @@ function StoryDetailView({ story }: { story: StoryDetail }) {
           <p className="t-body">{story.logline}</p>
         </div>
 
-        {names.size > 0 && (
-          <ul className="detail-tags" aria-label="장르">
-            {story.genres.map((code) => (
-              <li key={code} className="chip">
-                #{names.get(code) ?? code}
-              </li>
+        {/* 대표 장르는 위 줄에 있으니 나머지 장르만. 누르는 기능이 없어 칩이 아니라 글자로 */}
+        {otherGenres.length > 0 && (
+          <ul className="detail-tags t-caption muted" aria-label="함께 속한 장르">
+            {otherGenres.map((code) => (
+              <li key={code}>#{names.get(code) ?? code}</li>
             ))}
           </ul>
         )}
 
         {episode ? (
           <>
-            <dl className="detail-stats">
-              <div>
-                <dt className="t-caption muted">선택</dt>
-                <dd>{episode.choiceCount}</dd>
-              </div>
-              <div>
-                <dt className="t-caption muted">엔딩</dt>
-                <dd>{episode.endingCount}</dd>
-              </div>
-              <div>
-                <dt className="t-caption muted">회차</dt>
-                <dd>{story.episodes.length}</dd>
-              </div>
-            </dl>
+            <p className="t-caption muted detail-facts">
+              선택 {episode.choiceCount}번 · 엔딩 {episode.endingCount}개
+              {story.episodes.length > 1 && <> · 전 {story.episodes.length}화</>}
+            </p>
             <EndingSlots episode={episode} />
             <EpisodeActions episode={episode} fromReel={fromReel} />
             {story.episodes.length > 1 && <EpisodeList episodes={story.episodes} />}

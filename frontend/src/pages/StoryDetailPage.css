@@ -39,11 +39,11 @@
   padding: 6px 12px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--scene) 55%, transparent);
+  background: color-mix(in srgb, var(--scene) 75%, transparent);
   backdrop-filter: blur(6px);
   color: inherit;
   font-weight: 500;
-  font-size: 11px;
+  font-size: 0.75rem;
   line-height: 1.3;
   cursor: pointer;
 }
@@ -109,32 +109,17 @@
 .detail-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.detail-stats {
-  display: flex;
+/* 선택 3번 · 엔딩 10개: 엔딩 칸 위 한 줄 (예전 숫자 3칸은 아래 ENDINGS 줄·EP 표시와 겹쳐서 줄임) */
+.detail-facts {
   margin: 0;
-  padding: 14px 0;
-  border-block: 1px solid var(--line);
-}
-
-.detail-stats > div {
-  flex: 1;
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-}
-
-.detail-stats dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 20px;
-  line-height: 1.35;
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--line);
 }
 
 .detail-endings {
@@ -171,7 +156,7 @@
   color: var(--ink-muted);
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .detail-endings__slots li.is-found {
@@ -224,7 +209,7 @@
   align-items: center;
   gap: var(--space-8);
   min-width: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .detail-episode__tag {
@@ -233,7 +218,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.4;
 }
 

@@ -4,12 +4,13 @@ import { fetchAccount, logout, PROVIDER_NAME, type Account } from '../api/auth'
 import { attend, fetchAttendance, type Attendance } from '../api/attendance'
 import { ApiError } from '../api/client'
 import { fetchPoints } from '../api/points'
-import { ConfettiBurst } from '../components/ConfettiBurst'
 import { PopNumber } from '../components/PopNumber'
 import { SiteFooter } from '../components/SiteFooter'
 import { useApi } from '../hooks/useApi'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { AccountHeader } from './account/AccountHeader'
+import { NextRewardToast, RewardDialog } from './account/AttendanceCelebration'
+import { TextSizeSetting } from './account/TextSizeSetting'
 import { points } from './account/format'
 import './MyAccountPage.css'
 
@@ -78,11 +79,9 @@ function MyRecordsMenu() {
 
 /**
  * 출석 체크 (F-17): 연속 7·14·21·28일째에 100·120·140·160P, 28일 주기. 하루라도 빠지면 1일부터.
- * 이번 주(7칸) 중 며칠 했는지 보여 주고, 출석하면 포인트 영역을 다시 불러옴
+ * 이번 주(7칸) 중 며칠 했는지 보여 주고, 출석하면 포인트 영역을 다시 불러옴.
+ * 출석 직후: 보상 날이면 축하 창(RewardDialog), 아니면 다음 보상까지 남은 날 알림(NextRewardToast)
  */
-/** 컨페티 색: 테마 색을 읽지 않고 고정(캔버스라 CSS 변수를 못 씀). 서비스 강조색 계열 */
-const CONFETTI_COLORS = ['#bd3722', '#e3b23c', '#17161a', '#b03f55', '#56626e']
-
 /** 출석한 칸: 동그라미가 떨어지듯 들어오고 체크가 그려짐 */
 function CheckMark() {
   return (
@@ -101,17 +100,19 @@ function CheckMark() {
 }
 
 function AttendanceSection({ onAttended }: { onAttended: () => void }) {
+  const [celebrating, setCelebrating] = useState(false)
   const { state, reload } = useApi(fetchAttendance, 'attendance')
   const [result, setResult] = useState<Attendance | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [button, setButton] = useState<HTMLButtonElement | null>(null)
 
   const check = async () => {
     setBusy(true)
     setError('')
     try {
-      setResult(await attend())
+      const attended = await attend()
+      setResult(attended)
+      setCelebrating(attended.rewardToday > 0)
       onAttended()
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'ALREADY_ATTENDED' ? '오늘은 이미 출석했어요.' : '출석하지 못했어요. 잠시 뒤 다시 눌러 주세요.')
@@ -145,7 +146,10 @@ function AttendanceSection({ onAttended }: { onAttended: () => void }) {
           <p className="t-body">
             {data.streak > 0 ? `${data.streak}일 연속 출석 중` : '오늘부터 연속 출석을 시작해요'}
           </p>
-          <ol className="attendance-week" aria-label={`${week}주째 7일 중 ${weekDone}일 출석`}>
+          <ol
+            className="attendance-week"
+            aria-label={`${week}주째 7일 중 ${weekDone}일 출석, 7일째에 ${weekDone < 7 ? data.nextReward : data.rewardToday}P`}
+          >
             {Array.from({ length: 7 }, (_, i) => (
               <li
                 key={i}
@@ -153,7 +157,7 @@ function AttendanceSection({ onAttended }: { onAttended: () => void }) {
                 className={i < weekDone ? (result && i === weekDone - 1 ? 'is-done is-new' : 'is-done') : undefined}
                 aria-hidden="true"
               >
-                {i < weekDone ? <CheckMark /> : i + 1}
+                {i < weekDone ? <CheckMark /> : i === 6 ? <span className="attendance-week__reward">{data.nextReward}P</span> : i + 1}
               </li>
             ))}
           </ol>
@@ -169,9 +173,18 @@ function AttendanceSection({ onAttended }: { onAttended: () => void }) {
               {data.daysToNextReward}일 더 출석하면 {data.nextReward}P
             </p>
           )}
-          {result && result.rewardToday > 0 && <ConfettiBurst anchor={button} colors={CONFETTI_COLORS} />}
+          {result && celebrating && (
+            <RewardDialog
+              streak={result.streak}
+              reward={result.rewardToday}
+              nextReward={result.nextReward}
+              onClose={() => setCelebrating(false)}
+            />
+          )}
+          {result && result.rewardToday === 0 && (
+            <NextRewardToast days={result.daysToNextReward} reward={result.nextReward} />
+          )}
           <button
-            ref={setButton}
             type="button"
             className="btn btn--primary"
             onClick={check}
@@ -239,6 +252,7 @@ function MemberView({ account }: { account: Account }) {
       </nav>
 
       <MyRecordsMenu />
+      <TextSizeSetting />
 
       <section className="account-section" aria-labelledby="account-manage">
         <h2 id="account-manage" className="t-label">
@@ -273,6 +287,7 @@ function AnonymousView() {
       </section>
 
       <MyRecordsMenu />
+      <TextSizeSetting />
 
       <section className="account-section account-actions" aria-label="기록 관리">
         <Link to="/me/erase" className="t-caption muted account-withdraw">
