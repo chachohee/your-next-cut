@@ -48,6 +48,11 @@
   cursor: pointer;
 }
 
+/* 누르는 동안 살짝 진하게 (휴대폰 기본 회색 네모 대신) */
+.detail-nav__link:active {
+  background: color-mix(in srgb, var(--scene) 80%, transparent);
+}
+
 /* 보관함에 담긴 상태: 채운 알약 */
 .detail-nav__link[aria-pressed='true'] {
   background: var(--on-scene);

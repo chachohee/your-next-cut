@@ -13,18 +13,32 @@
 
 .home-header__links {
   display: flex;
-  gap: var(--space-16);
+  gap: var(--space-4);
+  /* 알약 안쪽 여백만큼 바깥으로 빼서 글자 위치는 그대로 */
+  margin-right: calc(-1 * var(--space-8));
+}
+
+/* 보관함·엔딩 도감·내 계정: 평소엔 글자만, 누르거나 키보드로 가면 둥근 알약 (작품 상세 버튼과 같은 모양) */
+.home-header__dex,
+.home-header__account {
+  border-radius: var(--radius-pill);
+  transition: background-color 150ms var(--ease-out);
 }
 
 .home-header__dex {
-  padding-bottom: var(--space-4);
+  padding: var(--space-4) var(--space-8);
+}
+
+.home-header__dex:active,
+.home-header__account:active {
+  background: var(--surface-2);
 }
 
 .home-header__account {
   position: absolute;
   top: 48px;
-  right: var(--space-20);
-  padding: var(--space-8) 0; /* 누르는 영역 24px 이상 (글자가 작음) */
+  right: calc(var(--space-20) - var(--space-8));
+  padding: var(--space-8); /* 누르는 영역 24px 이상 (글자가 작음) */
 }
 
 .home-header__count {
