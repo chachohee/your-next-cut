@@ -13,6 +13,20 @@
   object-fit: cover;
 }
 
+/* reveal: 다 받아질 때까지 숨겼다가 블러에서 선명하게 (받는 동안은 장면 배경색과 컷 모서리가 보임) */
+@media (prefers-reduced-motion: no-preference) {
+  .scene-frame__image {
+    transition:
+      opacity 400ms ease-in-out,
+      filter 400ms ease-in-out;
+  }
+
+  .scene-frame__image--pending {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
 .scene-frame__placeholder {
   position: absolute;
   inset: 0;

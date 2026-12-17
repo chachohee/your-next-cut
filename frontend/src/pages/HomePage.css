@@ -209,6 +209,24 @@
   text-underline-offset: 3px;
 }
 
+/* 작품 목록 스켈레톤: 대표 카드·목록 줄과 같은 크기 */
+.story-skeleton__featured {
+  height: 300px;
+}
+
+.story-skeleton__text {
+  flex: 1;
+  padding-top: 4px;
+}
+
+.story-skeleton__line {
+  height: 12px;
+}
+
+.story-skeleton__line--title {
+  height: 22px;
+}
+
 /* 준비 중 장르 */
 .soon-grid {
   display: grid;

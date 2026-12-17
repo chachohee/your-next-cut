@@ -8,6 +8,8 @@ import { fetchBookmarked, setBookmarked } from '../api/library'
 export function BookmarkButton({ storyId, className }: { storyId: number; className?: string }) {
   const [on, setOn] = useState<boolean | null>(null)
   const [message, setMessage] = useState('')
+  // 담을 때만 톡 튐. 애니메이션이 끝나면 클래스를 떼서 다음에 다시 튈 수 있게 (버튼을 새로 그리면 포커스를 잃어서)
+  const [popping, setPopping] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -24,6 +26,7 @@ export function BookmarkButton({ storyId, className }: { storyId: number; classN
   const toggle = async () => {
     const next = !on
     setOn(next)
+    setPopping(next)
     setMessage('')
     try {
       await setBookmarked(storyId, next)
@@ -36,7 +39,13 @@ export function BookmarkButton({ storyId, className }: { storyId: number; classN
 
   return (
     <>
-      <button type="button" className={className} aria-pressed={on} onClick={toggle}>
+      <button
+        type="button"
+        className={popping ? `${className ?? ''} motion-pop` : className}
+        aria-pressed={on}
+        onClick={toggle}
+        onAnimationEnd={() => setPopping(false)}
+      >
         {on ? '보관함에 있음' : '나중에 볼래요'}
       </button>
       <span className="visually-hidden" role="status">

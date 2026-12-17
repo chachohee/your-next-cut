@@ -11,17 +11,29 @@ type Props = {
   placeholder: string
   /** 네 귀퉁이 모두(작은 썸네일), 위쪽 둘(아래가 그라데이션으로 이어지는 커버), 오른쪽 위만(큰 카드) */
   corners?: 'all' | 'top' | 'top-right'
-  /** 화면의 주인공 이미지(플레이 장면): 미루지 않고 먼저 받음. 목록 썸네일은 화면에 보일 때 받음(lazy) */
+  /** 화면의 주인공 이미지(플레이 장면, 홈 대표 카드): 미루지 않고 먼저 받음. 목록 썸네일은 화면에 보일 때 받음(lazy) */
   priority?: boolean
+  /** 목록·상세 표지: 그림이 다 받아지면 블러에서 선명하게 나타남. 플레이 장면은 바로 바뀌어야 해서 끔 */
+  reveal?: boolean
 }
 
 /**
  * 작품·장면 이미지 자리.
  * 이미지가 없거나 불러오지 못하면 와이어프레임처럼 컷 표시(모서리 선)만 보여줌
  */
-export function SceneFrame({ imageUrl, mediaType, alt = '', placeholder, corners = 'all', priority = false }: Props) {
+export function SceneFrame({
+  imageUrl,
+  mediaType,
+  alt = '',
+  placeholder,
+  corners = 'all',
+  priority = false,
+  reveal = false,
+}: Props) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
   const showImage = imageUrl && imageUrl !== failedUrl
+  const pending = reveal && imageUrl !== loadedUrl
 
   return (
     <div className="scene-frame">
@@ -40,9 +52,10 @@ export function SceneFrame({ imageUrl, mediaType, alt = '', placeholder, corners
         />
       ) : showImage ? (
         <img
-          className="scene-frame__image"
+          className={pending ? 'scene-frame__image scene-frame__image--pending' : 'scene-frame__image'}
           src={imageUrl}
           alt={alt}
+          onLoad={() => setLoadedUrl(imageUrl)}
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           onError={() => setFailedUrl(imageUrl)}

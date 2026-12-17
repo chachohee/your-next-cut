@@ -35,7 +35,8 @@ function StoryTitle({ story, className }: { story: StorySummary; className: stri
 function FeaturedCard({ story }: { story: StorySummary }) {
   return (
     <Link to={`/stories/${story.id}`} className="featured-card" data-theme={themeOf(story.primaryGenre)}>
-      <SceneFrame imageUrl={story.thumbnailUrl} placeholder="SCENE" corners="top-right" />
+      {/* 첫 화면 맨 위 그림: lazy로 미루지 않고 먼저 받음 */}
+      <SceneFrame imageUrl={story.thumbnailUrl} placeholder="SCENE" corners="top-right" priority reveal />
       <span className="featured-card__fade" aria-hidden="true" />
       <span className="featured-card__tag t-label-sm">{genreLabel(story.primaryGenre)}</span>
       <div className="featured-card__text">
@@ -52,7 +53,7 @@ function RowCard({ story }: { story: StorySummary }) {
   return (
     <Link to={`/stories/${story.id}`} className="row-card">
       <div className="row-card__thumb" data-theme={theme}>
-        <SceneFrame imageUrl={story.thumbnailUrl} placeholder="SCENE" />
+        <SceneFrame imageUrl={story.thumbnailUrl} placeholder="SCENE" reveal />
       </div>
       <div className="row-card__text">
         <span className="t-label-sm row-card__genre" data-theme={theme}>
@@ -63,6 +64,26 @@ function RowCard({ story }: { story: StorySummary }) {
         <StoryMeta story={story} />
       </div>
     </Link>
+  )
+}
+
+/** 작품 목록을 불러오는 동안: 대표 카드 1개 + 목록 3줄 모양의 자리 (글자는 화면 읽기 프로그램에만) */
+function StoryListSkeleton() {
+  return (
+    <div className="story-list" role="status">
+      <span className="visually-hidden">작품을 불러오는 중</span>
+      <div className="skeleton story-skeleton__featured" aria-hidden="true" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="row-card" aria-hidden="true">
+          <div className="skeleton row-card__thumb" />
+          <div className="row-card__text story-skeleton__text">
+            <div className="skeleton story-skeleton__line" style={{ width: '30%' }} />
+            <div className="skeleton story-skeleton__line story-skeleton__line--title" style={{ width: '70%' }} />
+            <div className="skeleton story-skeleton__line" style={{ width: '90%' }} />
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -141,7 +162,7 @@ export function HomePage() {
             {stories.status === 'done' && <span className="t-label-sm muted">{stories.data.length}편 공개</span>}
           </div>
 
-          {stories.status === 'loading' && <p className="t-caption muted home-message">불러오는 중…</p>}
+          {stories.status === 'loading' && <StoryListSkeleton />}
           {stories.status === 'error' && (
             <div className="home-message" role="alert">
               <p className="t-caption muted">작품을 불러오지 못했어요.</p>
@@ -154,7 +175,7 @@ export function HomePage() {
             <p className="t-caption muted home-message">이 장르는 아직 준비 중이에요.</p>
           )}
           {stories.status === 'done' && stories.data.length > 0 && (
-            <ul className="story-list">
+            <ul className="story-list motion-reveal">
               {stories.data.map((story, i) => (
                 <li key={story.id}>{i === 0 ? <FeaturedCard story={story} /> : <RowCard story={story} />}</li>
               ))}

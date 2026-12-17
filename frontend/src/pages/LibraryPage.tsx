@@ -17,7 +17,7 @@ function PlayRow({ play }: { play: PlayHistory }) {
   return (
     <Link to={play.finished ? `/stories/${play.storyId}` : `/sessions/${play.sessionId}`} className="library-card">
       <div className="library-card__thumb" data-theme={theme}>
-        <SceneFrame imageUrl={play.thumbnailUrl} placeholder="SCENE" />
+        <SceneFrame imageUrl={play.thumbnailUrl} placeholder="SCENE" reveal />
       </div>
       <div className="library-card__text">
         <span className="t-label-sm library-card__meta" data-theme={theme}>
@@ -41,7 +41,7 @@ function BookmarkRow({ bookmark }: { bookmark: Bookmark }) {
   return (
     <Link to={`/stories/${bookmark.storyId}`} className="library-card">
       <div className="library-card__thumb" data-theme={theme}>
-        <SceneFrame imageUrl={bookmark.thumbnailUrl} placeholder="SCENE" />
+        <SceneFrame imageUrl={bookmark.thumbnailUrl} placeholder="SCENE" reveal />
       </div>
       <div className="library-card__text">
         <span className="t-label-sm library-card__meta" data-theme={theme}>
