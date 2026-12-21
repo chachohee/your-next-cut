@@ -3,6 +3,13 @@
 
 include /etc/nginx/cloudflare-real-ip.conf;
 
+# 요청 횟수 제한 (security.md 15번). IP별로 셈: 위 설정 덕분에 $binary_remote_addr가 Cloudflare가 아니라 실제 사용자 IP
+# - api: API 전체 초당 10번. 화면 하나가 API를 여러 개 한꺼번에 부르므로 순간 40번까지는 기다리지 않고 통과(burst, nodelay)
+# - admin_login: 관리자 로그인 분당 5번. 아이디를 바꿔 가며 넣는 대입은 아이디별 잠금(AdminLoginGuard)으로 못 막아서 IP로 막음
+# 메모리: 10MB에 IP 약 16만 개
+limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=admin_login:1m rate=5r/m;
+
 server {
     # HTTPS는 Cloudflare가 사용자 쪽을 맡고, Cloudflare → 서버 구간은 Cloudflare 원본 인증서로 (Full strict, deploy.md)
     listen 443 ssl;
@@ -29,7 +36,17 @@ server {
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 
+    # 한도를 넘으면 429. 화면이 다른 에러처럼 읽도록 API와 같은 ProblemDetail + code로 응답 (api.md 1장)
+    limit_req_status 429;
+    limit_req_log_level warn;
+    error_page 429 = @rate_limited;
+    location @rate_limited {
+        default_type application/problem+json;
+        return 429 '{"type":"about:blank","title":"Too Many Requests","status":429,"code":"RATE_LIMITED","detail":"요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요."}';
+    }
+
     location /api/ {
+        limit_req zone=api burst=40 nodelay;
         proxy_pass http://api:8080;
         proxy_set_header Host $host;
         # 받은 X-Forwarded-For에 덧붙이지 않고 덮어씀: 브라우저가 보낸 값으로 IP를 속일 수 없음 (architecture.md 실제 IP)
@@ -40,6 +57,12 @@ server {
         proxy_hide_header Strict-Transport-Security;
         proxy_hide_header X-Content-Type-Options;
         proxy_hide_header X-Frame-Options;
+
+        # 관리자 로그인만 더 좁게. 안쪽 location은 proxy_set_header·proxy_hide_header를 물려받지만 proxy_pass는 다시 적어야 함
+        location = /api/admin/login {
+            limit_req zone=admin_login burst=5 nodelay;
+            proxy_pass http://api:8080;
+        }
     }
 
     # 빌드 파일은 이름에 내용 해시가 붙어 바뀌면 이름도 바뀜 → 오래 캐시
