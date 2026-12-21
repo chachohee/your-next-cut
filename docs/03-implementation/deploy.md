@@ -9,7 +9,7 @@
 |---|---|
 | `Dockerfile` | API 이미지 (Spring Boot jar + JRE) |
 | `deploy/nginx/Dockerfile` | 화면 이미지 (프론트 빌드 결과 + nginx 설정) |
-| `deploy/nginx/templates/default.conf.template` | `/api/*`는 Spring으로, 나머지는 화면 파일. 보안 헤더(CSP 등), 캐시 |
+| `deploy/nginx/templates/default.conf.template` | `/api/*`는 Spring으로, 나머지는 화면 파일. 보안 헤더(CSP 등), 캐시, IP별 요청 횟수 제한(security.md 15번) |
 | `deploy/nginx/cloudflare-real-ip.conf` | Cloudflare에서 온 요청만 실제 사용자 IP(`CF-Connecting-IP`)를 믿음 |
 | `deploy/compose.yaml` | 서버에서 띄우는 구성: MySQL + API + nginx. DB 포트는 밖으로 열지 않음 |
 | `deploy/.env.example` | 서버의 `.env` 예시 (실제 값은 서버에만) |
