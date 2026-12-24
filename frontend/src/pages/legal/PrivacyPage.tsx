@@ -138,39 +138,40 @@ export function PrivacyPage() {
         서비스 운영을 위해 아래 업체의 서버·네트워크를 씁니다. 위 1번의 정보가 이 업체의 시설에 저장되거나 지나가며,
         저장 위치가 국외인 경우 국외 이전에 해당합니다.
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">업체 (국가)</th>
-            <th scope="col">하는 일</th>
-            <th scope="col">저장 위치</th>
-            <th scope="col">연락처</th>
+      {/* 칸이 4개라 좁은 화면에 다 못 들어가 줄마다 카드로 쌓음 (LegalPage.css) */}
+      <table className="legal-table--stack" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">업체 (국가)</th>
+            <th scope="col" role="columnheader">하는 일</th>
+            <th scope="col" role="columnheader">저장 위치</th>
+            <th scope="col" role="columnheader">연락처</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td>Amazon Web Services, Inc. (미국)</td>
-            <td>서비스 서버·데이터베이스</td>
-            <td>대한민국 (서울)</td>
-            <td>aws.amazon.com/privacy 문의 양식</td>
+        <tbody role="rowgroup">
+          <tr role="row">
+            <td role="cell" data-label="업체 (국가)">Amazon Web Services, Inc. (미국)</td>
+            <td role="cell" data-label="하는 일">서비스 서버·데이터베이스</td>
+            <td role="cell" data-label="저장 위치">대한민국 (서울)</td>
+            <td role="cell" data-label="연락처">aws.amazon.com/privacy 문의 양식</td>
           </tr>
-          <tr>
-            <td>Cloudflare, Inc. (미국)</td>
-            <td>접속 연결·보안(모든 요청이 지나감), 이미지·백업 저장, 방문 통계</td>
-            <td>아시아·태평양 지역 (이미지·백업 저장소)</td>
-            <td>privacyquestions@cloudflare.com</td>
+          <tr role="row">
+            <td role="cell" data-label="업체 (국가)">Cloudflare, Inc. (미국)</td>
+            <td role="cell" data-label="하는 일">접속 연결·보안(모든 요청이 지나감), 이미지·백업 저장, 방문 통계</td>
+            <td role="cell" data-label="저장 위치">아시아·태평양 지역 (이미지·백업 저장소)</td>
+            <td role="cell" data-label="연락처">privacyquestions@cloudflare.com</td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell" data-label="업체 (국가)">
               Google LLC, Apple Inc., Mozilla Corporation, Microsoft Corporation (모두 미국) 중 이용자의 브라우저가 정한
               한 곳
             </td>
-            <td>
+            <td role="cell" data-label="하는 일">
               알림 전달 (알림을 켠 경우만). 알림 내용은 이용자의 브라우저만 풀 수 있게 암호화해 보내므로 업체는 내용을 볼 수
               없고, 알림 받을 주소와 보낸 시각만 처리합니다
             </td>
-            <td>각 업체의 서버 (위치는 업체가 정함)</td>
-            <td>각 업체 개인정보처리방침의 문의 창구</td>
+            <td role="cell" data-label="저장 위치">각 업체의 서버 (위치는 업체가 정함)</td>
+            <td role="cell" data-label="연락처">각 업체 개인정보처리방침의 문의 창구</td>
           </tr>
         </tbody>
       </table>
