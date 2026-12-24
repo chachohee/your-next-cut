@@ -34,6 +34,7 @@ public enum ErrorCode {
     SCENE_NOT_FOUND(HttpStatus.NOT_FOUND, "장면을 찾을 수 없습니다."),
     CHOICE_NOT_FOUND(HttpStatus.NOT_FOUND, "선택지를 찾을 수 없습니다."),
     ADMIN_ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "관리자 계정을 찾을 수 없습니다."),
+    MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."),
     SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "플레이 세션을 찾을 수 없습니다."),
     PROVIDER_NOT_FOUND(HttpStatus.NOT_FOUND, "지원하지 않는 로그인 방식입니다."),
     SESSION_FINISHED(HttpStatus.CONFLICT, "이미 엔딩에 도달한 세션입니다."),

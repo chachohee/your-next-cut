@@ -40,6 +40,12 @@ export function MyInfoPage() {
                 로그인 정보
               </h2>
               <dl className="account-list">
+                {state.data.memberId !== null && (
+                  <div>
+                    <dt className="t-caption muted">회원번호</dt>
+                    <dd className="t-body-strong">{state.data.memberId}</dd>
+                  </div>
+                )}
                 <div>
                   <dt className="t-caption muted">로그인 방식</dt>
                   <dd className="t-body-strong">{state.data.provider ? PROVIDER_NAME[state.data.provider] : ''}</dd>
@@ -59,7 +65,8 @@ export function MyInfoPage() {
               </dl>
               <p className="t-caption muted">
                 {state.data.provider ? PROVIDER_NAME[state.data.provider] : ''} 회원번호(로그인 확인용)와 이 화면의
-                시각만 보관해요. 닉네임·이메일은 받지 않아요. <Link to="/privacy">개인정보 처리방침</Link>
+                시각만 보관해요. 닉네임·이메일은 받지 않아요. 문의할 때 회원번호를 알려 주시면 찾아볼 수 있어요.{' '}
+                <Link to="/privacy">개인정보 처리방침</Link>
               </p>
             </section>
 

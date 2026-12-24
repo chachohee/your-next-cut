@@ -30,6 +30,11 @@ public class PointQueryService {
         long memberId = memberRepository.findByVisitorId(visitorId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_LOGIN_REQUIRED))
                 .getId();
+        return summaryOf(memberId, now);
+    }
+
+    /** 회원 한 명의 잔액·소멸 예정·최근 내역. 내 포인트 화면과 관리자 회원 조회(api.md 4.0-5)가 같이 씀 */
+    public PointSummaryResponse summaryOf(long memberId, LocalDateTime now) {
         Integer balance = jdbc.query("SELECT balance FROM point_account WHERE member_id = ?",
                 rs -> rs.next() ? rs.getInt(1) : null, memberId);
         // 소멸 배치(매일) 전이라도 이미 지난 적립은 잔액·예정에서 빼고 보여줌

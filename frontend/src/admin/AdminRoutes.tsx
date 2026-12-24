@@ -7,6 +7,7 @@ import { PreviewPage } from './graph/PreviewPage'
 import { AuditLogsPage } from './AuditLogsPage'
 import { GenresPage } from './GenresPage'
 import { LoginPage } from './LoginPage'
+import { MembersPage } from './MembersPage'
 import { PasswordPage } from './PasswordPage'
 import { StoryEditRoute } from './StoryEditPage'
 
@@ -20,6 +21,7 @@ export default function AdminRoutes() {
         <Route path="stories/new" element={<StoryEditRoute />} />
         <Route path="stories/:storyId" element={<StoryEditRoute />} />
         <Route path="genres" element={<GenresPage />} />
+        <Route path="members" element={<MembersPage />} />
         <Route path="episodes/:episodeId" element={<EpisodeEditorPage />} />
         <Route path="episodes/:episodeId/preview" element={<PreviewPage />} />
         <Route path="password" element={<PasswordPage />} />
