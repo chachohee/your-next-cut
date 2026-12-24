@@ -111,6 +111,7 @@ erDiagram
         varchar first_utm_medium
         varchar first_utm_campaign
         datetime first_seen_at
+        boolean is_bot "만들 때 User-Agent로 판단 (V15)"
     }
     PLAY_SESSION {
         bigint id PK

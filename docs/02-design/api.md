@@ -104,6 +104,8 @@
 ### 3.1 방문자 발급 — `POST /api/visitors`
 처음 접속(저장된 UUID 없음)할 때 한 번 호출합니다. 첫 유입 경로를 같이 저장합니다.
 
+- **로봇 표시** (2026-12-25, V15): 검색·SEO 로봇도 화면을 실행하면 방문자를 만듦(운영 기록에서 Googlebot·AhrefsBot·Baiduspider 확인). 서버가 `User-Agent`를 보고 이름을 밝힌 로봇이거나 비어 있으면 `visitor.is_bot = true`. 응답·동작은 같고, 운영 지표에서만 뺌([kpi.md](../01-planning/kpi.md)). `User-Agent` 자체는 저장하지 않음
+
 ```json
 // Request
 { "utmSource": "instagram", "utmMedium": "reels", "utmCampaign": "mystery01_teaser" }
@@ -903,6 +905,7 @@ POST  /api/admin/stories/{id}/unfeature  → 204
 | `scene.dialogue` | `text` → JSON 배열 | 대사 여러 줄. 줄마다 그림 key(`mediaKey`, 선택)를 둘 수 있음 (2026-12-10, 마이그레이션 없음). 음성 key(`audioKey`, 선택, 2026-12-13, 마이그레이션 없음) |
 | `play_session` | `current_scene_id` | 3.9에서 "현재 장면의 선택지인지" 확인. 없으면 매번 `choice_log` 마지막 줄을 따라가야 함 |
 | `visitor` | `first_utm_medium`, `first_utm_campaign` | 릴스별 유입 구분 (KPI 유입 수) |
+| `visitor` | `is_bot` (V15) | 로봇이 만든 방문자를 운영 지표에서 뺌 (3.1) |
 | `choice` | `choice_key` (A, B) | 선택 버튼의 A/B 표시 |
 | `scene` | `hotspots`, `scene_lock` (JSON, V9) | 조사 장면의 단서·자물쇠 ([investigation.md](investigation.md)) |
 | `scene` | `is_episode_end` (V11) | 회차 결말(다음 화에 계속)과 최종 엔딩 구분 (P-22) |
