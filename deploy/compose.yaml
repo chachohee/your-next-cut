@@ -64,6 +64,9 @@ services:
       KAKAO_ADMIN_KEY: ${KAKAO_ADMIN_KEY:-not-set}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-set}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-set}
+      # 웹 푸시 (web-push.md). 비어 있으면 알림 기능만 꺼짐
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       TZ: Asia/Seoul
 
   web:

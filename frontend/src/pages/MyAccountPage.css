@@ -309,3 +309,58 @@
 .setting-choice + .setting-choice {
   margin-top: var(--space-16);
 }
+
+/* 설정 › 알림 (web-push.md 6장): 종류마다 체크박스 한 줄, 아래에 설명 */
+.push-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.push-kinds legend {
+  padding: 0;
+  margin-bottom: var(--space-8);
+}
+
+.push-kind {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: var(--space-8);
+  align-items: center;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.push-kind input,
+.push-agree input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.push-kind .t-caption {
+  grid-column: 2;
+}
+
+.push-kind:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.push-agree {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: var(--space-8);
+  align-items: start;
+  cursor: pointer;
+}
+
+.push-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}

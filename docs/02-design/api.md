@@ -46,6 +46,11 @@
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
 | `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` / `ADMIN_ACCOUNT_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지·관리자 계정 |
 | `MEMBER_NOT_FOUND` | 404 | 관리자 회원 조회: 없는(탈퇴해 지워진) 회원번호 (4.0-5) |
+| `PUSH_ENDPOINT_INVALID` | 400 | 3.21 알림 구독: 알려진 푸시 서비스의 https 주소가 아니거나 브라우저 키 형식이 틀림 (SSRF 막기) |
+| `PUSH_MARKETING_CONSENT_REQUIRED` | 400 | 3.21 알림 구독: 광고성(새 작품·출석)을 켜면서 `agreeMarketing`이 false |
+| `PUSH_SUBSCRIPTION_NOT_FOUND` | 404 | 3.21 알림 설정 조회: 이 방문자의 구독이 아님(없음) |
+| `PUSH_NOT_CONFIGURED` | 404 | 3.21 공개 키·4.0-6 보내기: 서버에 VAPID 키가 없어 알림 기능이 꺼짐 |
+| `PUSH_QUIET_HOURS` | 409 | 4.0-6 보내기: 광고성 알림을 밤 9시~아침 8시(한국 시간)에 보내려 함 |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
 | `MEMBER_LOGIN_REQUIRED` | 401 | 회원만 쓰는 API(3.19 내 포인트): 지금 방문자가 회원의 대표 방문자가 아님 |
 | `POINT_INSUFFICIENT` | 400 | 포인트 사용: 잔액보다 많이 씀(소멸 시각이 지난 포인트는 빼고 셈). 아무것도 바뀌지 않음 (F-13, 회차 구매에서 쓸 예정) |
@@ -502,6 +507,28 @@
 - `rewardToday`: 오늘 받은 포인트(보상 날이 아니면 0)
 - `daysToNextReward`·`nextReward`: 다음 보상까지 더 출석해야 하는 날 수(1~7)와 그 양
 
+### 3.21 알림 구독 — `/api/push/public-key`, `/api/me/push-subscription` (2026-12-24, [web-push.md](web-push.md))
+로그인하지 않은 방문자도 받음 (`X-Visitor-Id`). 브라우저 하나 = 구독 하나
+
+```
+GET /api/push/public-key → 200 {"publicKey": "BPAr..."}    // VAPID 공개 키. 키 없는 서버는 404 PUSH_NOT_CONFIGURED
+
+PUT /api/me/push-subscription
+{"endpoint": "https://fcm.googleapis.com/fcm/send/...", "p256dh": "BC3x...", "auth": "aK9...",
+ "notice": true, "newStory": true, "attendance": false, "agreeMarketing": true}
+→ 204
+
+POST /api/me/push-subscription/lookup  {"endpoint": "https://fcm.googleapis.com/fcm/send/..."}
+→ 200 {"notice": true, "newStory": true, "attendance": false, "marketingAgreedAt": "2026-12-24T22:51:02"}
+```
+- `endpoint`·`p256dh`·`auth`는 브라우저(`pushManager.subscribe`)가 준 값. `endpoint`는 https이고 알려진 푸시 서비스(`fcm.googleapis.com`, `*.push.apple.com`, `updates.push.services.mozilla.com`, `*.notify.windows.com`)만, 아니면 400 `PUSH_ENDPOINT_INVALID`
+- 광고성(`newStory`·`attendance`)을 하나라도 켜면 `agreeMarketing: true` 필요 (400 `PUSH_MARKETING_CONSENT_REQUIRED`). 동의 시각은 서버가 정하고, 같은 방문자가 다시 저장하면 처음 동의 시각을 유지. 광고성을 모두 끄면 동의 시각을 지움
+- **셋 다 false면 이 방문자의 그 구독을 지움** (알림 끄기)
+- 같은 `endpoint`가 다른 방문자로 오면(로그아웃 뒤 같은 브라우저) 그 방문자로 옮기고 동의 시각을 새로 정함
+- 조회는 `endpoint`를 본문으로 받음(주소가 길고 로그에 남기지 않으려고 POST). 이 방문자의 구독이 아니면 404 `PUSH_SUBSCRIPTION_NOT_FOUND`
+- `attendance`는 방문자도 켤 수 있지만 출석 리마인더는 회원(대표 방문자)에게만 감
+- 로그인으로 기록을 합치면 구독도 대표 방문자로 옮기고, 내 기록 지우기·탈퇴·1년 미사용 삭제 때 같이 지움
+
 ### 3.18 카카오 연결 해제 웹훅 — `GET·POST /api/auth/kakao/unlink`
 사용자가 **카카오 쪽에서** 이 서비스와의 연결을 끊으면(카카오계정 "연결된 서비스 관리"에서 끊기, 카카오계정 탈퇴, 카카오 고객센터 처리 등) 카카오가 부르는 주소. 우리 사이트 탈퇴(3.11)와 똑같이 그 회원과 대표 방문자의 기록을 지움. 화면에서 부르지 않음.
 
@@ -574,6 +601,7 @@ POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 | `GENRE_MANAGE` 장르 관리 | `/genres/**` |
 | `METRICS_VIEW` 운영 지표 보기 | `GET /metrics` (조회지만 권한 필요) |
 | `MEMBER_VIEW` 회원 조회 | `GET /members/**` (개인정보라 조회도 권한 필요, 4.0-5) |
+| `PUSH_SEND` 알림 보내기 | `/push/**` (미리보기·보내기·보낸 목록, 조회도 권한 필요, 4.0-6) |
 | (루트만) | `/accounts/**`, `/audit-logs` (조회도 루트만) |
 
 - 위에 없는 조회(GET)는 로그인한 관리자 모두 가능 (작품 목록, 그래프, 검증 결과 등)
@@ -646,6 +674,27 @@ GET /api/admin/members/12
 - **조회 기록**: 수정 이력(4.0-4)에 GET도 남김. 없는 회원번호(404)·권한 없음(403)도 남음
 - 없는(탈퇴·1년 미사용으로 지워진) 회원은 404 `MEMBER_NOT_FOUND`
 - 회원번호는 본인 확인이 아님(남의 번호를 대거나 잘못 적을 수 있음) → 답장에 계정 정보를 적지 않는 등 운영 원칙은 [compliance.md](../01-planning/compliance.md) 20번 "문의 처리 운영 원칙"
+
+### 4.0-6 알림 보내기 — `/api/admin/push` (`PUSH_SEND`, 2026-12-24, [web-push.md](web-push.md))
+관리자는 종류·본문·열 화면만 씀. 제목과 `(광고)`·수신거부 안내는 서버가 붙임 (빠뜨릴 수 없게)
+
+```
+POST /api/admin/push/preview     {"kind": "NEW_STORY", "text": "새 작품 「클로버 찾아요」가 나왔어요", "url": "/stories/6"}
+→ 200 {"title": "(광고) 다음 컷은 네가", "body": "새 작품 「클로버 찾아요」가 나왔어요\n수신거부: 내 계정 › 설정 › 알림",
+       "targets": 120, "quietHours": false}
+
+POST /api/admin/push/broadcasts  (같은 본문)
+→ 201 {"targets": 120, "sent": 117, "gone": 2, "failed": 1}
+
+GET  /api/admin/push/broadcasts  → 최근 20건
+→ [{"id": 3, "kind": "NEW_STORY", "title": "...", "body": "...", "url": "/stories/6", "sentBy": "kim",
+    "targets": 120, "sent": 117, "gone": 2, "failed": 1, "createdAt": "..."}]
+```
+- `kind`: `NEW_STORY`(광고성, 그 종류를 켜고 동의한 구독만) / `NOTICE`(정보성, 공지를 켠 구독). `ATTENDANCE`는 매일 20:00 자동이라 400
+- `text` 120자까지, `url`은 우리 사이트 경로(`/`로 시작, `//`·`/\`로 시작하면 안 됨)만
+- 광고성을 밤 9시~아침 8시(한국 시간)에 보내면 409 `PUSH_QUIET_HOURS`. 미리보기는 `quietHours: true`로 알려 줌
+- 결과: `sent` 성공(200·201·202), `gone` 푸시 서비스가 만료를 알림(404·410, 그 구독을 지움), `failed` 그 밖(429·5xx·연결 실패). 실패를 다시 보내지는 않음
+- 보낸 요청은 수정 이력(4.0-4)에도 남음. 보낸 알림은 `push_broadcast`에 실제 제목·본문·결과 수와 함께 남김 (출석 리마인더는 `sentBy: "system"`)
 
 ### 4.0-1 장르 관리
 ```
@@ -861,6 +910,7 @@ POST  /api/admin/stories/{id}/unfeature  → 204
 | `play_session` | `prev_session_id` (V11) | 다음 화 세션이 이어받은 앞 화 세션 |
 | `attendance` (새 테이블, V13) | 회원별 출석일·연속 일수·받은 포인트, PK `(member_id, attend_date)` | 출석 (3.20, erd.md "출석") |
 | `point_account`, `point_ledger` (새 테이블, V12) | 회원별 잔액 / 적립·사용·소멸 원장 (`reason`, `amount`, `balance_after`, `remaining`, `expires_at`, `ref_key`) | 포인트 (3.19, erd.md "포인트") |
+| `push_subscription`, `push_broadcast` (새 테이블, V14) | 기기별 푸시 주소·브라우저 키·받을 종류·광고 동의 시각 / 보낸 알림과 결과 수 | 웹 푸시 (3.21, 4.0-6, erd.md "알림") |
 | `member` (새 테이블, V7) | `provider`, `provider_user_id`, `visitor_id`(대표 방문자), 동의 시각 3개, `last_login_at` | 회원 로그인 (3.12~3.15) |
 
 ## 6. 결정 사항

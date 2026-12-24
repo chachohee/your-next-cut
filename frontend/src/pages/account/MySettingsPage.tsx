@@ -3,6 +3,7 @@ import { readAutoAdvance, readSound, writeAutoAdvance, writeSound } from '../../
 import { SiteFooter } from '../../components/SiteFooter'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { AccountHeader } from './AccountHeader'
+import { PushSettings } from './PushSettings'
 import { TextSizeSetting } from './TextSizeSetting'
 import '../MyAccountPage.css'
 
@@ -42,7 +43,7 @@ function OnOffSetting({
 }
 
 /**
- * 내 계정 › 설정: 화면(글씨 크기)·플레이(대사 자동 넘김·대사 음성).
+ * 내 계정 › 설정: 화면(글씨 크기)·플레이(대사 자동 넘김·대사 음성)·알림(웹 푸시, 받을 종류는 서버에 저장).
  * 모두 개인정보가 아닌 화면 설정이라 서버에 보내지 않고 이 브라우저에만 기억 (playPrefs·displayPrefs).
  * 플레이 설정은 대사 카드의 버튼과 같은 값이라 어느 쪽에서 바꿔도 같이 바뀜
  */
@@ -72,7 +73,8 @@ export function MySettingsPage() {
             onChange={writeSound}
           />
         </section>
-        <p className="t-caption muted">설정은 이 기기에만 저장돼요.</p>
+        <PushSettings />
+        <p className="t-caption muted">설정은 이 기기에만 저장돼요. 알림은 받을 종류를 서버에 저장해요.</p>
       </main>
       <SiteFooter />
     </div>

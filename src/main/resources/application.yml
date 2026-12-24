@@ -58,6 +58,11 @@ app:
     region: ${STORAGE_REGION:auto}
     max-image-bytes: 5242880   # 5MB
     max-video-bytes: 52428800  # 50MB
+  push:
+    # 웹 푸시 VAPID 키 (web-push.md). 비어 있으면 알림 기능이 꺼짐. 만드는 법은 scripts/generate-vapid-keys.sh
+    vapid-public-key: ${VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${VAPID_PRIVATE_KEY:}
+    vapid-subject: ${VAPID_SUBJECT:mailto:contact@yournextcut.com}
   kakao:
     # 탈퇴할 때 카카오 연결 끊기 (KakaoUnlinkClient). 앱 어드민 키는 환경 변수로만
     admin-key: ${KAKAO_ADMIN_KEY:not-set}

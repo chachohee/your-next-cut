@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { PushPrompt } from '../../components/PushPrompt'
 import { ApiError } from '../../api/client'
 import { startSession } from '../../api/play'
 import type { Ending, PlayEpisode, Scene } from '../../api/types'
@@ -135,6 +136,8 @@ export function EndingView({ episode, scene, ending }: Props) {
             </p>
           )}
         </div>
+        {/* 다 본 직후가 다음 작품 알림을 받고 싶은 때 (web-push.md 6장) */}
+        <PushPrompt variant="card" />
       </main>
     </div>
   )

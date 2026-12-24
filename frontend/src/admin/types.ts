@@ -54,7 +54,7 @@ export type StoryRequest = {
 }
 
 /** 루트가 주고 회수하는 권한 (api.md 4.0-3) */
-export type AdminPermission = 'STORY_EDIT' | 'EPISODE_PUBLISH' | 'GENRE_MANAGE' | 'METRICS_VIEW' | 'MEMBER_VIEW'
+export type AdminPermission = 'STORY_EDIT' | 'EPISODE_PUBLISH' | 'GENRE_MANAGE' | 'METRICS_VIEW' | 'MEMBER_VIEW' | 'PUSH_SEND'
 
 export const PERMISSIONS: { value: AdminPermission; label: string }[] = [
   { value: 'STORY_EDIT', label: '작품 편집' },
@@ -62,6 +62,7 @@ export const PERMISSIONS: { value: AdminPermission; label: string }[] = [
   { value: 'GENRE_MANAGE', label: '장르 관리' },
   { value: 'METRICS_VIEW', label: '운영 지표' },
   { value: 'MEMBER_VIEW', label: '회원 조회' },
+  { value: 'PUSH_SEND', label: '알림 보내기' },
 ]
 
 /** 관리자 회원 조회 (api.md 4.0-5). 로그인 식별자는 내보내지 않음 */
@@ -74,6 +75,23 @@ export type AdminMember = {
   points: PointSummary
   /** 최근 30일치 (최신순). reward는 그날 받은 포인트 */
   attendance: { date: string; streak: number; reward: number }[]
+}
+
+/** 관리자가 보내는 알림 종류 (출석 리마인더는 자동이라 없음, api.md 4.0-6) */
+export type PushBroadcastKind = 'NEW_STORY' | 'NOTICE'
+
+export type PushPreview = { title: string; body: string; targets: number; quietHours: boolean }
+
+export type PushResult = { targets: number; sent: number; gone: number; failed: number }
+
+export type PushBroadcast = PushResult & {
+  id: number
+  kind: PushBroadcastKind | 'ATTENDANCE'
+  title: string
+  body: string
+  url: string
+  sentBy: string
+  createdAt: string
 }
 
 export type AdminMe = {

@@ -20,6 +20,7 @@
   - 그 아래 관리자는 `admin_account` 테이블 (Notion T-14, [api.md](api.md) 4.0-3). 비밀번호는 BCrypt 해시, 임시 비밀번호는 서버가 랜덤으로 만들고 첫 로그인 때 바꾸게 함
   - **권한은 서버가 요청마다 DB에서 다시 읽음** (`AdminSessionFilter`): 세션에 넣어 둔 권한을 믿지 않아서, 회수·비활성화가 다음 요청부터 바로 적용. 바꾸는 요청은 권한 4가지(작품 편집·회차 공개·장르 관리·운영 지표) 중 해당 권한이 있어야 하고, 계정 관리·이력은 루트만. 권한 표에 없는 바꾸는 요청은 루트만 (새 API에 규칙을 빠뜨려도 열리지 않게)
   - 회원 조회(`GET /api/admin/members/{id}`, 2026-12-24)는 `MEMBER_VIEW` 권한이 따로 있어야 하고 **조회도 이력에 남김**(누가·언제·어느 회원). 로그인 식별값은 쓸 데가 없어 가린 형태로도 내보내지 않음 ([api.md](api.md) 4.0-5)
+  - 알림 보내기(`/api/admin/push/**`, 2026-12-24)는 `PUSH_SEND` 권한, 미리보기·목록 조회도 권한 필요. 보낸 요청은 이력에 남음 ([api.md](api.md) 4.0-6)
   - 관리자 API의 바꾸는 요청과 로그인 시도는 모두 이력으로 남김 (`AdminAuditFilter`, Spring Security보다 바깥에 둬서 권한·CSRF로 거절된 요청도 남김) (누가·언제·주소·요청 본문·결과·IP, 비밀번호는 가림, [api.md](api.md) 4.0-4)
   - 세션 쿠키 `HttpOnly`, `Secure`, `SameSite=Lax`(처음엔 Strict, 8번의 회원 로그인 항목 참고). 세션 로그인이라 관리자 API에 CSRF 토큰 사용. 관리자는 쿠키, 방문자는 헤더로 나눈 이유는 Notion T-12
   - 로그인하면 세션 id·CSRF 토큰 교체 (세션 고정 공격 방지)
@@ -135,6 +136,7 @@
 - **막는 방법**
   - `.gitignore`: `.env`, `.env.*`, `*.pem`, `*.key`, `application-local.yml`
   - 운영 비밀값(DB 비밀번호, PG·OAuth 시크릿)은 레포가 아니라 GitHub Actions Secrets / 서버 환경 변수에만. 1단계 서버는 `~/your-next-cut/.env`(권한 600), 레포에는 예시 `deploy/.env.example`만. GitHub에는 배포용 SSH 키·서버 주소만 (R2 키·DB 비밀번호는 GitHub에 두지 않음)
+  - 웹 푸시 VAPID 개인 키(2026-12-24)도 서버 `.env`(`VAPID_PRIVATE_KEY`)에만. 테스트에 있는 키는 테스트 전용으로 만든 값이고 운영 키와 다름 (gitleaks 예외 주석)
   - `compose.yaml`의 DB 비밀번호는 **로컬 전용** 값 (운영 DB와 다름, 로컬에서만 접속 가능 → 14번)
   - GitHub Actions `secret-scan`(gitleaks)이 PR마다 전체 이력을 검사
 - **현재 상태**: 2026-12-05 gitleaks로 전체 이력(커밋 21개) 검사 → 노출 없음
@@ -159,3 +161,14 @@
   - 막힌 요청은 nginx 오류 로그에 `limiting requests ... zone="api"` 경고로 남음 (어느 IP가 몰아 보냈는지 확인용)
 - **검증** (로컬, 운영과 같은 nginx 설정 + 가짜 API): API 60번 동시 → 200 41번·429 19번, 429 응답이 `application/problem+json` + `RATE_LIMITED` + CSP 등 보안 헤더, 초당 약 6번 순차 요청은 모두 200, 화면 파일 80번 동시 → 모두 200, 로그인 10번 연속 → 200 6번·429 4번, 로그인이 막혀도 다른 API는 200, 로그인 요청도 `X-Forwarded-For`(보낸 값이 아니라 실제 IP)·`X-Forwarded-Proto`가 API로 감
 - **남는 위험**: IP를 계속 바꾸는 분산 공격(DDoS)은 IP별 제한으로 못 막음 → Cloudflare 쪽 방어에 맡김. 같은 IP를 쓰는 여러 사람(회사·학교 와이파이)이 동시에 많이 쓰면 같이 셈(한도를 넉넉히 둔 이유)
+
+## 16. 서버가 대신 요청 보내기 (SSRF) ✅
+- **노리는 곳**: 웹 푸시 구독 주소(`endpoint`, 2026-12-24). 브라우저가 준 주소로 서버가 알림을 POST하므로, 주소를 `http://169.254.169.254/...`(클라우드 메타데이터)나 서버 안쪽 주소로 바꿔 보내면 서버가 그곳에 요청을 보내게 됨
+- **막는 방법** ([web-push.md](web-push.md) 4장, `PushEndpointPolicy`)
+  - **https + 포트 443 + 알려진 푸시 서비스 호스트만** 저장: `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com`, `*.notify.windows.com`. 사용자 정보가 붙은 주소(`https://a@b/`)도 거절. 아니면 400 `PUSH_ENDPOINT_INVALID`
+  - 호스트는 끝까지 비교(`fcm.googleapis.com.evil.com`은 안 됨), 대소문자 무시
+  - 보낼 때 리다이렉트를 따라가지 않음 (허용 호스트가 다른 곳으로 보내도 안 감)
+  - 알림을 누르면 여는 주소는 우리 사이트 경로만: 서버 검증(`/`로 시작, `//`·`/\`로 시작하면 안 됨) + 서비스 워커에서 같은 출처 확인 (열린 리다이렉트 막기)
+  - 남의 구독 설정 보기·바꾸기: 조회는 이 방문자의 구독일 때만(아니면 404). 주소는 브라우저만 아는 긴 랜덤 값이라 추측 불가
+- **검증**: 메타데이터 주소·http·비슷한 호스트·사용자 정보 주소·다른 포트 → 거절 (✅ `PushEndpointPolicyTest`), API로 저장 시도 → 400이고 저장 안 됨, 다른 방문자 조회 → 404, 관리자 url `//evil.com`·`https://…`·`javascript:` → 400, `PUSH_SEND` 없으면 403 (✅ `PushApiTest`)
+- **같이 확인한 것**: 내용 암호화가 RFC 8291 부록 A 값과 바이트까지 같음 (✅ `WebPushCryptoTest`), VAPID 서명이 공개 키로 검증됨 (✅ `VapidSignerTest`)

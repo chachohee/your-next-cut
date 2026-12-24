@@ -21,6 +21,7 @@ erDiagram
     VISITOR ||--o{ EVENT_LOG : emits
     VISITOR ||--o| MEMBER : represents
     VISITOR ||--o{ STORY_BOOKMARK : saves
+    VISITOR ||--o{ PUSH_SUBSCRIPTION : receives
     STORY ||--o{ STORY_BOOKMARK : saved
     ADMIN_ACCOUNT ||--o{ ADMIN_PERMISSION : granted
     ADMIN_ACCOUNT ||--o{ ADMIN_AUDIT_LOG : acts
@@ -164,7 +165,34 @@ erDiagram
     }
     ADMIN_PERMISSION {
         bigint admin_id PK,FK
-        varchar permission PK "STORY_EDIT, EPISODE_PUBLISH, GENRE_MANAGE, METRICS_VIEW, MEMBER_VIEW"
+        varchar permission PK "STORY_EDIT, EPISODE_PUBLISH, GENRE_MANAGE, METRICS_VIEW, MEMBER_VIEW, PUSH_SEND"
+    }
+    PUSH_SUBSCRIPTION {
+        bigint id PK
+        char visitor_id FK "로그인하면 대표 방문자로 옮김"
+        varchar endpoint "푸시 서비스 주소 (허용한 호스트만)"
+        char endpoint_hash UK "SHA-256"
+        varchar p256dh "브라우저 공개 키"
+        varchar auth "브라우저 인증 비밀"
+        boolean notice_enabled
+        boolean new_story_enabled "광고성"
+        boolean attendance_enabled "광고성, 회원만 받음"
+        datetime marketing_agreed_at "광고성 동의 시각, 아니면 NULL"
+        datetime created_at
+        datetime updated_at
+    }
+    PUSH_BROADCAST {
+        bigint id PK
+        varchar kind "NEW_STORY, NOTICE, ATTENDANCE"
+        varchar title "실제로 보낸 제목"
+        varchar body
+        varchar url
+        varchar sent_by "관리자 아이디, 자동이면 system"
+        int targets
+        int sent
+        int gone "만료로 지운 구독"
+        int failed
+        datetime created_at
     }
     ADMIN_AUDIT_LOG {
         bigint id PK
@@ -275,6 +303,12 @@ erDiagram
 - 보상(연속 7·14·21·28일째에 100·120·140·160P, 28일 주기)은 `AttendanceRule`. 포인트는 같은 트랜잭션에서 원장에 `ATTENDANCE:{날짜}`로 적립 → 출석만 되고 포인트가 빠지는 일이 없음
 - 탈퇴·1년 정리 때 같이 지움
 
+### 알림 (V14, 2026-12-24, [web-push.md](web-push.md))
+- **`push_subscription`**: 알림을 켠 브라우저 하나 = 한 줄. 방문자에 묶어 로그인 때 대표 방문자로 옮기고(`VisitorMerger`), 기록 지우기·탈퇴·1년 정리·로그아웃 때 지움
+- 주소(`endpoint`)가 수백 자라 유니크는 `endpoint_hash`(SHA-256)로. 같은 주소가 다른 방문자로 오면 그 줄을 옮김 (`INSERT ... ON DUPLICATE KEY UPDATE`)
+- 푸시 서비스가 404·410을 주면 그 줄을 지움 (브라우저가 구독을 끝냄)
+- **`push_broadcast`**: 보낸 알림 한 번 = 한 줄. 서버가 붙인 `(광고)`까지 실제 문구와 결과 수 (관리자 화면 최근 목록)
+
 ### 인덱스·제약
 | 테이블 | 인덱스 | 쓰는 곳 |
 |---|---|---|
@@ -294,6 +328,8 @@ erDiagram
 | `choice_log` | `(choice_id, created_at)` | 기간별 선택 분석 |
 | `event_log` | `(event_type, created_at)` | KPI 집계 |
 | `admin_account` | UNIQUE `(username)` | 아이디 중복 방지 |
+| `push_subscription` | UNIQUE `(endpoint_hash)` | 브라우저 하나에 한 줄, 같은 주소면 덮어씀 (V14) |
+| `push_subscription` | `(visitor_id)` | FK, 지우기·합치기·출석 리마인더 대상 찾기 (V14) |
 | `member` | UNIQUE `(provider, provider_user_id)` | 로그인 식별자로 회원 찾기, 중복 가입 방지 |
 | `member` | UNIQUE `(visitor_id)` | 대표 방문자 하나에 회원 하나, 내 계정 조회 |
 | `story_bookmark` | PK `(visitor_id, story_id)` | 같은 작품은 한 번만, 내 보관함 조회 |
