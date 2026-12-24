@@ -44,6 +44,8 @@ public class VisitorMerger {
                 ON DUPLICATE KEY UPDATE created_at = LEAST(story_bookmark.created_at, moved.moved_at)
                 """, toId, fromId);
         jdbc.update("DELETE FROM story_bookmark WHERE visitor_id = ?", fromId);
+        // 이 기기의 알림 구독은 대표 방문자로 (endpoint가 유니크라 겹치지 않음)
+        jdbc.update("UPDATE push_subscription SET visitor_id = ? WHERE visitor_id = ?", toId, fromId);
         jdbc.update("DELETE FROM visitor WHERE id = ?", fromId);
         return sessions;
     }

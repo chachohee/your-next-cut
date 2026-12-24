@@ -93,6 +93,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/accounts/**", "/api/admin/audit-logs/**").hasAuthority(ROOT)
                         // 회원 조회: 개인정보라 조회지만 권한 필요 (조회도 수정 이력에 남음)
                         .requestMatchers("/api/admin/members/**").hasAuthority(AdminPermission.MEMBER_VIEW.authority())
+                        // 알림 보내기·보낸 기록
+                        .requestMatchers("/api/admin/push/**").hasAuthority(AdminPermission.PUSH_SEND.authority())
                         // 운영 지표: 조회지만 권한 필요
                         .requestMatchers("/api/admin/metrics/**").hasAuthority(AdminPermission.METRICS_VIEW.authority())
                         // 그 밖의 조회, 내 정보·비밀번호: 로그인한 관리자 모두
