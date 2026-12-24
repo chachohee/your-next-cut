@@ -10,6 +10,10 @@ import type {
   AdminStoryDetail,
   AdminStorySummary,
   AuditLogPage,
+  PushBroadcast,
+  PushBroadcastKind,
+  PushPreview,
+  PushResult,
   EpisodeGraph,
   GraphChoice,
   GraphScene,
@@ -169,6 +173,13 @@ export const resetAccountPassword = (id: number) =>
 
 /** 회원 조회 (api.md 4.0-5). 조회도 수정 이력에 남음 */
 export const fetchMember = (id: number) => adminApi<AdminMember>('GET', `/members/${id}`)
+
+/** 알림 보내기 (api.md 4.0-6) */
+export const previewPush = (kind: PushBroadcastKind, text: string, url: string) =>
+  adminApi<PushPreview>('POST', '/push/preview', { kind, text, url })
+export const sendPush = (kind: PushBroadcastKind, text: string, url: string) =>
+  adminApi<PushResult>('POST', '/push/broadcasts', { kind, text, url })
+export const fetchPushBroadcasts = () => adminApi<PushBroadcast[]>('GET', '/push/broadcasts')
 
 export function fetchAuditLogs(actor: string, beforeId: number | null) {
   const params = new URLSearchParams({ size: '50' })
