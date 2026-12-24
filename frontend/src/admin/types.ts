@@ -64,11 +64,10 @@ export const PERMISSIONS: { value: AdminPermission; label: string }[] = [
   { value: 'MEMBER_VIEW', label: '회원 조회' },
 ]
 
-/** 관리자 회원 조회 (api.md 4.0-5). 로그인 식별자는 앞 3글자만 */
+/** 관리자 회원 조회 (api.md 4.0-5). 로그인 식별자는 내보내지 않음 */
 export type AdminMember = {
   id: number
   provider: 'KAKAO' | 'GOOGLE'
-  providerUserIdMasked: string
   joinedAt: string
   lastLoginAt: string
   agreements: { terms: string; privacy: string; age: string }

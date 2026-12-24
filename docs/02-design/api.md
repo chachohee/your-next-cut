@@ -633,14 +633,14 @@ GET /api/admin/audit-logs?actor=kim&beforeId=1200&size=50
 
 ```
 GET /api/admin/members/12
-→ {"id": 12, "provider": "KAKAO", "providerUserIdMasked": "401****",
+→ {"id": 12, "provider": "KAKAO",
    "joinedAt": "...", "lastLoginAt": "...",
    "agreements": {"terms": "...", "privacy": "...", "age": "..."},
    "points": {"balance": 100, "expiring": [], "history": [{"id": 3, "reason": "ATTENDANCE", "amount": 100, "balanceAfter": 100, "expiresAt": null, "createdAt": "..."}]},
    "attendance": [{"date": "2026-12-07", "streak": 7, "reward": 100}]}
 ```
 - 찾는 값은 **회원번호(`member.id`)** 하나: 이름·이메일·전화번호를 받지 않음. 회원은 내 계정 › 로그인·동의 내역에서 번호를 보고 문의 때 알려 줌 (3.15 `memberId`)
-- `providerUserIdMasked`: 카카오 회원번호·구글 sub는 문의 처리에 쓰지 않아 **앞 3글자 + `****`**(뒤는 길이도 숨김, 3글자 이하면 전부 가림). 원문과 대표 방문자 UUID는 내보내지 않음
+- **로그인 식별자(카카오 회원번호·구글 sub)는 가린 형태로도 내보내지 않음** (2026-12-24, 처음엔 앞 3글자 마스킹이었다가 뺌): 문의 처리에 쓸 데가 없음. 우리 서비스만으로는 누구인지 모르지만 카카오·구글 정보와 합치면 알아볼 수 있는 개인정보이고, 카카오 회원번호는 어드민 키와 함께 연결 끊기(3.11)에 쓰는 값. 대표 방문자 UUID도 내보내지 않음
 - `points`: 내 포인트(3.19)와 같은 계산(잔액·소멸 예정·최근 50줄), `attendance`: 최근 30번 (최신순)
 - 권한: `MEMBER_VIEW`가 있는 관리자와 루트. 작품 편집 등 다른 권한으로는 403 (일반 조회는 로그인한 관리자 모두 되지만 회원 정보는 아님)
 - **조회 기록**: 수정 이력(4.0-4)에 GET도 남김. 없는 회원번호(404)·권한 없음(403)도 남음

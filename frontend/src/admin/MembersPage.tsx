@@ -38,7 +38,7 @@ export function MembersPage() {
         <h1 className="t-display-md">회원 조회</h1>
         <p className="t-caption muted">
           문의한 회원이 알려 준 회원번호(내 계정 › 로그인·동의 내역)로 찾아요. 누가 언제 어느 회원을 봤는지 수정 이력에
-          남아요. 카카오·Google 식별값은 앞 3글자만 보여요.
+          남아요. 카카오·Google 식별값은 문의 처리에 쓰지 않아 보여 주지 않아요.
         </p>
       </header>
 
@@ -96,7 +96,7 @@ function MemberDetail({ id }: { id: number }) {
             <tr>
               <th scope="row">로그인 방식</th>
               <td>
-                {PROVIDER_LABEL[m.provider]} <span className="admin-mono muted">{m.providerUserIdMasked}</span>
+                {PROVIDER_LABEL[m.provider]}
               </td>
             </tr>
             <tr>

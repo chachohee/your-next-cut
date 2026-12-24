@@ -30,7 +30,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** 관리자 회원 조회 (api.md 4.0-5, security.md): 권한 MEMBER_VIEW, 식별자 마스킹, 조회도 이력에 남김 */
+/** 관리자 회원 조회 (api.md 4.0-5, security.md): 권한 MEMBER_VIEW, 로그인 식별자는 내보내지 않음, 조회도 이력에 남김 */
 @IntegrationTest
 class AdminMemberApiTest {
 
@@ -94,18 +94,12 @@ class AdminMemberApiTest {
     }
 
     @Test
-    void 로그인_식별자는_앞_3글자만_보이고_원문은_응답에_없다() throws Exception {
+    void 로그인_식별자는_가린_형태로도_내보내지_않는다() throws Exception {
         MvcTestResult result = mvc.get().uri("/api/admin/members/{id}", memberId).with(admin()).exchange();
 
         assertThat(result).hasStatusOk();
-        assertThat(body(result)).doesNotContain(PROVIDER_USER_ID);
-        assertThat((String) JsonPath.read(body(result), "$.providerUserIdMasked")).isEqualTo("401****");
-    }
-
-    @Test
-    void 짧은_식별자는_전부_가린다() {
-        assertThat(AdminMemberService.mask("abc")).isEqualTo("****");
-        assertThat(AdminMemberService.mask("abcd")).isEqualTo("abc****");
+        assertThat(body(result)).doesNotContain(PROVIDER_USER_ID).doesNotContain(PROVIDER_USER_ID.substring(0, 3));
+        assertThat(result).bodyJson().doesNotHavePath("$.providerUserId").doesNotHavePath("$.providerUserIdMasked");
     }
 
     @Test

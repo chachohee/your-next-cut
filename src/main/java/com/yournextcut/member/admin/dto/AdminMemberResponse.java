@@ -8,12 +8,12 @@ import java.util.List;
 
 /**
  * 관리자 회원 조회 (api.md 4.0-5): 문의 처리에 필요한 것만.
- * 로그인 식별자(카카오 회원번호·구글 sub)는 문의 처리에 쓰지 않아 앞 3글자만 보여 줌
+ * 로그인 식별자(카카오 회원번호·구글 sub)는 문의 처리에 쓰지 않아 가리지 않고 아예 내보내지 않음.
+ * 그 값과 카카오·구글 정보를 합치면 사람을 알아볼 수 있고, 카카오 회원번호는 어드민 키와 함께 연결 끊기에 쓰이는 값
  */
 public record AdminMemberResponse(
         long id,
         SocialProvider provider,
-        String providerUserIdMasked,
         LocalDateTime joinedAt,
         LocalDateTime lastLoginAt,
         Agreements agreements,

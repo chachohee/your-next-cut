@@ -22,8 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminMemberService {
 
     static final int ATTENDANCE_LIMIT = 30;
-    private static final int VISIBLE_CHARS = 3;
-    private static final String MASK = "****";
 
     private final MemberRepository memberRepository;
     private final PointQueryService pointQueryService;
@@ -40,16 +38,10 @@ public class AdminMemberService {
         return new AdminMemberResponse(
                 member.getId(),
                 member.getProvider(),
-                mask(member.getProviderUserId()),
                 member.getCreatedAt(),
                 member.getLastLoginAt(),
                 new Agreements(member.getTermsAgreedAt(), member.getPrivacyAgreedAt(), member.getAgeConfirmedAt()),
                 pointQueryService.summaryOf(memberId, now),
                 attendance);
-    }
-
-    /** 앞 3글자 + ****. 뒤는 길이도 드러내지 않음. 3글자 이하면 전부 가림 */
-    static String mask(String value) {
-        return value.length() <= VISIBLE_CHARS ? MASK : value.substring(0, VISIBLE_CHARS) + MASK;
     }
 }
