@@ -164,7 +164,7 @@ erDiagram
     }
     ADMIN_PERMISSION {
         bigint admin_id PK,FK
-        varchar permission PK "STORY_EDIT, EPISODE_PUBLISH, GENRE_MANAGE, METRICS_VIEW"
+        varchar permission PK "STORY_EDIT, EPISODE_PUBLISH, GENRE_MANAGE, METRICS_VIEW, MEMBER_VIEW"
     }
     ADMIN_AUDIT_LOG {
         bigint id PK

@@ -45,6 +45,7 @@
 | `SOCIAL_UNLINK_FAILED` | 503 | 탈퇴(3.11): 카카오 연결 끊기 실패 또는 서버에 카카오 어드민 키 없음. 아무것도 지우지 않음 → 잠시 뒤 다시 시도 |
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
 | `GENRE_NOT_FOUND` / `SCENE_NOT_FOUND` / `CHOICE_NOT_FOUND` / `ADMIN_ACCOUNT_NOT_FOUND` | 404 | 관리자: 없는 장르·장면·선택지·관리자 계정 |
+| `MEMBER_NOT_FOUND` | 404 | 관리자 회원 조회: 없는(탈퇴해 지워진) 회원번호 (4.0-5) |
 | `SESSION_NOT_OWNED` | 403 | 다른 방문자의 세션 |
 | `MEMBER_LOGIN_REQUIRED` | 401 | 회원만 쓰는 API(3.19 내 포인트): 지금 방문자가 회원의 대표 방문자가 아님 |
 | `POINT_INSUFFICIENT` | 400 | 포인트 사용: 잔액보다 많이 씀(소멸 시각이 지난 포인트는 빼고 셈). 아무것도 바뀌지 않음 (F-13, 회차 구매에서 쓸 예정) |
@@ -422,15 +423,16 @@
 
 ```json
 // 200 회원
-{ "linked": true, "provider": "KAKAO",
+{ "linked": true, "memberId": 12, "provider": "KAKAO",
   "joinedAt": "2026-12-09T22:40:17", "lastLoginAt": "2026-12-09T22:40:17",
   "agreements": { "terms": "2026-12-09T22:40:17", "privacy": "2026-12-09T22:40:17", "age": "2026-12-09T22:40:17" } }
 // 익명 방문자
-{ "linked": false, "provider": null, "joinedAt": null, "lastLoginAt": null, "agreements": null }
+{ "linked": false, "memberId": null, "provider": null, "joinedAt": null, "lastLoginAt": null, "agreements": null }
 ```
 
 - 서버가 가진 회원 정보를 그대로 보여 줌(처리방침에 적은 항목을 사용자가 직접 확인). 새로 받는 정보는 없음
 - 로그인 식별자 원문(카카오 회원번호·구글 sub)과 대표 방문자 UUID는 내보내지 않음: 화면에 쓸 일이 없음
+- `memberId`: 문의할 때 알려 주는 **회원번호**(2026-12-24 추가). 이름·이메일을 받지 않아 관리자가 회원을 찾을 값이 이것뿐 (4.0-5). 사용자 API는 회원번호를 받지 않으므로(모두 `X-Visitor-Id` 기준) 번호를 알아도 남의 기록에 접근할 수 없음
 - `agreements`: 가입 때 받은 필수 동의 3개(이용약관, 개인정보 수집·이용, 만 14세 이상)의 시각. 지금은 가입 때 한 번에 받아 셋 다 같음
 
 ### 3.16 나중에 볼 작품 — `/api/me/bookmarks`
@@ -523,6 +525,7 @@
 | PUT | `/accounts/{id}/permissions` | 권한 통째로 바꾸기 **(루트 전용)** |
 | POST | `/accounts/{id}/password-reset` | 임시 비밀번호 다시 발급 **(루트 전용)** |
 | GET | `/audit-logs` | 수정 이력 **(루트 전용)** (4.0-4) |
+| GET | `/members/{id}` | 회원 조회: 가입·동의·포인트·출석 **(`MEMBER_VIEW`, 조회도 이력에 남음)** (4.0-5) |
 | GET / POST | `/genres` | 장르 목록·추가 |
 | PATCH / DELETE | `/genres/{id}` | 이름·순서 수정, 삭제 (작품이 있으면 409) (4.0-1) |
 | GET / POST | `/stories` | 작품 목록(DRAFT 포함)·생성 |
@@ -570,6 +573,7 @@ POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 | `EPISODE_PUBLISH` 회차 공개 | `POST /episodes/{id}/publish`, `POST /stories/{id}/hide`, `POST /stories/{id}/show`, `POST /stories/{id}/feature`, `POST /stories/{id}/unfeature` (공개 여부·홈 노출을 정하는 요청) |
 | `GENRE_MANAGE` 장르 관리 | `/genres/**` |
 | `METRICS_VIEW` 운영 지표 보기 | `GET /metrics` (조회지만 권한 필요) |
+| `MEMBER_VIEW` 회원 조회 | `GET /members/**` (개인정보라 조회도 권한 필요, 4.0-5) |
 | (루트만) | `/accounts/**`, `/audit-logs` (조회도 루트만) |
 
 - 위에 없는 조회(GET)는 로그인한 관리자 모두 가능 (작품 목록, 그래프, 검증 결과 등)
@@ -612,6 +616,7 @@ GET /api/admin/audit-logs?actor=kim&beforeId=1200&size=50
 ```
 - 최신순. `beforeId`보다 작은 id만 (다음 페이지는 `nextBeforeId`, 없으면 null). `size` 기본 50, 최대 100. `actor`로 거르기
 - 남기지 않는 것: 조회(GET), 로그인하지 않은 요청(로그인 시도는 남김). 로그인 시도의 `actor`는 입력한 아이디
+- 예외: **회원 조회(`/members/**`)는 GET도 남김** (4.0-5). 개인정보를 본 일이라 누가 언제 어느 회원을 봤는지(`path`에 회원번호) 남김. 권한이 없어 403이 난 시도도 남음. 주소는 디코딩해서 판단(`%6Dembers`처럼 인코딩해 피해 가지 못하게)
 - `requestBody`의 비밀번호 필드(`password`, `currentPassword`, `newPassword`)는 `"***"`로 바꿔 저장. 응답의 임시 비밀번호는 저장하지 않음
 - 바꾸기 전 값은 남기지 않음: 같은 대상의 앞선 기록을 따라가면 알 수 있음 (Notion T-14)
 - `ip`는 요청을 보낸 주소. 배포하면 nginx(2단계는 CloudFront)를 거쳐 오므로, 앞단이 덮어쓴 `X-Forwarded-For`만 믿음 ([architecture.md](architecture.md) 실제 IP, 브라우저가 보낸 값을 그대로 믿으면 위조 가능)
@@ -622,6 +627,25 @@ GET /api/admin/audit-logs?actor=kim&beforeId=1200&size=50
   - 저장소가 설정되지 않은 서버(로컬 개발)는 건너뜀
   - 5년 자동 삭제는 코드가 아니라 버킷의 수명 주기 규칙(`audit-logs/` 앞부분, 5년)으로 배포 때 설정 ⏳
   - 옮기는 작업은 S3가 필요해 배포 준비 때 만듦 ⏳
+
+### 4.0-5 회원 조회 — `GET /api/admin/members/{id}` (`MEMBER_VIEW`)
+회원 문의(포인트가 안 들어왔어요, 탈퇴가 됐나요 등)를 DB에 직접 들어가지 않고 처리하려고 둠 (2026-12-24). **보기만** 함: 포인트 지급·회수는 사고가 나기 쉬워 필요해질 때 따로 만듦.
+
+```
+GET /api/admin/members/12
+→ {"id": 12, "provider": "KAKAO",
+   "joinedAt": "...", "lastLoginAt": "...",
+   "agreements": {"terms": "...", "privacy": "...", "age": "..."},
+   "points": {"balance": 100, "expiring": [], "history": [{"id": 3, "reason": "ATTENDANCE", "amount": 100, "balanceAfter": 100, "expiresAt": null, "createdAt": "..."}]},
+   "attendance": [{"date": "2026-12-07", "streak": 7, "reward": 100}]}
+```
+- 찾는 값은 **회원번호(`member.id`)** 하나: 이름·이메일·전화번호를 받지 않음. 회원은 내 계정 › 로그인·동의 내역에서 번호를 보고 문의 때 알려 줌 (3.15 `memberId`)
+- **로그인 식별자(카카오 회원번호·구글 sub)는 가린 형태로도 내보내지 않음** (2026-12-24, 처음엔 앞 3글자 마스킹이었다가 뺌): 문의 처리에 쓸 데가 없음. 우리 서비스만으로는 누구인지 모르지만 카카오·구글 정보와 합치면 알아볼 수 있는 개인정보이고, 카카오 회원번호는 어드민 키와 함께 연결 끊기(3.11)에 쓰는 값. 대표 방문자 UUID도 내보내지 않음
+- `points`: 내 포인트(3.19)와 같은 계산(잔액·소멸 예정·최근 50줄), `attendance`: 최근 30번 (최신순)
+- 권한: `MEMBER_VIEW`가 있는 관리자와 루트. 작품 편집 등 다른 권한으로는 403 (일반 조회는 로그인한 관리자 모두 되지만 회원 정보는 아님)
+- **조회 기록**: 수정 이력(4.0-4)에 GET도 남김. 없는 회원번호(404)·권한 없음(403)도 남음
+- 없는(탈퇴·1년 미사용으로 지워진) 회원은 404 `MEMBER_NOT_FOUND`
+- 회원번호는 본인 확인이 아님(남의 번호를 대거나 잘못 적을 수 있음) → 답장에 계정 정보를 적지 않는 등 운영 원칙은 [compliance.md](../01-planning/compliance.md) 20번 "문의 처리 운영 원칙"
 
 ### 4.0-1 장르 관리
 ```

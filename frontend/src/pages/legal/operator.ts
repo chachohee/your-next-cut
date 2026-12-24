@@ -9,4 +9,6 @@ export const OPERATOR = {
   email: 'contact@yournextcut.com',
   /** 시행일 = 첫 공개일 (YYYY-MM-DD) */
   effectiveDate: '2026-12-10' as string | undefined,
+  /** 처리방침을 마지막으로 바꾼 날 (YYYY-MM-DD). 바꾼 내용은 처리방침 10번 변경 이력 */
+  privacyRevisedDate: '2026-12-24',
 }

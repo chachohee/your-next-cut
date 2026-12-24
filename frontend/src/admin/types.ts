@@ -1,3 +1,4 @@
+import type { PointSummary } from '../api/points'
 /** HIDDEN은 작품만 (공개했다가 사용자 화면에서 내린 상태) */
 export type PublishStatus = 'DRAFT' | 'PUBLISHED' | 'HIDDEN'
 
@@ -53,14 +54,27 @@ export type StoryRequest = {
 }
 
 /** 루트가 주고 회수하는 권한 (api.md 4.0-3) */
-export type AdminPermission = 'STORY_EDIT' | 'EPISODE_PUBLISH' | 'GENRE_MANAGE' | 'METRICS_VIEW'
+export type AdminPermission = 'STORY_EDIT' | 'EPISODE_PUBLISH' | 'GENRE_MANAGE' | 'METRICS_VIEW' | 'MEMBER_VIEW'
 
 export const PERMISSIONS: { value: AdminPermission; label: string }[] = [
   { value: 'STORY_EDIT', label: '작품 편집' },
   { value: 'EPISODE_PUBLISH', label: '회차 공개' },
   { value: 'GENRE_MANAGE', label: '장르 관리' },
   { value: 'METRICS_VIEW', label: '운영 지표' },
+  { value: 'MEMBER_VIEW', label: '회원 조회' },
 ]
+
+/** 관리자 회원 조회 (api.md 4.0-5). 로그인 식별자는 내보내지 않음 */
+export type AdminMember = {
+  id: number
+  provider: 'KAKAO' | 'GOOGLE'
+  joinedAt: string
+  lastLoginAt: string
+  agreements: { terms: string; privacy: string; age: string }
+  points: PointSummary
+  /** 최근 30일치 (최신순). reward는 그날 받은 포인트 */
+  attendance: { date: string; streak: number; reward: number }[]
+}
 
 export type AdminMe = {
   username: string

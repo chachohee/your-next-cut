@@ -284,6 +284,7 @@ class MemberLoginApiTest {
                 .bodyJson()
                 .satisfies(json -> {
                     assertThat(json).extractingPath("$.linked").isEqualTo(true);
+                    assertThat(json).extractingPath("$.memberId").isNotNull(); // 문의용 회원번호 (4.0-5)
                     assertThat(json).extractingPath("$.provider").isEqualTo("KAKAO");
                     assertThat(json).extractingPath("$.joinedAt").isNotNull();
                     assertThat(json).extractingPath("$.lastLoginAt").isNotNull();

@@ -131,6 +131,13 @@ function Sidebar({ me, reloadKey }: { me: AdminMe; reloadKey: number }) {
             <span className="t-label-sm admin-nav-item__meta">{genres.length > 0 && genres.length}</span>
           </NavLink>
         </li>
+        {me.permissions.includes('MEMBER_VIEW') && (
+          <li>
+            <NavLink to="/admin/members" className="admin-nav-item">
+              회원 조회
+            </NavLink>
+          </li>
+        )}
       </ul>
 
       {me.root && (

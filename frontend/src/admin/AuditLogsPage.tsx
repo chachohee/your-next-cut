@@ -115,7 +115,7 @@ function AuditLogs() {
         <h1 className="t-display-md">수정 이력</h1>
         <p className="t-caption muted">
           관리자가 바꾸려고 한 요청은 성공·실패 모두, 로그인 시도까지 남아요. 비밀번호는 ***로 가려 저장해요. 조회는 남기지
-          않아요.
+          않지만, 회원 조회는 개인정보를 보는 일이라 남겨요.
         </p>
       </header>
 
