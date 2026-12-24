@@ -10,5 +10,10 @@ export const OPERATOR = {
   /** 시행일 = 첫 공개일 (YYYY-MM-DD) */
   effectiveDate: '2026-12-10' as string | undefined,
   /** 처리방침을 마지막으로 바꾼 날 (YYYY-MM-DD). 바꾼 내용은 처리방침 10번 변경 이력 */
-  privacyRevisedDate: '2026-12-24',
+  privacyRevisedDate: '2026-12-25',
+  /**
+   * 알림 기능 시행일 (처리방침 10번: 바뀌면 7일 전부터 알림). 배포일 + 7일 이후로 잡고,
+   * 운영 서버에 VAPID 키는 이 날 이후에 넣음 (키가 없으면 알림 기능이 꺼져 있음, web-push.md)
+   */
+  pushEffectiveDate: '2027-01-01',
 }
