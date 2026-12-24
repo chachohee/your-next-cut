@@ -1,0 +1,24 @@
+# 다음 컷은 네가 — 로봇 출입 안내 (security.md 17번, 2026-12-25)
+# 규칙을 지키는 로봇만 따름. 막는 장치가 아니라 안내문
+
+# SEO 분석 업체 로봇: 검색 노출과 상관없이 자원만 씀 → 전부 막음
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: BLEXBot
+User-agent: DataForSeoBot
+# 한국어 서비스라 중국 검색엔진은 쓸모없음
+User-agent: Baiduspider
+User-agent: Baiduspider-render
+Disallow: /
+
+# 그 밖(구글·네이버·다음 등): 홈·작품·약관만. 방문자마다 다른 개인 화면과 API는 막음
+User-agent: *
+Disallow: /me
+Disallow: /sessions/
+Disallow: /endings
+Disallow: /login
+Disallow: /signup
+Disallow: /admin
+Disallow: /api/

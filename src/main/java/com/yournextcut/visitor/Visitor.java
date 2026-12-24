@@ -40,6 +40,10 @@ public class Visitor implements Persistable<UUID> {
 
     private LocalDateTime firstSeenAt;
 
+    /** 만들 때 User-Agent로 본 로봇 여부 (V15). 운영 지표에서 뺌 */
+    @Column(name = "is_bot")
+    private boolean bot;
+
     @Transient
     @Getter(AccessLevel.NONE)
     private boolean isNew = true;
@@ -55,6 +59,14 @@ public class Visitor implements Persistable<UUID> {
     /** 새 방문자 발급: UUID를 서버에서 만듦 */
     public static Visitor create(String utmSource, String utmMedium, String utmCampaign, LocalDateTime now) {
         return new Visitor(UUID.randomUUID(), utmSource, utmMedium, utmCampaign, now);
+    }
+
+    /** 방문자 발급 API: 로봇 여부를 같이 저장 */
+    public static Visitor create(String utmSource, String utmMedium, String utmCampaign, boolean bot,
+                                 LocalDateTime now) {
+        Visitor visitor = create(utmSource, utmMedium, utmCampaign, now);
+        visitor.bot = bot;
+        return visitor;
     }
 
     @Override

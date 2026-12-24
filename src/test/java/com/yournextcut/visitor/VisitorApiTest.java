@@ -42,6 +42,24 @@ class VisitorApiTest {
     }
 
     @Test
+    void 로봇이_만든_방문자는_표시한다_User_Agent는_저장하지_않는다() throws Exception {
+        UUID bot = issue("Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)");
+        UUID person = issue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 "
+                + "(KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1");
+
+        assertThat(visitorRepository.findById(bot).orElseThrow().isBot()).isTrue();
+        assertThat(visitorRepository.findById(person).orElseThrow().isBot()).isFalse();
+    }
+
+    private UUID issue(String userAgent) throws Exception {
+        MvcTestResult result = mvc.post().uri("/api/visitors").header("User-Agent", userAgent)
+                .contentType(MediaType.APPLICATION_JSON).content("{}").exchange();
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        String body = result.getResponse().getContentAsString();
+        return UUID.fromString(body.replaceAll(".*\"visitorId\":\"([^\"]+)\".*", "$1"));
+    }
+
+    @Test
     void 직접_접속이면_UTM_없이_발급한다() {
         assertThat(mvc.post().uri("/api/visitors").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .hasStatus(HttpStatus.CREATED)
