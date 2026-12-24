@@ -40,6 +40,10 @@ export function MembersPage() {
           문의한 회원이 알려 준 회원번호(내 계정 › 로그인·동의 내역)로 찾아요. 누가 언제 어느 회원을 봤는지 수정 이력에
           남아요. 카카오·Google 식별값은 문의 처리에 쓰지 않아 보여 주지 않아요.
         </p>
+        <p className="t-caption">
+          <strong>회원번호만으로는 본인 확인이 안 돼요.</strong> 문의 내용(로그인 방식, 날짜)과 맞는지 확인하고, 계정
+          정보는 답장에 적지 말고 앱의 내 계정에서 확인하도록 안내해 주세요.
+        </p>
       </header>
 
       <form className="admin-inline-form" onSubmit={search} role="search">
