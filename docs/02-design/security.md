@@ -172,3 +172,11 @@
   - 남의 구독 설정 보기·바꾸기: 조회는 이 방문자의 구독일 때만(아니면 404). 주소는 브라우저만 아는 긴 랜덤 값이라 추측 불가
 - **검증**: 메타데이터 주소·http·비슷한 호스트·사용자 정보 주소·다른 포트 → 거절 (✅ `PushEndpointPolicyTest`), API로 저장 시도 → 400이고 저장 안 됨, 다른 방문자 조회 → 404, 관리자 url `//evil.com`·`https://…`·`javascript:` → 400, `PUSH_SEND` 없으면 403 (✅ `PushApiTest`)
 - **같이 확인한 것**: 내용 암호화가 RFC 8291 부록 A 값과 바이트까지 같음 (✅ `WebPushCryptoTest`), VAPID 서명이 공개 키로 검증됨 (✅ `VapidSignerTest`)
+
+## 17. 로봇이 개인 화면 열고 다니기 🔧
+- **노리는 곳**: 검색·SEO 로봇과 수집 프로그램이 화면을 실행하며 `/me`, `/me/records`처럼 방문자마다 다른 화면까지 엶. 개인정보가 새지는 않지만(로봇은 자기 방문자의 빈 화면만 봄) 방문자가 쌓이고 운영 지표가 부풀려짐 (2026-12-25 접속 기록에서 Googlebot·AhrefsBot·Baiduspider 확인)
+- **막는 방법**
+  - `robots.txt` (`frontend/public/robots.txt`): 검색 로봇은 홈·작품·약관만, 개인 화면(`/me`, `/sessions/`, `/endings`, 로그인)과 `/api/`는 막음. SEO 분석 로봇(Ahrefs·Semrush 등)과 바이두는 전부 막음
+  - 규칙을 안 지키는 로봇은 막지 못함 → 방문자를 만들 때 이름을 밝힌 로봇이면 `visitor.is_bot`으로 표시해 지표에서 뺌 ([api.md](api.md) 3.1, `BotUserAgent`)
+- **검증**: 운영 로그의 로봇 User-Agent 4종 + 네이버·미리보기·자동화 도구 → 로봇, 아이폰·안드로이드·PC 브라우저·카카오톡·인스타그램 앱 안 브라우저·이름에 bot이 든 휴대폰(CUBOT) → 사람 (✅ `BotUserAgentTest`), API로 만든 방문자의 표시 (✅ `VisitorApiTest`)
+- **남는 위험**: 사람 브라우저처럼 꾸민 수집 프로그램(12-16에 IP 2개가 같은 브라우저 정보로 동시에 들어온 것)은 못 거름. 많아지면 Cloudflare 봇 차단을 검토
