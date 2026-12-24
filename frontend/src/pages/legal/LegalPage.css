@@ -72,3 +72,58 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* 긴 주소·이메일이 칸을 넓혀 다른 칸이 한 글자 폭으로 줄지 않게 */
+.legal-page__body td {
+  overflow-wrap: anywhere;
+}
+
+/*
+ * 칸이 많은 표(처리방침 5번): 줄 하나를 카드처럼 세로로 쌓고, 칸 이름을 각 값 앞에 붙임.
+ * 화면은 PC에서도 가운데 좁은 칸(약 430px)이라 화면 폭과 상관없이 항상 쌓음.
+ * display를 바꾸면 Safari가 표 의미를 잃어 화면 낭독기용으로 role을 적어 둠 (PrivacyPage.tsx)
+ */
+.legal-table--stack thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.legal-table--stack,
+.legal-table--stack tbody,
+.legal-table--stack tr,
+.legal-table--stack td {
+  display: block;
+  width: 100%;
+}
+
+.legal-table--stack tr {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.legal-table--stack tr + tr {
+  margin-top: var(--space-12);
+}
+
+.legal-page__body .legal-table--stack td {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.legal-page__body .legal-table--stack td:first-child {
+  border-top: 0;
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.legal-table--stack td:not(:first-child)::before {
+  content: attr(data-label);
+  display: block;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
