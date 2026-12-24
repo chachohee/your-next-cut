@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { fetchAccount, PROVIDER_NAME } from '../api/auth'
 import { ApiError } from '../api/client'
+import { unsubscribeBrowserOnly } from '../api/push'
 import { eraseMyRecords } from '../api/visitor'
 import { useApi } from '../hooks/useApi'
 import './EraseRecordsSheet.css'
@@ -46,6 +47,7 @@ export function EraseRecordsSheet({ backTo = '/' }: { backTo?: string }) {
     setStatus('erasing')
     try {
       await eraseMyRecords()
+      await unsubscribeBrowserOnly() // 서버의 알림 구독도 같이 지워짐 (web-push.md 3장)
       setStatus('done')
     } catch (error) {
       setStatus(error instanceof ApiError && error.code === 'SOCIAL_UNLINK_FAILED' ? 'unlinkFailed' : 'failed')

@@ -5,6 +5,7 @@ import { fetchPlays, type PlayHistory } from '../api/library'
 import type { StorySummary } from '../api/types'
 import { SceneFrame } from '../components/SceneFrame'
 import { AccountBox } from '../components/AccountBox'
+import { PushPrompt } from '../components/PushPrompt'
 import { SiteFooter } from '../components/SiteFooter'
 import { genreLabel, pad } from '../format'
 import { useApi } from '../hooks/useApi'
@@ -192,6 +193,7 @@ export function HomePage() {
       <main className="home-content">
         {/* 장르를 고른 중이면 목록에 집중 (이어보기는 '전체'에서만) */}
         {unfinished && !selected && <ContinueCard play={unfinished} />}
+        {!selected && <PushPrompt variant="banner" />}
         <section aria-labelledby="now-playing">
           <div className="section-head">
             <h2 id="now-playing" className="t-label">

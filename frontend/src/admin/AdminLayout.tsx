@@ -138,6 +138,13 @@ function Sidebar({ me, reloadKey }: { me: AdminMe; reloadKey: number }) {
             </NavLink>
           </li>
         )}
+        {me.permissions.includes('PUSH_SEND') && (
+          <li>
+            <NavLink to="/admin/push" className="admin-nav-item">
+              알림 보내기
+            </NavLink>
+          </li>
+        )}
       </ul>
 
       {me.root && (

@@ -60,3 +60,38 @@ self.addEventListener('fetch', (event) => {
     )
   }
 })
+
+// 웹 푸시 알림 (docs/02-design/web-push.md). 서버가 브라우저 키로 암호화해 보낸 내용을 브라우저가 풀어서 줌
+// 내용: {title, body, url, tag}. 같은 종류(tag)는 새 알림이 앞 알림을 바꿈
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    // 형식이 틀려도 알림은 띄움 (userVisibleOnly: 받은 푸시는 반드시 보여야 함)
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || '다음 컷은 네가', {
+      body: data.body || '',
+      icon: '/pwa-192.png',
+      badge: '/pwa-192.png',
+      tag: data.tag,
+      lang: 'ko',
+      data: { url: data.url },
+    }),
+  )
+})
+
+// 알림을 누르면: 우리 사이트 경로만 엶. 이미 열린 창이 있으면 그 창으로
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = new URL(event.notification.data?.url || '/', self.location.origin)
+  const url = target.origin === self.location.origin ? target.href : self.location.origin + '/'
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin)
+      if (open) return open.focus().then(() => open.navigate(url))
+      return self.clients.openWindow(url)
+    }),
+  )
+})

@@ -25,7 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
         "app.admin.username=" + AdminTestAccount.USERNAME,
         "app.admin.password-hash=" + AdminTestAccount.PASSWORD_HASH,
         // 카카오 연결 해제 웹훅이 확인하는 어드민 키 (실제 카카오 호출은 테스트마다 KakaoUnlinkClient를 가짜로 바꿈)
-        "app.kakao.admin-key=" + IntegrationTest.KAKAO_ADMIN_KEY
+        "app.kakao.admin-key=" + IntegrationTest.KAKAO_ADMIN_KEY,
+        // 웹 푸시: 테스트 전용 VAPID 키 (운영 키 아님). 실제 전송은 테스트마다 PushGateway를 가짜로 바꿈
+        "app.push.vapid-public-key=" + IntegrationTest.VAPID_PUBLIC_KEY,
+        "app.push.vapid-private-key=" + IntegrationTest.VAPID_PRIVATE_KEY
 })
 @AutoConfigureMockMvc
 @Transactional
@@ -33,4 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 public @interface IntegrationTest {
 
     String KAKAO_ADMIN_KEY = "test-kakao-admin-key";
+    String VAPID_PUBLIC_KEY = "BPArjZ55fKDgZdu8s5gUzHYa5nOK5kybL5eLA8-a3539Vkhtv8Mhv9tAqIgQIQDoCPIFN0vC462zxkBQab0_L8k";
+    // 테스트에서만 쓰려고 만든 키 (운영 키 아님, 운영은 환경 변수 VAPID_PRIVATE_KEY)
+    String VAPID_PRIVATE_KEY = "AI98C3RYwAjdcwf8TOKScDARvEsf2uUZ7XPv9k52f1Y"; // gitleaks:allow
 }

@@ -9,6 +9,7 @@ import { GenresPage } from './GenresPage'
 import { LoginPage } from './LoginPage'
 import { MembersPage } from './MembersPage'
 import { PasswordPage } from './PasswordPage'
+import { PushPage } from './PushPage'
 import { StoryEditRoute } from './StoryEditPage'
 
 /** /admin/* 화면. 사용자 화면과 따로 불러옴 (App.tsx의 lazy) */
@@ -22,6 +23,7 @@ export default function AdminRoutes() {
         <Route path="stories/:storyId" element={<StoryEditRoute />} />
         <Route path="genres" element={<GenresPage />} />
         <Route path="members" element={<MembersPage />} />
+        <Route path="push" element={<PushPage />} />
         <Route path="episodes/:episodeId" element={<EpisodeEditorPage />} />
         <Route path="episodes/:episodeId/preview" element={<PreviewPage />} />
         <Route path="password" element={<PasswordPage />} />

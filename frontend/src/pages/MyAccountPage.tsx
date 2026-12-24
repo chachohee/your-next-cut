@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { fetchAccount, logout, PROVIDER_NAME, type Account } from '../api/auth'
 import { attend, fetchAttendance, type Attendance } from '../api/attendance'
 import { ApiError } from '../api/client'
+import { forgetPushOnThisDevice } from '../api/push'
 import { fetchPoints } from '../api/points'
 import { PopNumber } from '../components/PopNumber'
 import { SiteFooter } from '../components/SiteFooter'
@@ -31,7 +32,8 @@ function LogoutControl() {
         <button
           type="button"
           className="btn btn--primary btn--plain"
-          onClick={() => {
+          onClick={async () => {
+            await forgetPushOnThisDevice() // 다음에 이 기기를 쓰는 사람이 회원의 알림을 받지 않게
             logout()
             window.location.replace('/')
           }}
