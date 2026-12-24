@@ -16,6 +16,8 @@ export type LoginResult = { visitorId: string; newMember: boolean; mergedSession
 /** 3.15 내 계정. 회원이 아니면 linked=false이고 나머지는 null */
 export type Account = {
   linked: boolean
+  /** 문의할 때 알려 주는 회원번호 (관리자가 회원을 찾는 값) */
+  memberId: number | null
   provider: Provider | null
   joinedAt: string | null
   lastLoginAt: string | null

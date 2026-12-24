@@ -5,6 +5,7 @@ import type {
   AdminEpisodeItem,
   AdminGenre,
   AdminMe,
+  AdminMember,
   AdminPermission,
   AdminStoryDetail,
   AdminStorySummary,
@@ -165,6 +166,9 @@ export const changeAccountPermissions = (id: number, permissions: AdminPermissio
   adminApi<void>('PUT', `/accounts/${id}/permissions`, { permissions })
 export const resetAccountPassword = (id: number) =>
   adminApi<{ temporaryPassword: string }>('POST', `/accounts/${id}/password-reset`)
+
+/** 회원 조회 (api.md 4.0-5). 조회도 수정 이력에 남음 */
+export const fetchMember = (id: number) => adminApi<AdminMember>('GET', `/members/${id}`)
 
 export function fetchAuditLogs(actor: string, beforeId: number | null) {
   const params = new URLSearchParams({ size: '50' })

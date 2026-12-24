@@ -21,6 +21,13 @@
   line-height: 1.45;
 }
 
+.legal-page__body h3 {
+  margin-top: var(--space-12);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .legal-page__body p,
 .legal-page__body li,
 .legal-page__body td,

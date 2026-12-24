@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
+import org.springframework.web.util.UrlPathHelper;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -24,6 +25,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 관리자 수정 이력 (api.md 4.0-4, Notion T-14). 관리자 API의 바꾸는 요청을 성공·실패 모두 남김.
+ * 회원 조회(`/api/admin/members/**`)는 개인정보를 보는 일이라 조회(GET)도 남김: 누가 언제 어느 회원을 봤는지 (4.0-5).
  * 기능마다 기록 코드를 넣지 않고 여기 한 곳에서 남겨서, API가 늘어나도 빠지지 않음.
  *
  * <p>Spring Security보다 <b>바깥</b>에 둠(SecurityConfig의 필터 순서): 권한·CSRF로 거절된 요청도 기록하려고.
@@ -39,7 +41,10 @@ public class AdminAuditFilter extends OncePerRequestFilter {
     private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
     private static final Set<String> SECRET_FIELDS = Set.of("password", "currentPassword", "newPassword");
     private static final String LOGIN_PATH = "/api/admin/login";
+    /** 조회도 남기는 주소: 개인정보 조회 기록 */
+    private static final String PERSONAL_DATA_PATH = "/api/admin/members"; // 남는 쪽으로 넓게: /members, /members/**
     private static final String MASK = "***";
+    private static final UrlPathHelper PATH_HELPER = new UrlPathHelper();
 
     private final AdminAuditLogRepository auditLogRepository;
     private final AdminAuthenticationProvider authenticationProvider;
@@ -54,7 +59,12 @@ public class AdminAuditFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/admin/") || READ_METHODS.contains(request.getMethod());
+        // 인코딩된 주소(%6Dembers)로 피해 가지 않게, 권한 규칙과 같이 디코딩한 경로로 판단
+        String path = PATH_HELPER.getPathWithinApplication(request);
+        if (!path.startsWith("/api/admin/")) {
+            return true;
+        }
+        return READ_METHODS.contains(request.getMethod()) && !path.startsWith(PERSONAL_DATA_PATH);
     }
 
     @Override

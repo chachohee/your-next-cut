@@ -5,7 +5,9 @@ public enum AdminPermission {
     STORY_EDIT,
     EPISODE_PUBLISH,
     GENRE_MANAGE,
-    METRICS_VIEW;
+    METRICS_VIEW,
+    /** 회원 조회 (문의 처리). 조회도 수정 이력에 남음 (api.md 4.0-5) */
+    MEMBER_VIEW;
 
     /** Spring Security 권한 이름 */
     public String authority() {
