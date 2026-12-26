@@ -1,0 +1,46 @@
+/* 창·카드 모양은 출석 축하 창(AttendanceCelebration.css)과 같이 씀 */
+.attendance-promo__amount {
+  color: var(--accent);
+}
+
+/* 출석 칸 미리보기: 7일째에 보상이 있다는 걸 그림으로 */
+.attendance-promo__week {
+  display: flex;
+  align-self: stretch;
+  gap: 5px;
+  margin: var(--space-12) 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.attendance-promo__week li {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.attendance-promo__week .is-reward {
+  flex: 1.6;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
+}
+
+.attendance-promo__actions {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: var(--space-8);
+  margin: var(--space-12) 0 var(--space-4);
+}
+
+/* 좁은 카드라 한글이 낱말 중간에서 끊기지 않게 */
+[aria-labelledby='attendance-promo-title'] .reward-dialog__card {
+  word-break: keep-all;
+}
