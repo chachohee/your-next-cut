@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { recordVisit } from './api/events'
+import { AttendancePromo } from './components/AttendancePromo'
 import { HomePage } from './pages/HomePage'
 import { LoginCompletePage } from './pages/auth/LoginCompletePage'
 import { LoginPage } from './pages/auth/LoginPage'
@@ -38,7 +39,16 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      {/* 출석 안내 창은 홈 화면에서만: HomePage 안에 넣으면 '내 기록 지우기' 시트(/me/records) 위에도 뜸 */}
+      <Route
+        path="/"
+        element={
+          <>
+            <HomePage />
+            <AttendancePromo />
+          </>
+        }
+      />
       <Route path="/stories/:storyId" element={<StoryDetailPage />} />
       <Route path="/sessions/:sessionId" element={<PlayPage />} />
       <Route path="/endings" element={<EndingCollectionPage />} />
