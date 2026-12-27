@@ -35,6 +35,8 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    # HTML에만 붙음: js·css와 그림 서버를 미리 알림 (Cloudflare Early Hints). 값은 빌드 때 만든 preload.conf (preload-conf.mjs)
+    add_header Link $preload_link;
 
     # 한도를 넘으면 429. 화면이 다른 에러처럼 읽도록 API와 같은 ProblemDetail + code로 응답 (api.md 1장)
     limit_req_status 429;
