@@ -54,30 +54,8 @@ jobs:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
           SSH="ssh -i $HOME/.ssh/deploy -o StrictHostKeyChecking=yes"
-          scp -i ~/.ssh/deploy images.tar.gz deploy/compose.yaml deploy/backup.sh "$TARGET:your-next-cut/"
-          $SSH "$TARGET" "TAG=$TAG bash -s" <<'REMOTE'
-          set -euo pipefail
-          cd ~/your-next-cut
-          gunzip -c images.tar.gz | docker load && rm images.tar.gz
-          chmod +x backup.sh
-          # 이번 버전으로 교체 (Flyway 마이그레이션은 Spring이 뜰 때 실행). 되돌릴 때는 deploy.md의 "되돌리기"
-          # 이 뒤의 compose 명령(exec·logs)도 같은 값이 필요 (없으면 compose 파일을 못 읽음)
-          export IMAGE_TAG=$TAG
-          docker compose up -d --remove-orphans
-          echo "$TAG" > current-tag
-          # Spring이 뜰 때까지 nginx 컨테이너 안에서 API를 불러 봄 (최대 3분)
-          for i in $(seq 1 36); do
-            if docker compose exec -T web wget -qO /dev/null http://api:8080/api/genres; then
-              echo "배포 완료: $TAG"
-              # 되돌리기용으로 최근 3개 버전만 남기고 지움
-              for repo in your-next-cut-api your-next-cut-web; do
-                docker images "$repo" --format '{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}' | sort -r | tail -n +4 | cut -f2 | xargs -r docker rmi
-              done
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "API가 3분 안에 뜨지 않음" >&2
-          docker compose logs --tail 100 api >&2
-          exit 1
-          REMOTE
+          # 새 파일은 incoming/에 먼저 올림: 교체 전까지 떠 있는 버전의 compose.yaml을 건드리지 않음
+          $SSH "$TARGET" "mkdir -p your-next-cut/incoming"
+          scp -i ~/.ssh/deploy images.tar.gz deploy/compose.yaml deploy/backup.sh deploy/deploy.sh "$TARGET:your-next-cut/incoming/"
+          # 교체 → 확인 → 안 뜨면 이전 버전으로 되돌리고 실패로 끝남 (deploy.md "배포 실패 때 자동 되돌리기")
+          $SSH "$TARGET" "bash your-next-cut/incoming/deploy.sh $TAG"
