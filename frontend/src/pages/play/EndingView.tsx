@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { AttendanceHint } from '../../components/AttendanceHint'
 import { PushPrompt } from '../../components/PushPrompt'
 import { ApiError } from '../../api/client'
 import { startSession } from '../../api/play'
@@ -161,6 +162,8 @@ export function EndingView({ episode, scene, ending }: Props) {
             }}
           />
         )}
+        {/* 단편은 회차 결말이 아니라 나오지 않음 */}
+        {ending.episodeEnd && episode.episodeNo === 1 && <AttendanceHint />}
         {/* 다 본 직후가 다음 작품 알림을 받고 싶은 때 (web-push.md 6장) */}
         <PushPrompt variant="card" />
       </main>
