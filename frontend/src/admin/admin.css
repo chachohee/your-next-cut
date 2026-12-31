@@ -1150,3 +1150,38 @@
 .admin-pre {
   white-space: pre-line;
 }
+
+/* 띄어쓰기 없는 긴 값(IPv6 주소, API 주소)이 표 밖으로 나가지 않게 */
+.admin-break {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 2단계 인증 ---------- */
+.admin-login__switch {
+  align-self: center;
+  padding: var(--space-8);
+  background: none;
+  border: 0;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.admin-qr {
+  align-self: center;
+  width: 220px;
+  height: 220px;
+}
+
+.admin-two-factor__secret {
+  overflow-wrap: anywhere;
+}
+
+.admin-recovery-codes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-8);
+}

@@ -123,6 +123,9 @@ gh release create v1.0.1 --target main --generate-notes
 - **복원**: API를 멈추고(`docker compose stop api`) →
   `gunzip -c backups/(파일).sql.gz | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" your_next_cut'` → `docker compose start api`
   - 서버가 사라졌으면 새 서버에서 R2의 `backups/` 파일을 받아 같은 방법으로 (덤프에 테이블 삭제·생성이 들어 있음)
+- **환경 변수 넣기** (예: VAPID 키, `ADMIN_TWO_FACTOR_KEY`): 서버의 `~/your-next-cut/.env`를 고친 뒤 `docker compose up -d api` (`restart`는 새 값을 읽지 않음). API가 다시 뜨는 약 20초 동안 접속이 끊기고 관리자 로그인이 풀림
+- **루트가 2단계 인증을 못 할 때** (휴대폰과 복구 코드를 모두 잃음): 서버에서
+  `docker compose exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" your_next_cut -e "DELETE FROM admin_two_factor WHERE username = \"(루트 아이디)\""'` → 비밀번호만으로 로그인해 다시 켬. 다른 관리자는 루트가 관리자 계정 화면에서 초기화
 - **서버를 잃었을 때**: 데이터는 R2 `backups/`로 되살림. 새 Lightsail 서버 → 이 문서 3·4번 → 복원
 
 ## 로컬에서 확인하는 법

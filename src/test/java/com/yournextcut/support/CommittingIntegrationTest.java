@@ -21,7 +21,8 @@ import org.springframework.context.annotation.Import;
         "app.stat.scheduler.enabled=false",
         "app.retention.scheduler.enabled=false",
         "app.admin.username=" + AdminTestAccount.USERNAME,
-        "app.admin.password-hash=" + AdminTestAccount.PASSWORD_HASH
+        "app.admin.password-hash=" + AdminTestAccount.PASSWORD_HASH,
+        "app.admin.two-factor-key=" + AdminTestAccount.TWO_FACTOR_KEY
 })
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, QueryCounter.class})

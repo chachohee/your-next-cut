@@ -88,7 +88,7 @@ public class SecurityConfig {
         http
                 // 권한 표: api.md 4.0-3. 위에서부터 처음 맞는 규칙 하나만 적용
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/admin/csrf", "/api/admin/login").permitAll()
+                        .requestMatchers("/api/admin/csrf", "/api/admin/login", "/api/admin/login/2fa").permitAll()
                         // 계정 관리·수정 이력: 조회도 루트만
                         .requestMatchers("/api/admin/accounts/**", "/api/admin/audit-logs/**").hasAuthority(ROOT)
                         // 회원 조회: 개인정보라 조회지만 권한 필요 (조회도 수정 이력에 남음)

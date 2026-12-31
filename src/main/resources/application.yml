@@ -47,6 +47,8 @@ app:
     # 관리자 계정 1개 (security.md 1번). 비밀번호는 평문이 아니라 BCrypt 해시를 넣음. 비어 있으면 아무도 로그인 못 함
     username: ${ADMIN_USERNAME:}
     password-hash: ${ADMIN_PASSWORD_HASH:}
+    # 2단계 인증 비밀값을 암호화하는 키 (openssl rand -base64 32). 비어 있으면 2단계 인증을 켤 수 없음
+    two-factor-key: ${ADMIN_TWO_FACTOR_KEY:}
   media:
     # 미디어 key 앞에 붙일 공개 주소 (1단계 R2에 연결한 도메인, 2단계 CloudFront). 배포 환경에서는 MEDIA_BASE_URL로 주입
     base-url: ${MEDIA_BASE_URL:http://localhost:8080/media}
