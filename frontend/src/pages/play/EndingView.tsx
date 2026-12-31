@@ -4,6 +4,7 @@ import { PushPrompt } from '../../components/PushPrompt'
 import { ApiError } from '../../api/client'
 import { startSession } from '../../api/play'
 import type { Ending, PlayEpisode, Scene } from '../../api/types'
+import { UnlockEpisodeDialog } from '../../components/UnlockEpisodeDialog'
 import { SceneFrame } from '../../components/SceneFrame'
 import { pad } from '../../format'
 import { themeOf } from '../../theme'
@@ -24,7 +25,7 @@ type Props = {
 
 /** 다음 화 시작이 막힌 이유 (서버 code) → 안내 문구 */
 const START_ERROR: Record<string, string> = {
-  EPISODE_NOT_PURCHASED: '유료 회차예요. 결제는 준비 중이에요.',
+  EPISODE_NOT_PURCHASED: '포인트로 열어야 볼 수 있어요.',
   PREVIOUS_EPISODE_NOT_FINISHED: '앞 화를 끝내야 이어서 볼 수 있어요.',
 }
 
@@ -35,6 +36,8 @@ export function EndingView({ episode, scene, ending }: Props) {
   // 누른 버튼만 "시작하는 중…"으로 (다시 하기·다음 화). 하나를 누르면 둘 다 막음
   const [starting, setStarting] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const [unlocking, setUnlocking] = useState(false)
+  const [unlocked, setUnlocked] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const verdict = ending.result ? VERDICT[ending.result] : null
 
@@ -43,6 +46,7 @@ export function EndingView({ episode, scene, ending }: Props) {
   }, [])
 
   const next = ending.episodeEnd ? ending.nextEpisode : null
+  const nextLocked = next && !next.free && !next.purchased && !unlocked
 
   // 다시 하기는 처음부터 새 세션 (wireframe v0.2). 모든 세션이 선택을 끝까지 기록해 완주율 계산이 단순.
   // 다음 화도 같은 방식: 시작 장면은 서버가 방금 끝낸 결말로 정함
@@ -108,14 +112,21 @@ export function EndingView({ episode, scene, ending }: Props) {
         <div className="ending-panel__cta">
           {ending.episodeEnd ? (
             // 회차 결말은 도감에 들어가지 않아 도감 대신 다음 화로
-            next?.free ? (
-              <button type="button" className="btn btn--primary" onClick={() => start(next.id)} disabled={starting !== null}>
-                {starting === next.id ? '시작하는 중…' : `${next.episodeNo}화 이어서 보기`}
+            next ? (
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => (nextLocked ? setUnlocking(true) : start(next.id))}
+                disabled={starting !== null}
+              >
+                {starting === next.id
+                  ? '시작하는 중…'
+                  : nextLocked
+                    ? `${next.episodeNo}화 열기 · ${next.pointPrice}P`
+                    : `${next.episodeNo}화 이어서 보기`}
               </button>
             ) : (
-              <p className="t-caption muted ending-panel__next">
-                {next ? `${next.episodeNo}화는 유료예요. 결제는 준비 중이에요.` : '다음 화는 준비 중이에요.'}
-              </p>
+              <p className="t-caption muted ending-panel__next">다음 화는 준비 중이에요.</p>
             )
           ) : (
             <Link to={`/endings?story=${episode.storyId}`} className="btn btn--primary">
@@ -136,6 +147,19 @@ export function EndingView({ episode, scene, ending }: Props) {
             </p>
           )}
         </div>
+        {unlocking && next && (
+          <UnlockEpisodeDialog
+            storyId={episode.storyId}
+            episode={next}
+            price={next.pointPrice ?? 0}
+            onClose={() => setUnlocking(false)}
+            onUnlocked={() => {
+              setUnlocked(true)
+              setUnlocking(false)
+              void start(next.id)
+            }}
+          />
+        )}
         {/* 다 본 직후가 다음 작품 알림을 받고 싶은 때 (web-push.md 6장) */}
         <PushPrompt variant="card" />
       </main>

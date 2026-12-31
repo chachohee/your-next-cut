@@ -57,7 +57,7 @@ public record SceneResponse(
             boolean isNew, int reachedPercent, boolean episodeEnd, @Nullable NextEpisode nextEpisode) {
     }
 
-    /** free: 무료 회차인지 (유료면 결제 준비 중이라 화면이 시작 버튼 대신 안내) */
-    public record NextEpisode(Long id, int episodeNo, boolean free) {
+    /** free: 무료 회차인지. pointPrice: 여는 데 드는 포인트(무료면 null). purchased: 내가 이미 연 유료 회차인지 */
+    public record NextEpisode(Long id, int episodeNo, boolean free, @Nullable Integer pointPrice, boolean purchased) {
     }
 }

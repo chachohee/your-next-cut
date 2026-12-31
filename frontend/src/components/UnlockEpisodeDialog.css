@@ -1,0 +1,38 @@
+/* 창·카드 모양은 출석 축하 창(AttendanceCelebration.css)과 같이 씀 */
+.unlock-dialog {
+  gap: var(--space-12);
+  word-break: keep-all;
+}
+
+.unlock-dialog .btn {
+  align-self: stretch;
+}
+
+.unlock-dialog__price {
+  color: var(--accent);
+}
+
+.unlock-dialog__sum {
+  align-self: stretch;
+  margin: 0;
+}
+
+.unlock-dialog__sum > div {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-8) 0;
+}
+
+.unlock-dialog__sum dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+.unlock-dialog__sum .is-total {
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.unlock-dialog__error {
+  color: var(--accent);
+}

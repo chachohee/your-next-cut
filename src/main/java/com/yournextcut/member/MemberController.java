@@ -82,6 +82,8 @@ public class MemberController {
                     .orElseThrow(() -> e);
         }
         session.removeAttribute(MemberSession.PENDING_SIGNUP);
+        session.setAttribute(MemberSession.MEMBER_ID,
+                memberRepository.findByVisitorId(result.visitorId()).orElseThrow().getId());
         return result;
     }
 
