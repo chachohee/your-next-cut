@@ -264,6 +264,8 @@ erDiagram
 - 루트는 환경 변수라 테이블에 없음. `admin_audit_log.admin_id`는 FK를 걸지 않음(루트·로그인 실패는 NULL, 계정은 지우지 않으므로 끊긴 참조가 생기지 않음). 아이디가 바뀌지 않아 `actor_username`으로도 찾을 수 있음
 - 이력은 추가만 하고 수정·삭제 API가 없음. 오래된 기록은 1년에 한 번 S3로 옮기고 지움, S3에서 5년 뒤 자동 삭제 ([api.md](api.md) 4.0-4)
 
+- 2단계 인증(V17): `admin_two_factor`(행이 있으면 켜진 것, 암호화한 비밀값, 마지막으로 쓴 30초 칸)와 `admin_recovery_code`(해시, 쓴 시각). 루트가 `admin_account`에 없어서 `admin_id` 대신 `username`으로 묶음 (아이디는 바뀌지 않음)
+
 ### 공개 후 수정 규칙
 - 회차가 공개(PUBLISHED)되면 **문구와 미디어만 수정** 가능: 대사, 선택지 문구, 장면 요약, 엔딩 제목·힌트, 미디어
 - 장면·선택지 추가/삭제, 선택지 연결 대상(`to_scene_id`)·순서 변경, 시작 장면 변경, 장면 번호·자동 진행·엔딩 여부·판정·숨김 변경은 막음 (API 409 `EPISODE_PUBLISHED`, [api.md](api.md) 4.1 표)
@@ -341,6 +343,8 @@ erDiagram
 | `member` | UNIQUE `(visitor_id)` | 대표 방문자 하나에 회원 하나, 내 계정 조회 |
 | `story_bookmark` | PK `(visitor_id, story_id)` | 같은 작품은 한 번만, 내 보관함 조회 |
 | `story_bookmark` | `(story_id)` | FK |
+| `admin_two_factor` | PK `(username)` + `UPDATE … WHERE last_used_step < ?` | 같은 숫자를 한 번만 |
+| `admin_recovery_code` | PK `(username, code_hash)` + `UPDATE … WHERE used_at IS NULL` | 복구 코드를 한 번만 |
 | `admin_audit_log` | `(actor_username, id)` | 관리자별 이력 (최신순 페이지) |
 
 ### 그래프 검증

@@ -65,6 +65,10 @@ server {
             limit_req zone=admin_login burst=5 nodelay;
             proxy_pass http://api:8080;
         }
+        location = /api/admin/login/2fa {
+            limit_req zone=admin_login burst=5 nodelay;
+            proxy_pass http://api:8080;
+        }
     }
 
     # 빌드 파일은 이름에 내용 해시가 붙어 바뀌면 이름도 바뀜 → 오래 캐시

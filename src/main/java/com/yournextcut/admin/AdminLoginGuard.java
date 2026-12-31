@@ -68,6 +68,17 @@ public class AdminLoginGuard {
         attempts.remove(username);
     }
 
+    /**
+     * 비밀번호는 맞았고 2단계 인증이 남음: 이번 시도만 실패에서 뺌. 기록을 지우지는 않음
+     * (지우면 비밀번호를 아는 사람이 다시 로그인해 가며 6자리 숫자를 끝없이 넣어 볼 수 있음)
+     */
+    public synchronized void cancelAttempt(String username) {
+        Attempts current = attempts.get(username);
+        if (current != null && current.failures > 0) {
+            current.failures--;
+        }
+    }
+
     /** 테스트끼리 잠금 상태가 이어지지 않게 */
     public synchronized void reset() {
         attempts.clear();

@@ -5,6 +5,7 @@ import com.yournextcut.admin.AdminPermission;
 import com.yournextcut.admin.AdminPrincipal;
 import com.yournextcut.admin.account.dto.AdminAccountResponse;
 import com.yournextcut.admin.account.dto.CreatedAdminAccountResponse;
+import com.yournextcut.admin.twofactor.AdminTwoFactorService;
 import com.yournextcut.global.error.BusinessException;
 import com.yournextcut.global.error.ErrorCode;
 import java.nio.charset.StandardCharsets;
@@ -37,10 +38,13 @@ public class AdminAccountService {
     private final AdminAccountRepository accountRepository;
     private final AdminAuthenticationProvider authenticationProvider;
     private final PasswordEncoder passwordEncoder;
+    private final AdminTwoFactorService twoFactorService;
 
     @Transactional(readOnly = true)
     public List<AdminAccountResponse> findAll() {
-        return accountRepository.findAllWithPermissions().stream().map(AdminAccountResponse::from).toList();
+        Set<String> twoFactor = twoFactorService.enabledUsernames();
+        return accountRepository.findAllWithPermissions().stream()
+                .map(account -> AdminAccountResponse.from(account, twoFactor.contains(account.getUsername()))).toList();
     }
 
     /** 임시 비밀번호는 응답에 한 번만. DB에는 해시만 */
@@ -55,7 +59,7 @@ public class AdminAccountService {
         } catch (DataIntegrityViolationException e) { // 같은 아이디를 동시에 만듦: DB 유니크 제약이 막음
             throw new BusinessException(ErrorCode.ADMIN_USERNAME_DUPLICATE);
         }
-        return new CreatedAdminAccountResponse(AdminAccountResponse.from(account), temporaryPassword);
+        return new CreatedAdminAccountResponse(AdminAccountResponse.from(account, false), temporaryPassword);
     }
 
     public void changeEnabled(long id, boolean enabled) {
@@ -72,6 +76,11 @@ public class AdminAccountService {
         String temporaryPassword = temporaryPassword();
         find(id).resetPassword(passwordEncoder.encode(temporaryPassword));
         return temporaryPassword;
+    }
+
+    /** 휴대폰과 복구 코드를 모두 잃어버린 관리자. 비밀번호만으로 들어와 다시 켤 수 있음 */
+    public void resetTwoFactor(long id) {
+        twoFactorService.disable(find(id).getUsername());
     }
 
     /** 본인 비밀번호 변경. 바뀐 세션 버전을 돌려줌 (지금 세션을 새 버전으로 다시 저장하도록) */

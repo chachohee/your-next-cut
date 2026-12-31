@@ -21,6 +21,7 @@ import type {
   InvestigationRequest,
   SceneRequest,
   StoryRequest,
+  TwoFactorSetup,
 } from './types'
 
 /**
@@ -77,11 +78,27 @@ export const fetchMe = () => adminApi<AdminMe>('GET', '/me')
 export const changeMyPassword = (currentPassword: string, newPassword: string) =>
   adminApi<void>('PUT', '/me/password', { currentPassword, newPassword })
 
-export async function login(username: string, password: string) {
+/** @returns true면 비밀번호는 맞았고 2단계 인증이 남음 → loginTwoFactor */
+export async function login(username: string, password: string): Promise<boolean> {
   csrfCache = null // 로그인 전 세션의 토큰
-  await send<void>('POST', '/login', { username, password })
+  const result = await send<{ twoFactorRequired: boolean } | undefined>('POST', '/login', { username, password })
+  if (result?.twoFactorRequired) return true
   csrfCache = null // 로그인하면 서버가 토큰을 새로 만듦
+  return false
 }
+
+export async function loginTwoFactor(oneTimeCode: string) {
+  await send<void>('POST', '/login/2fa', { oneTimeCode })
+  csrfCache = null
+}
+
+// ---------- 2단계 인증 (4.0-7) ----------
+export const setupTwoFactor = (password: string) => adminApi<TwoFactorSetup>('POST', '/me/2fa/setup', { password })
+export const enableTwoFactor = (oneTimeCode: string) =>
+  adminApi<{ recoveryCodes: string[] }>('POST', '/me/2fa/enable', { oneTimeCode })
+export const disableTwoFactor = (password: string, oneTimeCode: string) =>
+  adminApi<void>('POST', '/me/2fa/disable', { password, oneTimeCode })
+export const resetAccountTwoFactor = (id: number) => adminApi<void>('POST', `/accounts/${id}/2fa-reset`)
 
 export async function logout() {
   try {

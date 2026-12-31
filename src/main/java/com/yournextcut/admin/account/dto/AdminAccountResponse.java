@@ -12,12 +12,13 @@ public record AdminAccountResponse(
         boolean enabled,
         List<AdminPermission> permissions,
         boolean passwordChangeRequired,
+        boolean twoFactorEnabled,
         @Nullable LocalDateTime lastLoginAt,
         LocalDateTime createdAt) {
 
-    public static AdminAccountResponse from(AdminAccount account) {
+    public static AdminAccountResponse from(AdminAccount account, boolean twoFactorEnabled) {
         return new AdminAccountResponse(account.getId(), account.getUsername(), account.isEnabled(),
                 List.copyOf(account.permissionSet()), // EnumSet이라 선언 순서
-                account.isPasswordChangeRequired(), account.getLastLoginAt(), account.getCreatedAt());
+                account.isPasswordChangeRequired(), twoFactorEnabled, account.getLastLoginAt(), account.getCreatedAt());
     }
 }

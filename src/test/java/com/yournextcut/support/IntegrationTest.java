@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
         "app.retention.scheduler.enabled=false",
         "app.admin.username=" + AdminTestAccount.USERNAME,
         "app.admin.password-hash=" + AdminTestAccount.PASSWORD_HASH,
+        "app.admin.two-factor-key=" + AdminTestAccount.TWO_FACTOR_KEY,
         // 카카오 연결 해제 웹훅이 확인하는 어드민 키 (실제 카카오 호출은 테스트마다 KakaoUnlinkClient를 가짜로 바꿈)
         "app.kakao.admin-key=" + IntegrationTest.KAKAO_ADMIN_KEY,
         // 웹 푸시: 테스트 전용 VAPID 키 (운영 키 아님). 실제 전송은 테스트마다 PushGateway를 가짜로 바꿈

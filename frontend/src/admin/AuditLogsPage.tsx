@@ -23,7 +23,7 @@ function Row({ entry }: { entry: AuditLogEntry }) {
         {entry.root && <span className="t-label-sm admin-root-badge">ROOT</span>}
       </td>
       <td>
-        <span className="admin-mono">
+        <span className="admin-mono admin-break">
           <strong>{entry.method}</strong> {entry.path}
         </span>
         {entry.requestBody !== null && (
@@ -37,7 +37,7 @@ function Row({ entry }: { entry: AuditLogEntry }) {
       <td>
         <StatusCell status={entry.status} />
       </td>
-      <td className="t-caption muted admin-mono">{entry.ip ?? '—'}</td>
+      <td className="t-caption muted admin-mono admin-break">{entry.ip ?? '—'}</td>
     </tr>
   )
 }
@@ -114,7 +114,7 @@ function AuditLogs() {
         <p className="t-label-sm muted">ROOT</p>
         <h1 className="t-display-md">수정 이력</h1>
         <p className="t-caption muted">
-          관리자가 바꾸려고 한 요청은 성공·실패 모두, 로그인 시도까지 남아요. 비밀번호는 ***로 가려 저장해요. 조회는 남기지
+          관리자가 바꾸려고 한 요청은 성공·실패 모두, 로그인 시도까지 남아요. 비밀번호와 인증 숫자는 ***로 가려 저장해요. 조회는 남기지
           않지만, 회원 조회는 개인정보를 보는 일이라 남겨요.
         </p>
       </header>
