@@ -10,7 +10,7 @@ export const OPERATOR = {
   /** 시행일 = 첫 공개일 (YYYY-MM-DD) */
   effectiveDate: '2026-12-10' as string | undefined,
   /** 처리방침을 마지막으로 바꾼 날 (YYYY-MM-DD). 바꾼 내용은 처리방침 10번 변경 이력 */
-  privacyRevisedDate: '2027-01-01',
+  privacyRevisedDate: '2026-12-31',
   /**
    * 알림 기능 시행일 (처리방침 10번: 바뀌면 7일 전부터 알림). 배포일 + 7일 이후로 잡고,
    * 운영 서버에 VAPID 키는 이 날 이후에 넣음 (키가 없으면 알림 기능이 꺼져 있음, web-push.md)
@@ -20,5 +20,5 @@ export const OPERATOR = {
    * 포인트로 회차 열기 시행일 (처리방침 10번·약관 8번). 배포일 + 7일 이후로 잡고, 배포가 늦어지면 privacyRevisedDate와 같이 미룸.
    * 유료 회차(3화)는 이 날 이후에 공개함 (그 전에는 열 회차가 없어 기록도 생기지 않음)
    */
-  unlockEffectiveDate: '2027-01-08',
+  unlockEffectiveDate: '2027-01-07',
 }
