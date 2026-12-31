@@ -7,6 +7,7 @@ import com.yournextcut.event.EventLogRepository;
 import com.yournextcut.event.EventType;
 import com.yournextcut.stat.EndingStatAggregator;
 import com.yournextcut.story.DialogueLine;
+import com.yournextcut.story.LineEffect;
 import com.yournextcut.story.Episode;
 import com.yournextcut.story.Scene;
 import com.yournextcut.story.Story;
@@ -94,6 +95,21 @@ class PlayApiTest {
                         v -> assertThat(v).asString().endsWith("/scenes/s1-host.m4a"))
                 .hasPathSatisfying("$.scene.dialogue[0].mediaUrl", v -> assertThat(v).isNull())
                 .hasPathSatisfying("$.scene.dialogue[1].audioUrl", v -> assertThat(v).isNull());
+    }
+
+    @Test
+    void 대사_줄에_연출이_있으면_같이_준다() {
+        Scene s1 = em.find(Scene.class, f.s1.getId());
+        s1.changeText("S1 요약", List.of(new DialogueLine(null, "하수구만", null, null, LineEffect.STAMP),
+                new DialogueLine(null, "보통 줄")), null, null);
+        em.flush();
+        em.clear();
+
+        assertThat(start(me))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .hasPathSatisfying("$.scene.dialogue[0].effect", v -> assertThat(v).isEqualTo("STAMP"))
+                .hasPathSatisfying("$.scene.dialogue[1].effect", v -> assertThat(v).isNull());
     }
 
     @Test

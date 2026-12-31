@@ -1,3 +1,4 @@
+import type { LineEffect } from './types'
 /**
  * 플레이 설정: 대사 자동 넘김 켬/끔. 개인정보가 아닌 화면 설정이라 서버에 보내지 않고 이 브라우저에만 둠.
  * 기본은 끔(직접 넘김): 읽는 속도는 사람마다 달라서, 저절로 넘어가는 것은 사용자가 고를 때만 (WCAG 2.2.2)
@@ -41,10 +42,14 @@ export function writeSound(on: boolean) {
   }
 }
 
+/** 그림만 보이는 줄·큰 글자가 머무는 시간 (ms). 읽을 글이 없거나 짧아서 글 길이로 재지 않음 */
+const GLANCE_MS = 1800
+
 /**
  * 자동 넘김 대기 시간(ms): 한국어를 천천히 읽는 속도(초당 약 9자)에 여유를 더함. 짧은 줄도 2.2초, 긴 줄은 7초까지
  */
-export function autoAdvanceDelay(text: string): number {
+export function autoAdvanceDelay(text: string, effect?: LineEffect | null): number {
+  if (effect === 'CUT' || effect === 'STAMP') return GLANCE_MS
   const length = [...text.replace(/\s/g, '')].length
   return Math.min(Math.max(1200 + length * 110, 2200), 7000)
 }

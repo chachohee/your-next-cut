@@ -1,0 +1,177 @@
+/* 대사 카드 대신 보여주는 연출: 그림만 · 알림 · 큰 글자 · 제목 화면 · 검색창 */
+.line-effect {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  /* 탭은 아래 '다음으로' 버튼이 받게 */
+  pointer-events: none;
+}
+
+/* 카드가 없는 줄에서도 눌러야 넘어간다는 걸 알 수 있게 */
+.line-effect__hint {
+  position: absolute;
+  inset: auto auto 36px 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* 그림을 그대로 보여주는 줄: 대사 카드를 위한 아래쪽 어둠을 걷음 */
+.play-screen.is-effect .play-screen__fade {
+  display: none;
+}
+
+/* ---------- 알림 ---------- */
+.line-alert {
+  position: absolute;
+  inset: 12px var(--space-12) auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 14px var(--space-16);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+  color: #17161a;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.line-alert__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.line-alert__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.line-alert__time {
+  align-self: flex-start;
+  color: #6a6762;
+  font-size: 0.75rem;
+}
+
+/* ---------- 큰 글자 ---------- */
+.line-stamp {
+  position: absolute;
+  inset: 44% var(--space-12) auto;
+  margin: 0;
+  color: #ff5c93;
+  font-weight: 700;
+  font-size: 3.25rem;
+  line-height: 1.15;
+  text-align: center;
+  word-break: keep-all;
+  -webkit-text-stroke: 12px #2b2124;
+  paint-order: stroke fill;
+  transform: rotate(-7deg);
+}
+
+/* ---------- 제목 화면 ---------- */
+.line-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-24);
+  padding: var(--space-24);
+  background: var(--bg);
+  color: var(--ink);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.line-title__name,
+.line-title__sub {
+  margin: 0;
+}
+
+.line-title__name {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 4rem;
+  line-height: 1.1;
+}
+
+.line-title__sub {
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+/* ---------- 검색창 ---------- */
+.line-search {
+  position: absolute;
+  inset: 38% var(--space-20) auto;
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  margin: 0;
+  padding: var(--space-12) var(--space-24);
+  border: 3px solid var(--accent);
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.28);
+  color: #17161a;
+  font-weight: 600;
+  font-size: 1.1875rem;
+}
+
+.line-search__caret {
+  width: 2px;
+  height: 1.3em;
+  margin-left: 2px;
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line-alert {
+    animation: line-alert-drop 0.4s var(--ease-out);
+  }
+
+  .line-stamp {
+    animation: line-stamp-hit 0.25s ease-out;
+  }
+
+  .line-search__caret {
+    animation: line-caret 1s steps(1) infinite;
+  }
+}
+
+@keyframes line-alert-drop {
+  from {
+    transform: translateY(-140%);
+  }
+}
+
+@keyframes line-stamp-hit {
+  from {
+    opacity: 0;
+    transform: rotate(-7deg) scale(2.2);
+  }
+}
+
+@keyframes line-caret {
+  50% {
+    opacity: 0;
+  }
+}

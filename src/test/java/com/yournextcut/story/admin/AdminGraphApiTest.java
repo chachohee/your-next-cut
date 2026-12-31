@@ -242,6 +242,37 @@ class AdminGraphApiTest {
     }
 
     @Test
+    void 대사_줄에_연출을_붙이면_저장하고_그대로_준다() {
+        PlayFixture f = PlayFixture.create(em, true); // 문구처럼 공개 뒤에도 바꿀 수 있음
+
+        assertThat(mvc.patch().uri("/api/admin/scenes/{id}", f.s1.getId()).with(admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"code": "S1", "dialogue": [{"speaker": "지은", "text": "야 나 차였어", "effect": "ALERT"},
+                          {"text": "보통 줄"}]}
+                        """))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(mvc.get().uri("/api/admin/episodes/{id}/graph", f.episode.getId()).with(admin()))
+                .bodyJson()
+                .hasPathSatisfying("$.scenes[0].dialogue[0].effect", v -> assertThat(v).isEqualTo("ALERT"))
+                .hasPathSatisfying("$.scenes[0].dialogue[0].speaker", v -> assertThat(v).isEqualTo("지은"))
+                .hasPathSatisfying("$.scenes[0].dialogue[1].effect", v -> assertThat(v).isNull());
+    }
+
+    @Test
+    void 모르는_연출은_400() {
+        PlayFixture f = PlayFixture.create(em, false);
+
+        assertThat(mvc.patch().uri("/api/admin/scenes/{id}", f.s1.getId()).with(admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"code": "S1", "dialogue": [{"text": "줄", "effect": "EXPLODE"}]}
+                        """))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void 대사_음성은_정해진_형식의_m4a_mp3만_받는다() {
         PlayFixture f = PlayFixture.create(em, false);
 

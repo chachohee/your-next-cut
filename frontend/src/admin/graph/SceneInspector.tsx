@@ -437,7 +437,8 @@ export function SceneInspector({ graph, scene, canEdit, onChanged, onDirtyChange
             />
             <span className="t-caption muted">
               한 줄에 하나씩 "화자: 대사". 화자 없이 쓰면 내레이션이에요. [scenes/이름.webp]만 있는 줄을 넣으면 다음 대사부터 그
-              그림으로 바뀌고, [scenes/이름.m4a] 줄은 바로 다음 대사 한 줄의 음성이에요.
+              그림으로 바뀌고, [scenes/이름.m4a] 줄은 바로 다음 대사 한 줄의 음성이에요. 대사 카드 대신 연출로
+              보여주려면 줄 앞에 붙이세요: [그림만] 그림 설명 / [알림] 보낸 사람: 내용 / [큰글자] 글자 / [제목] 부제 / [검색] 검색어
             </span>
             {hasDanglingImage(form.dialogue) && (
               <span className="t-caption admin-error">마지막 그림·음성 줄 뒤에 대사가 없어요. 저장하면 이 줄은 빠져요.</span>
