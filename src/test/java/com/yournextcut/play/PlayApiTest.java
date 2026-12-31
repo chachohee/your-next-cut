@@ -7,6 +7,7 @@ import com.yournextcut.event.EventLogRepository;
 import com.yournextcut.event.EventType;
 import com.yournextcut.stat.EndingStatAggregator;
 import com.yournextcut.story.DialogueLine;
+import com.yournextcut.story.LineEffect;
 import com.yournextcut.story.Episode;
 import com.yournextcut.story.Scene;
 import com.yournextcut.story.Story;
@@ -97,6 +98,21 @@ class PlayApiTest {
     }
 
     @Test
+    void 대사_줄에_연출이_있으면_같이_준다() {
+        Scene s1 = em.find(Scene.class, f.s1.getId());
+        s1.changeText("S1 요약", List.of(new DialogueLine(null, "하수구만", null, null, LineEffect.STAMP),
+                new DialogueLine(null, "보통 줄")), null, null);
+        em.flush();
+        em.clear();
+
+        assertThat(start(me))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .hasPathSatisfying("$.scene.dialogue[0].effect", v -> assertThat(v).isEqualTo("STAMP"))
+                .hasPathSatisfying("$.scene.dialogue[1].effect", v -> assertThat(v).isNull());
+    }
+
+    @Test
     void 플레이를_시작하면_시작_장면과_선택지를_준다() {
         assertThat(start(me))
                 .hasStatus(HttpStatus.CREATED)
@@ -157,7 +173,7 @@ class PlayApiTest {
     }
 
     @Test
-    void 유료_회차는_구매_기능이_생기기_전까지_시작할_수_없고_세션도_만들지_않는다() {
+    void 열지_않은_유료_회차는_시작할_수_없고_세션도_만들지_않는다() {
         Episode ep3 = publishedEpisode(3);
 
         assertThat(startEpisode(me, ep3.getId()))

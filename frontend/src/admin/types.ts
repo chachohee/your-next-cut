@@ -1,3 +1,4 @@
+import type { LineEffect } from '../api/types'
 import type { PointSummary } from '../api/points'
 /** HIDDEN은 작품만 (공개했다가 사용자 화면에서 내린 상태) */
 export type PublishStatus = 'DRAFT' | 'PUBLISHED' | 'HIDDEN'
@@ -139,6 +140,7 @@ export type DialogueLine = {
   /** 이 줄의 음성 (scenes/….m4a|mp3) */
   audioKey?: string | null
   audioUrl?: string | null
+  effect?: LineEffect | null
 }
 
 export type GraphScene = {

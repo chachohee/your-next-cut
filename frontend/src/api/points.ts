@@ -26,5 +26,12 @@ export type PointSummary = {
   }[]
 }
 
+/** 3.22 포인트로 유료 회차 열기. 가격은 서버가 정함 */
+export const purchaseEpisode = (episodeId: number) =>
+  api<{ episodeId: number; price: number; balance: number }>(`/episodes/${episodeId}/purchase`, {
+    method: 'POST',
+    visitor: true,
+  })
+
 /** 3.19 내 포인트. 회원만 (아니면 401 MEMBER_LOGIN_REQUIRED) */
 export const fetchPoints = () => api<PointSummary>('/me/points', { visitor: true })

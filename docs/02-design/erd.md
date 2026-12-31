@@ -68,7 +68,7 @@ erDiagram
         varchar summary "에디터용 한 줄 요약"
         varchar media_key "S3 key"
         varchar media_type "IMAGE, VIDEO"
-        json dialogue "대사 여러 줄 (speaker, text, 줄 그림 mediaKey, 줄 음성 audioKey)"
+        json dialogue "대사 여러 줄 (speaker, text, 줄 그림 mediaKey, 줄 음성 audioKey, 줄 연출 effect)"
         json hotspots "조사 장면 단서 영역 (V9)"
         json scene_lock "조사 장면 자물쇠, 정답 포함 (V9)"
         boolean is_ending
@@ -294,7 +294,7 @@ erDiagram
 - **어떤 적립부터 쓰나**: 소멸 시각이 가까운 적립부터, 소멸 없는 적립은 맨 나중, 같으면 먼저 받은 것부터 (`remaining`을 줄임). 쓰기 전에 지난 적립을 먼저 소멸시켜 지난 포인트를 쓰지 못하게 함
 - **소멸**: 매일 0시 10분(`PointExpiryScheduler`) 회원마다 지난 적립의 `remaining`을 `EXPIRED` 줄로 남기고 0으로. 소멸 줄의 `ref_key`는 `EXPIRED:{적립 id}` → 두 번 돌아도 한 번만. **유효기간은 아직 정하지 않음** [ ] → 지금은 모든 적립이 소멸 없음
 - **탈퇴·1년 정리**: 회원을 지울 때 원장·잔액을 먼저 지움 (`VisitorErasureService`). 무상 지급이라 환불 없음 (compliance.md 3번)
-- 사용 취소(구매 취소 때 쓴 포인트 되돌리기)는 구매 기능(F-16)과 같이: 어느 적립에서 얼마를 썼는지 남길지 [ ]
+- 포인트로 연 회차는 취소가 없음(2026-12-31). 돈으로 결제하게 되면 취소 때 어느 적립에서 얼마를 썼는지 남길지 [ ]
 - 원장은 잠금·조건부 갱신을 SQL로 그대로 보이려고 JPA 엔티티 없이 `JdbcTemplate`로 다룸 (`choice_stat`과 같은 방식)
 
 ### 출석 (V13, F-17, 2026-12-16)
@@ -303,6 +303,12 @@ erDiagram
 - 연속 일수는 저장해 둠: 어제 줄의 `streak + 1`, 없으면 1. 매번 지난 출석을 거슬러 세지 않아도 됨
 - 보상(연속 7·14·21·28일째에 100·120·140·160P, 28일 주기)은 `AttendanceRule`. 포인트는 같은 트랜잭션에서 원장에 `ATTENDANCE:{날짜}`로 적립 → 출석만 되고 포인트가 빠지는 일이 없음
 - 탈퇴·1년 정리 때 같이 지움
+
+### 회차 열기 (V16, F-16의 포인트 부분, 2026-12-31)
+- **`episode_purchase`**: `(member_id, episode_id)` PK, `price`(열 때 쓴 포인트, CHECK `price > 0`), `created_at`
+- 한 번만은 PK가 막음. 잔액 행을 먼저 잠그고 → 기록 추가 → 포인트 사용, 모두 한 트랜잭션
+- 트랜잭션은 **READ COMMITTED**: 회차·회원을 먼저 읽은 뒤 잔액을 잠그므로, 기본 격리 수준이면 기다리는 동안 바뀐 잔액 대신 옛 잔액으로 계산함 (`EpisodePurchaseConcurrencyTest`, 기본으로 바꾸면 실패하는 것도 확인)
+- 회원에 묶여 로그인 합치기와 관계없음. 탈퇴·1년 정리 때 같이 지움
 
 ### 알림 (V14, 2026-12-24, [web-push.md](web-push.md))
 - **`push_subscription`**: 알림을 켠 브라우저 하나 = 한 줄. 방문자에 묶어 로그인 때 대표 방문자로 옮기고(`VisitorMerger`), 기록 지우기·탈퇴·1년 정리·로그아웃 때 지움

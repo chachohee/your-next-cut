@@ -6,6 +6,7 @@ import com.yournextcut.global.error.ErrorCode;
 import com.yournextcut.global.media.MediaUrlResolver;
 import com.yournextcut.play.PlaySessionRepository;
 import com.yournextcut.play.dto.EpisodeEndingCount;
+import com.yournextcut.purchase.PurchaseQuery;
 import com.yournextcut.story.dto.StoryDetailResponse;
 import com.yournextcut.story.dto.StoryDetailResponse.EpisodeSummary;
 import com.yournextcut.story.dto.StoryEpisodeStats;
@@ -39,6 +40,7 @@ public class StoryQueryService {
     private final EpisodeRepository episodeRepository;
     private final PlaySessionRepository playSessionRepository;
     private final MediaUrlResolver mediaUrlResolver;
+    private final PurchaseQuery purchaseQuery;
 
     /** NEW: 첫 회차를 공개하고 이 기간 안 */
     static final Duration NEW_PERIOD = Duration.ofDays(7);
@@ -96,6 +98,10 @@ public class StoryQueryService {
         List<Episode> episodes = episodeRepository.findByStoryIdAndStatusOrderByEpisodeNo(
                 storyId, PublishStatus.PUBLISHED);
         Map<Long, Long> myEndings = countMyEndings(visitorId, episodes);
+        // 유료 회차가 없는 작품(지금 대부분)은 구매 기록을 조회하지 않음
+        Set<Long> purchased = episodes.stream().allMatch(Episode::isFree)
+                ? Set.of()
+                : purchaseQuery.purchasedEpisodeIds(visitorId, storyId);
 
         List<EpisodeSummary> episodeSummaries = episodes.stream()
                 .map(episode -> new EpisodeSummary(
@@ -103,6 +109,8 @@ public class StoryQueryService {
                         episode.getEpisodeNo(),
                         episode.getTitle(),
                         episode.isFree(),
+                        episode.getPointPrice(),
+                        purchased.contains(episode.getId()),
                         episode.getChoiceCount(),
                         episode.getEndingCount(),
                         visitorId == null ? null : myEndings.getOrDefault(episode.getId(), 0L)))

@@ -28,8 +28,12 @@ export type EpisodeSummary = {
   id: number
   episodeNo: number
   title: string
-  /** 무료 회차인지 (1~2화). 유료 회차는 구매한 사람만 시작할 수 있음 (결제 준비 중) */
+  /** 무료 회차인지 (1~2화). 유료 회차는 포인트로 연 회원만 시작할 수 있음 */
   free: boolean
+  /** 여는 데 드는 포인트. 무료 회차는 null */
+  pointPrice?: number | null
+  /** 내가 이미 연 유료 회차인지 */
+  purchased: boolean
   choiceCount: number
   endingCount: number
   /** 내가 본 엔딩 수 (같은 엔딩 여러 번은 1개). 방문자 헤더가 없으면 null */
@@ -52,6 +56,12 @@ export type CurrentSession = {
   choicesMade: number
 }
 
+/**
+ * 대사 카드 대신 보여줄 연출. CUT 그림만(text는 대체 텍스트) / ALERT 메시지 알림(speaker가 보낸 사람) /
+ * STAMP 큰 글자 / TITLE 제목 화면(text는 부제) / SEARCH 검색창에 입력
+ */
+export type LineEffect = 'CUT' | 'ALERT' | 'STAMP' | 'TITLE' | 'SEARCH'
+
 export type DialogueLine = {
   speaker?: string | null
   text: string
@@ -59,6 +69,8 @@ export type DialogueLine = {
   mediaUrl?: string | null
   /** 이 줄의 음성. 사용자가 소리를 켰을 때만 재생 */
   audioUrl?: string | null
+  /** 없으면 보통 대사 카드 */
+  effect?: LineEffect | null
 }
 
 export type Choice = {
@@ -83,7 +95,7 @@ export type Ending = {
   /** 회차 결말(다음 화에 계속)인지. false면 최종 엔딩 (엔딩 도감에는 최종 엔딩만) */
   episodeEnd: boolean
   /** 회차 결말이고 다음 화가 공개돼 있으면 그 회차. null이면 다음 화 준비 중 */
-  nextEpisode?: { id: number; episodeNo: number; free: boolean } | null
+  nextEpisode?: { id: number; episodeNo: number; free: boolean; pointPrice?: number | null; purchased: boolean } | null
 }
 
 export type Scene = {

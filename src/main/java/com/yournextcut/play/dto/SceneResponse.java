@@ -2,6 +2,7 @@ package com.yournextcut.play.dto;
 
 import com.yournextcut.story.AnswerType;
 import com.yournextcut.story.EndingResult;
+import com.yournextcut.story.LineEffect;
 import com.yournextcut.story.MediaType;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -24,9 +25,11 @@ public record SceneResponse(
 
     /**
      * 대사 한 줄. mediaUrl: 이 줄부터 바꿔 보여줄 그림 (null이면 앞 그림 그대로, 맨 앞이면 장면 그림).
-     * audioUrl: 이 줄의 음성 (없으면 null). 소리는 사용자가 켤 때만 재생
+     * audioUrl: 이 줄의 음성 (없으면 null). 소리는 사용자가 켤 때만 재생.
+     * effect: 대사 카드 대신 보여줄 연출 (없으면 null)
      */
-    public record Line(@Nullable String speaker, String text, @Nullable String mediaUrl, @Nullable String audioUrl) {
+    public record Line(@Nullable String speaker, String text, @Nullable String mediaUrl, @Nullable String audioUrl,
+                       @Nullable LineEffect effect) {
     }
 
     /**
@@ -57,7 +60,7 @@ public record SceneResponse(
             boolean isNew, int reachedPercent, boolean episodeEnd, @Nullable NextEpisode nextEpisode) {
     }
 
-    /** free: 무료 회차인지 (유료면 결제 준비 중이라 화면이 시작 버튼 대신 안내) */
-    public record NextEpisode(Long id, int episodeNo, boolean free) {
+    /** free: 무료 회차인지. pointPrice: 여는 데 드는 포인트(무료면 null). purchased: 내가 이미 연 유료 회차인지 */
+    public record NextEpisode(Long id, int episodeNo, boolean free, @Nullable Integer pointPrice, boolean purchased) {
     }
 }

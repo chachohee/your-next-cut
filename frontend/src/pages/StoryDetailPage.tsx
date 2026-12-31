@@ -6,6 +6,7 @@ import { fetchCurrentSession, startSession } from '../api/play'
 import type { EpisodeSummary, StoryDetail } from '../api/types'
 import { SceneFrame } from '../components/SceneFrame'
 import { SiteFooter } from '../components/SiteFooter'
+import { UnlockEpisodeDialog } from '../components/UnlockEpisodeDialog'
 import { BookmarkButton } from '../components/BookmarkButton'
 import { useApi } from '../hooks/useApi'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -142,11 +143,11 @@ function useStartEpisode(episodeId: number) {
       const play = await startSession(episodeId)
       navigate(`/sessions/${play.sessionId}`, { state: { ...play, startAtChoice } })
     } catch (error) {
-      // 유료 회차(구매 기능 전이라 버튼을 숨기지만 목록이 오래된 경우 대비), 2화부터는 앞 화를 끝내야 시작 (P-22)
+      // 아직 열지 않은 유료 회차(목록이 오래된 경우 대비), 2화부터는 앞 화를 끝내야 시작 (P-22)
       const code = error instanceof ApiError ? error.code : ''
       setStartError(
         code === 'EPISODE_NOT_PURCHASED'
-          ? '유료 회차예요. 결제는 준비 중이에요.'
+          ? '포인트로 열어야 볼 수 있어요. 화면을 새로고침해 주세요.'
           : code === 'PREVIOUS_EPISODE_NOT_FINISHED'
             ? '앞 화를 끝내야 이어서 볼 수 있어요.'
             : '시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.',
@@ -158,30 +159,34 @@ function useStartEpisode(episodeId: number) {
   return { start, starting, startError }
 }
 
-/** 회차가 둘 이상일 때 회차 목록. 1~2화는 무료, 3화부터 유료 (결제 준비 중이라 시작 버튼 없음) */
-function EpisodeList({ episodes }: { episodes: EpisodeSummary[] }) {
-  const hasPaid = episodes.some((episode) => !episode.free)
+/** 회차가 둘 이상일 때 회차 목록. 1~2화는 무료, 3화부터 포인트로 열기 (api.md 3.22) */
+function EpisodeList({ storyId, episodes }: { storyId: number; episodes: EpisodeSummary[] }) {
+  const price = episodes.find((episode) => !episode.free)?.pointPrice
   return (
     <section className="detail-episodes" aria-labelledby="episodes-title">
       <div className="detail-endings__head">
         <h2 id="episodes-title" className="t-label">
           EPISODES
         </h2>
-        {hasPaid && <span className="t-label-sm muted">1~2화 무료 · 3화부터 유료</span>}
+        {price && <span className="t-label-sm muted">1~2화 무료 · 3화부터 {price}P</span>}
       </div>
       <ol className="detail-episodes__list">
         {episodes.map((episode) => (
-          <EpisodeRow key={episode.id} episode={episode} />
+          <EpisodeRow key={episode.id} storyId={storyId} episode={episode} />
         ))}
       </ol>
       <p className="t-caption muted detail-episodes__note">
-        회차는 앞 화의 결말에서 이어져요.{hasPaid && ' 유료 회차 결제는 준비 중이에요.'}
+        회차는 앞 화의 결말에서 이어져요.{price && ' 포인트는 출석하면 받을 수 있어요.'}
       </p>
     </section>
   )
 }
 
-function EpisodeRow({ episode }: { episode: EpisodeSummary }) {
+function EpisodeRow({ storyId, episode }: { storyId: number; episode: EpisodeSummary }) {
+  const [unlocking, setUnlocking] = useState(false)
+  // 열었는데 시작만 실패해도 다시 열라고 하지 않게
+  const [unlocked, setUnlocked] = useState(episode.purchased)
+  const locked = !episode.free && !unlocked
   const { start, starting, startError } = useStartEpisode(episode.id)
   return (
     <li className="detail-episode">
@@ -189,16 +194,32 @@ function EpisodeRow({ episode }: { episode: EpisodeSummary }) {
       <span className="detail-episode__title">
         {episode.title}
         <span className={episode.free ? 'detail-episode__tag' : 'detail-episode__tag is-paid'}>
-          {episode.free ? '무료' : '유료'}
+          {episode.free ? '무료' : unlocked ? '열림' : `${episode.pointPrice}P`}
         </span>
       </span>
-      {episode.free ? (
+      {!locked ? (
         <button type="button" className="chip" onClick={() => start(false)} disabled={starting}>
           {starting ? '시작하는 중…' : '시작'}
           <span className="visually-hidden"> · {episode.episodeNo}화</span>
         </button>
       ) : (
-        <span className="t-caption muted">결제 준비 중</span>
+        <button type="button" className="chip" onClick={() => setUnlocking(true)}>
+          열기
+          <span className="visually-hidden"> · {episode.episodeNo}화</span>
+        </button>
+      )}
+      {unlocking && (
+        <UnlockEpisodeDialog
+          storyId={storyId}
+          episode={episode}
+          price={episode.pointPrice ?? 0}
+          onClose={() => setUnlocking(false)}
+          onUnlocked={() => {
+            setUnlocked(true)
+            setUnlocking(false)
+            void start(false)
+          }}
+        />
       )}
       {startError && (
         <p className="t-caption detail-error detail-episode__error" role="alert">
@@ -262,7 +283,7 @@ function StoryDetailView({ story }: { story: StoryDetail }) {
             </p>
             <EndingSlots episode={episode} />
             <EpisodeActions episode={episode} fromReel={fromReel} />
-            {story.episodes.length > 1 && <EpisodeList episodes={story.episodes} />}
+            {story.episodes.length > 1 && <EpisodeList storyId={story.id} episodes={story.episodes} />}
           </>
         ) : (
           <p className="t-caption muted">공개된 회차가 아직 없어요.</p>

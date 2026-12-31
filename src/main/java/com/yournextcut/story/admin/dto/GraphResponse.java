@@ -4,6 +4,7 @@ import com.yournextcut.story.Choice;
 import com.yournextcut.story.EndingResult;
 import com.yournextcut.story.Episode;
 import com.yournextcut.story.Hotspot;
+import com.yournextcut.story.LineEffect;
 import com.yournextcut.story.MediaType;
 import com.yournextcut.story.PublishStatus;
 import com.yournextcut.story.Scene;
@@ -54,7 +55,7 @@ public record GraphResponse(
         public static SceneItem of(Scene s, Function<String, String> mediaUrl) {
             List<LineItem> lines = s.getDialogue() == null ? List.of() : s.getDialogue().stream()
                     .map(l -> new LineItem(l.speaker(), l.text(), l.mediaKey(), mediaUrl.apply(l.mediaKey()),
-                            l.audioKey(), mediaUrl.apply(l.audioKey())))
+                            l.audioKey(), mediaUrl.apply(l.audioKey()), l.effect()))
                     .toList();
             return new SceneItem(s.getId(), s.getCode(), s.getSummary(), lines, s.getMediaKey(),
                     mediaUrl.apply(s.getMediaKey()), s.getMediaType(),
@@ -76,9 +77,9 @@ public record GraphResponse(
                               @Nullable String mediaKey, @Nullable String mediaUrl, @Nullable String text) {
     }
 
-    /** 대사 한 줄. mediaKey가 있으면 이 줄부터 그 그림, audioKey는 이 줄의 음성 (URL은 에디터 미리보기용) */
+    /** 대사 한 줄. mediaKey가 있으면 이 줄부터 그 그림, audioKey는 이 줄의 음성, effect는 연출 (URL은 에디터 미리보기용) */
     public record LineItem(@Nullable String speaker, String text, @Nullable String mediaKey, @Nullable String mediaUrl,
-                           @Nullable String audioKey, @Nullable String audioUrl) {
+                           @Nullable String audioKey, @Nullable String audioUrl, @Nullable LineEffect effect) {
     }
 
     public record ChoiceItem(Long id, Long fromSceneId, Long toSceneId, String choiceKey, String label, int sortOrder) {

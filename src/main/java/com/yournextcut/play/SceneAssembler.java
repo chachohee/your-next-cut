@@ -9,6 +9,7 @@ import com.yournextcut.play.dto.SceneResponse.Investigation;
 import com.yournextcut.play.dto.SceneResponse.LockView;
 import com.yournextcut.play.dto.SceneResponse.NextEpisode;
 import com.yournextcut.play.dto.SceneResponse.Line;
+import com.yournextcut.purchase.PurchaseQuery;
 import com.yournextcut.stat.EndingStatQuery;
 import com.yournextcut.stat.Percentages;
 import com.yournextcut.story.ChoiceRepository;
@@ -37,6 +38,7 @@ class SceneAssembler {
     private final EpisodeRepository episodeRepository;
     private final MediaUrlResolver mediaUrlResolver;
     private final EndingStatQuery endingStatQuery;
+    private final PurchaseQuery purchaseQuery;
 
     SceneResponse toResponse(PlaySession session, Scene scene) {
         List<ChoiceOption> choices = scene.isEnding()
@@ -52,7 +54,7 @@ class SceneAssembler {
                 scene.getMediaType(),
                 scene.getDialogue() == null ? List.of() : scene.getDialogue().stream()
                         .map(l -> new Line(l.speaker(), l.text(), mediaUrlResolver.toUrl(l.mediaKey()),
-                                mediaUrlResolver.toUrl(l.audioKey())))
+                                mediaUrlResolver.toUrl(l.audioKey()), l.effect()))
                         .toList(),
                 choices,
                 scene.isEnding() ? ending(session, scene) : null,
@@ -96,7 +98,9 @@ class SceneAssembler {
         Episode episode = session.getEpisode();
         return episodeRepository.findByStoryIdAndEpisodeNo(episode.getStory().getId(), episode.getEpisodeNo() + 1)
                 .filter(next -> next.getStatus() == PublishStatus.PUBLISHED)
-                .map(next -> new NextEpisode(next.getId(), next.getEpisodeNo(), next.isFree()))
+                .map(next -> new NextEpisode(next.getId(), next.getEpisodeNo(), next.isFree(),
+                        next.getPointPrice(),
+                        !next.isFree() && purchaseQuery.isPurchased(session.getVisitor().getId(), next.getId())))
                 .orElse(null);
     }
 
