@@ -102,7 +102,11 @@ export type AdminMe = {
   permissions: AdminPermission[]
   /** 임시 비밀번호로 로그인함: 비밀번호를 바꾸기 전에는 다른 API가 403 */
   passwordChangeRequired: boolean
+  twoFactorEnabled: boolean
 }
+
+/** 2단계 인증을 켜는 중에 한 번 받음. secret은 QR을 못 찍을 때 직접 넣는 글자 */
+export type TwoFactorSetup = { secret: string; otpauthUri: string }
 
 export type AdminAccount = {
   id: number
@@ -110,6 +114,7 @@ export type AdminAccount = {
   enabled: boolean
   permissions: AdminPermission[]
   passwordChangeRequired: boolean
+  twoFactorEnabled: boolean
   lastLoginAt: string | null
   createdAt: string
 }

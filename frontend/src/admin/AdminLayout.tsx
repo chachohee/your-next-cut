@@ -235,6 +235,11 @@ export function AdminLayout() {
             {me.data.username}
             {me.data.root && <span className="t-label-sm admin-root-badge">ROOT</span>}
           </span>
+          {!mustChangePassword && (
+            <Link to="/admin/two-factor" className="admin-button">
+              2단계 인증{me.data.twoFactorEnabled ? '' : ' 켜기'}
+            </Link>
+          )}
           {!me.data.root && !mustChangePassword && (
             <Link to={PASSWORD_PATH} className="admin-button">
               비밀번호 변경

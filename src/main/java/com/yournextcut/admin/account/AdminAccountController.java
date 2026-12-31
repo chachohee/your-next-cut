@@ -55,4 +55,10 @@ public class AdminAccountController {
     public TemporaryPasswordResponse resetPassword(@PathVariable long id) {
         return new TemporaryPasswordResponse(accountService.resetPassword(id));
     }
+
+    @PostMapping("/{id}/2fa-reset")
+    public ResponseEntity<Void> resetTwoFactor(@PathVariable long id) {
+        accountService.resetTwoFactor(id);
+        return ResponseEntity.noContent().build();
+    }
 }

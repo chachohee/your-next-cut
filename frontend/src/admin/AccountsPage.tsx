@@ -8,6 +8,7 @@ import {
   errorMessage,
   fetchAccounts,
   resetAccountPassword,
+  resetAccountTwoFactor,
 } from './api'
 import { PERMISSIONS, type AdminAccount, type AdminPermission } from './types'
 import { useAdminTitle } from './useAdminTitle'
@@ -133,6 +134,14 @@ function AccountRow({
     }, '임시 비밀번호를 새로 발급했어요.')
   }
 
+  const resetTwoFactor = () => {
+    if (!window.confirm(`${account.username}의 2단계 인증을 끌까요? 비밀번호만으로 로그인할 수 있게 돼요.`)) return
+    run(async () => {
+      await resetAccountTwoFactor(account.id)
+      onChanged()
+    }, '2단계 인증을 껐어요.')
+  }
+
   return (
     <tr className={account.enabled ? undefined : 'is-disabled'}>
       <th scope="row">
@@ -140,6 +149,7 @@ function AccountRow({
         <span className="admin-account-tags">
           {!account.enabled && <span className="t-label-sm admin-status is-draft">비활성</span>}
           {account.passwordChangeRequired && <span className="t-label-sm admin-status is-draft">임시 비밀번호</span>}
+          {account.twoFactorEnabled && <span className="t-label-sm admin-status">2단계 인증</span>}
         </span>
       </th>
       <td>
@@ -159,6 +169,11 @@ function AccountRow({
           <button type="button" className="admin-button" onClick={resetPassword} disabled={busy || !account.enabled}>
             비밀번호 초기화
           </button>
+          {account.twoFactorEnabled && (
+            <button type="button" className="admin-button" onClick={resetTwoFactor} disabled={busy}>
+              2단계 인증 초기화
+            </button>
+          )}
           <button type="button" className="admin-button" onClick={toggleEnabled} disabled={busy}>
             {account.enabled ? '비활성화' : '활성화'}
           </button>

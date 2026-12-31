@@ -39,7 +39,7 @@ public class AdminAuditFilter extends OncePerRequestFilter {
 
     static final int BODY_LIMIT = 256 * 1024;
     private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
-    private static final Set<String> SECRET_FIELDS = Set.of("password", "currentPassword", "newPassword");
+    private static final Set<String> SECRET_FIELDS = Set.of("password", "currentPassword", "newPassword", "oneTimeCode");
     private static final String LOGIN_PATH = "/api/admin/login";
     /** 조회도 남기는 주소: 개인정보 조회 기록 */
     private static final String PERSONAL_DATA_PATH = "/api/admin/members"; // 남는 쪽으로 넓게: /members, /members/**
@@ -129,7 +129,7 @@ public class AdminAuditFilter extends OncePerRequestFilter {
         }
     }
 
-    /** 비밀번호는 ***로. JSON이 아니면 내용 없이 표시만, 너무 크면 잘렸다는 표시만 */
+    /** 비밀번호·인증 숫자는 ***로. JSON이 아니면 내용 없이 표시만, 너무 크면 잘렸다는 표시만 */
     private @Nullable String bodyJson(byte[] body, @Nullable JsonNode json) {
         if (body.length == 0) {
             return null;

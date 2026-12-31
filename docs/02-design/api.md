@@ -36,11 +36,13 @@
 | `VISITOR_NOT_FOUND` | 401 | `X-Visitor-Id`가 없거나 등록되지 않음 → 프론트가 재발급 |
 | `ADMIN_UNAUTHORIZED` | 401 | 관리자 로그인 없이 `/api/admin/**` 호출 |
 | `ADMIN_LOGIN_FAILED` | 401 | 아이디 또는 비밀번호가 틀림 (어느 쪽인지 알려주지 않음) |
+| `ADMIN_TWO_FACTOR_CODE_INVALID` | 401 | 관리자 2단계 인증: 숫자·복구 코드가 틀렸거나 이미 씀 (어느 쪽인지 알려주지 않음, 4.0-7) |
 | `CSRF_TOKEN_INVALID` | 403 | 관리자 API의 POST·PATCH·DELETE에 CSRF 토큰이 없거나 틀림 → `GET /api/admin/csrf`로 다시 받음 |
 | `ACCESS_DENIED` | 403 | 권한 없음. 관리자: 그 기능의 권한이 없거나 루트 전용 API (4.0-3) |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | 관리자: 임시 비밀번호로 로그인함 → 비밀번호를 바꾸기 전에는 `/me`, `/me/password`, `/csrf`, `/logout`만 됨 |
 | `ADMIN_PASSWORD_INVALID` | 400 | 관리자: 현재 비밀번호가 틀림, 새 비밀번호가 규칙에 맞지 않음 |
 | `MEDIA_TYPE_NOT_ALLOWED` / `MEDIA_TOO_LARGE` | 400 | 관리자 업로드: 허용하지 않는 형식(표지에 영상 포함), 한도를 넘는 크기 (4.3) |
+| `ADMIN_TWO_FACTOR_NOT_CONFIGURED` | 503 | 서버에 `ADMIN_TWO_FACTOR_KEY`가 없음. 켤 수 없고, 이미 켠 계정은 앱의 숫자로 로그인할 수 없음 |
 | `STORAGE_NOT_CONFIGURED` | 503 | 관리자 업로드: 파일 저장소가 설정되지 않은 서버 (로컬 개발) |
 | `SOCIAL_UNLINK_FAILED` | 503 | 탈퇴(3.11): 카카오 연결 끊기 실패 또는 서버에 카카오 어드민 키 없음. 아무것도 지우지 않음 → 잠시 뒤 다시 시도 |
 | `STORY_NOT_FOUND` / `EPISODE_NOT_FOUND` | 404 | 없거나 공개 전(DRAFT). 관리자 API에서는 DRAFT도 보이므로 없을 때만 |
@@ -75,6 +77,7 @@
 | `GENRE_CODE_DUPLICATE` | 409 | 관리자: 이미 있는 장르 code |
 | `GENRE_IN_USE` | 409 | 관리자: 작품이 쓰는 장르 삭제 |
 | `ADMIN_USERNAME_DUPLICATE` | 409 | 관리자: 이미 있는 아이디 (루트 아이디 포함) |
+| `ADMIN_TWO_FACTOR_ALREADY_ON` / `ADMIN_TWO_FACTOR_SETUP_REQUIRED` | 409 | 관리자 2단계 인증: 이미 켜져 있음 / 등록을 시작하지 않고 켜려고 함 |
 | `CONCURRENT_EDIT` | 409 | 관리자: 같은 작품에 회차를 동시에 만들어 번호가 겹침 → 다시 시도 |
 | `CONCURRENT_CHOICE` | 409 | 같은 세션에 선택이 동시에 들어옴 (낙관적 락 실패) → 프론트는 세션을 다시 조회 |
 | `ADMIN_LOGIN_LOCKED` | 429 | 관리자 로그인: 같은 아이디로 5번 연속 실패 → 그 아이디만 15분 잠금 |
@@ -609,12 +612,12 @@ POST /api/me/push-subscription/lookup  {"endpoint": "https://fcm.googleapis.com/
 ### 4.0 관리자 로그인
 ```
 GET  /api/admin/csrf   → {"headerName": "X-CSRF-TOKEN", "token": "..."}
-POST /api/admin/login  (헤더 X-CSRF-TOKEN) {"username": "...", "password": "..."} → 204 + 세션 쿠키
+POST /api/admin/login  (헤더 X-CSRF-TOKEN) {"username": "...", "password": "..."} → 204 + 세션 쿠키 (2단계 인증을 켠 계정은 200 {"twoFactorRequired": true} → 4.0-7)
 GET  /api/admin/csrf   → 로그인하면 토큰이 바뀌므로 다시 받음
 POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 ```
 - 아이디는 루트(환경 변수) 먼저, 아니면 관리자 계정(DB)에서 찾음 (4.0-3). 비활성 계정은 비밀번호가 맞아도 401 `ADMIN_LOGIN_FAILED` (계정 상태를 알려주지 않음)
-- `/api/admin/csrf`, `/api/admin/login` 말고는 로그인하지 않으면 모두 401 (없는 주소도 404가 아니라 401: 관리자 API 주소 목록을 알려주지 않음)
+- `/api/admin/csrf`, `/api/admin/login`, `/api/admin/login/2fa` 말고는 로그인하지 않으면 모두 401 (없는 주소도 404가 아니라 401: 관리자 API 주소 목록을 알려주지 않음)
 - 세션 쿠키 `HttpOnly; Secure; SameSite=Lax`(처음엔 Strict, 카카오·구글 로그인에서 돌아올 때 쿠키가 붙어야 해서 바꿈, Notion T-16), 30분 동안 요청이 없으면 만료
 - 로그인하면 세션 id와 CSRF 토큰을 새로 만듦 (세션 고정 공격 방지)
 - CSRF 토큰을 쿠키가 아니라 응답 본문으로 줌: 토큰은 서버 세션에만 두고 쿠키를 하나 더 만들지 않음. 배포 구조가 바뀌어도(도메인이 나뉘어도) 그대로 동작
@@ -641,11 +644,11 @@ POST·PATCH·DELETE /api/admin/** 마다 X-CSRF-TOKEN 헤더
 
 ```
 GET  /api/admin/me
-→ {"username": "kim", "root": false, "permissions": ["STORY_EDIT"], "passwordChangeRequired": false}
+→ {"username": "kim", "root": false, "permissions": ["STORY_EDIT"], "passwordChangeRequired": false, "twoFactorEnabled": true}
 
 GET  /api/admin/accounts
 → [{"id": 1, "username": "kim", "enabled": true, "permissions": ["STORY_EDIT", "EPISODE_PUBLISH"],
-    "passwordChangeRequired": false, "lastLoginAt": "2026-12-06T10:00:00", "createdAt": "2026-12-06T09:00:00"}]
+    "passwordChangeRequired": false, "twoFactorEnabled": false, "lastLoginAt": "2026-12-06T10:00:00", "createdAt": "2026-12-06T09:00:00"}]
 
 POST /api/admin/accounts  {"username": "kim", "permissions": ["STORY_EDIT"]}
 → 201 {"account": {...목록 한 줄과 같음}, "temporaryPassword": "x7Kp-..."}
@@ -653,6 +656,7 @@ POST /api/admin/accounts  {"username": "kim", "permissions": ["STORY_EDIT"]}
 PATCH /api/admin/accounts/{id}              {"enabled": false} → 204
 PUT   /api/admin/accounts/{id}/permissions  {"permissions": ["STORY_EDIT", "GENRE_MANAGE"]} → 204
 POST  /api/admin/accounts/{id}/password-reset → 200 {"temporaryPassword": "..."}
+POST  /api/admin/accounts/{id}/2fa-reset      → 204 (그 관리자의 2단계 인증을 끔, 4.0-7)
 PUT   /api/admin/me/password  {"currentPassword": "...", "newPassword": "..."} → 204
 ```
 - **임시 비밀번호**: 서버가 만들어(추측하기 어려운 랜덤 16자) 응답에 **한 번만** 보여줌. DB에는 해시만. 이 비밀번호로 로그인하면 `passwordChangeRequired: true`이고, 바꾸기 전에는 다른 API가 403 `PASSWORD_CHANGE_REQUIRED`
@@ -677,7 +681,7 @@ GET /api/admin/audit-logs?actor=kim&beforeId=1200&size=50
 - 최신순. `beforeId`보다 작은 id만 (다음 페이지는 `nextBeforeId`, 없으면 null). `size` 기본 50, 최대 100. `actor`로 거르기
 - 남기지 않는 것: 조회(GET), 로그인하지 않은 요청(로그인 시도는 남김). 로그인 시도의 `actor`는 입력한 아이디
 - 예외: **회원 조회(`/members/**`)는 GET도 남김** (4.0-5). 개인정보를 본 일이라 누가 언제 어느 회원을 봤는지(`path`에 회원번호) 남김. 권한이 없어 403이 난 시도도 남음. 주소는 디코딩해서 판단(`%6Dembers`처럼 인코딩해 피해 가지 못하게)
-- `requestBody`의 비밀번호 필드(`password`, `currentPassword`, `newPassword`)는 `"***"`로 바꿔 저장. 응답의 임시 비밀번호는 저장하지 않음
+- `requestBody`의 비밀번호 필드(`password`, `currentPassword`, `newPassword`)와 2단계 인증 숫자·복구 코드(`oneTimeCode`)는 `"***"`로 바꿔 저장. 응답의 임시 비밀번호는 저장하지 않음
 - 바꾸기 전 값은 남기지 않음: 같은 대상의 앞선 기록을 따라가면 알 수 있음 (Notion T-14)
 - `ip`는 요청을 보낸 주소. 배포하면 nginx(2단계는 CloudFront)를 거쳐 오므로, 앞단이 덮어쓴 `X-Forwarded-For`만 믿음 ([architecture.md](architecture.md) 실제 IP, 브라우저가 보낸 값을 그대로 믿으면 위조 가능)
 - **보관 기간** (Notion T-14, 2026-12-06): DB에 쌓다가 **1년에 한 번** 지난해 이전 기록을 gzip으로 묶어 S3(보관 등급)에 옮기고 DB에서 지움 → DB에는 1~2년치, 이 화면에서 바로 조회. S3 파일은 올린 날부터 **5년 뒤 자동 삭제**(수명 주기 규칙, 1단계는 R2·2단계는 S3). IP가 개인정보라 끝없이 두지 않음
@@ -727,6 +731,28 @@ GET  /api/admin/push/broadcasts  → 최근 20건
 - 광고성을 밤 9시~아침 8시(한국 시간)에 보내면 409 `PUSH_QUIET_HOURS`. 미리보기는 `quietHours: true`로 알려 줌
 - 결과: `sent` 성공(200·201·202), `gone` 푸시 서비스가 만료를 알림(404·410, 그 구독을 지움), `failed` 그 밖(429·5xx·연결 실패). 실패를 다시 보내지는 않음
 - 보낸 요청은 수정 이력(4.0-4)에도 남음. 보낸 알림은 `push_broadcast`에 실제 제목·본문·결과 수와 함께 남김 (출석 리마인더는 `sentBy: "system"`)
+
+### 4.0-7 2단계 인증 — `/api/admin/me/2fa` (2026-12-31)
+비밀번호 다음에 인증 앱(Google Authenticator 등)의 6자리 숫자까지 맞아야 로그인됨. 관리자마다 켜고 끔(루트 포함)
+
+```
+로그인
+POST /api/admin/login       {"username", "password"} → 200 {"twoFactorRequired": true}   (아직 로그인 아님)
+POST /api/admin/login/2fa   {"oneTimeCode": "123456"} → 204   (복구 코드도 됨)
+
+켜기·끄기 (로그인한 본인만)
+POST /api/admin/me/2fa/setup    {"password"}                → {"secret": "GEZD...", "otpauthUri": "otpauth://totp/..."}
+POST /api/admin/me/2fa/enable   {"oneTimeCode": "123456"}   → {"recoveryCodes": ["ABCD-EFGH-IJKL-MNOP", ...10개]}
+POST /api/admin/me/2fa/disable  {"password", "oneTimeCode"} → 204
+```
+- 방식은 TOTP(RFC 6238, SHA-1·30초·6자리): 서버와 앱이 같은 비밀값과 시각으로 숫자를 각자 계산. 문자 발송이 없어 비용이 없음. HMAC 한 번이라 서버는 라이브러리 없이 JDK로 만들고 RFC 예시 값으로 확인
+- 비밀번호만 맞은 상태는 세션에 5분만 둠. 지나면 409 `LOGIN_NOT_PENDING`. 이 상태로는 다른 관리자 API가 모두 401
+- 앞뒤 30초까지 받음(휴대폰 시계 차이). **한 번 쓴 숫자는 다시 못 씀**
+- 틀린 숫자는 비밀번호 실패와 **같은 횟수로** 셈(5번 → 15분 잠금). 비밀번호를 다시 넣어도 횟수가 지워지지 않음
+- `setup`은 저장하지 않고, 앱의 숫자를 확인한 `enable` 때 저장 (잘못 등록해 잠기는 일이 없게)
+- 복구 코드는 `enable` 응답에 **한 번만**. 하나씩 한 번만 쓸 수 있고, 새로 받으려면 껐다 켬
+- 휴대폰과 복구 코드를 모두 잃으면: 관리자는 루트가 `2fa-reset`, 루트는 서버에서 직접 ([deploy.md](../03-implementation/deploy.md) 운영)
+- 서버에 `ADMIN_TWO_FACTOR_KEY`가 없으면 켤 수 없음. 켠 뒤에 키가 사라져도 비밀번호만으로 열어 주지 않음
 
 ### 4.0-1 장르 관리
 ```
