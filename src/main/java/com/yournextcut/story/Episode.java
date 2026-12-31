@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 @Entity
@@ -25,6 +26,9 @@ public class Episode extends BaseTimeEntity {
      * 모든 작품에 같은 규칙이라 컬럼 대신 상수 하나로 둠. 작품·회차마다 달라지면 컬럼으로 옮김
      */
     public static final int FREE_EPISODE_COUNT = 2;
+
+    /** 유료 회차 하나를 여는 포인트 (2026-12-31, 7일 연속 출석 보상 = 한 화). 모든 회차가 같아 상수로 둠 */
+    public static final int POINT_PRICE = 100;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -64,6 +68,11 @@ public class Episode extends BaseTimeEntity {
     /** 무료 회차인지. 유료 회차는 구매한 사람만 볼 수 있음 (F-12) */
     public boolean isFree() {
         return episodeNo <= FREE_EPISODE_COUNT;
+    }
+
+    /** 여는 데 드는 포인트. 무료 회차는 null */
+    public @Nullable Integer getPointPrice() {
+        return isFree() ? null : POINT_PRICE;
     }
 
     public void changeTitle(String title) {

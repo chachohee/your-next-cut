@@ -81,8 +81,8 @@ function PromoDialog({ onClose }: { onClose: () => void }) {
           <li className="is-reward">100P</li>
         </ol>
         <p className="t-caption muted">
-          로그인하고 하루 한 번 출석하면 돼요. 28일까지 이어 가면 모두 520P! 포인트로 유료 회차를 여는 기능은 준비
-          중이에요.
+          로그인하고 하루 한 번 출석하면 돼요. 28일까지 이어 가면 모두 520P! 모은 포인트로 3화부터 한 화에
+          100P로 열 수 있어요.
         </p>
         <div className="attendance-promo__actions">
           {/* 로그인을 마치면 출석 버튼이 있는 내 계정으로 */}

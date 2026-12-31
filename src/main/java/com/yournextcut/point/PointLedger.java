@@ -77,6 +77,14 @@ public class PointLedger {
         return id;
     }
 
+    /**
+     * 회원의 잔액 행을 잠그고 잔액을 읽음. 포인트와 다른 기록(회차 구매)을 같이 바꾸는 트랜잭션이 맨 앞에서 부름.
+     * 잠그기 전에 다른 것을 읽는 트랜잭션은 READ COMMITTED여야 함 (아니면 잠근 뒤에도 옛 값을 읽음)
+     */
+    public int lock(long memberId, LocalDateTime now) {
+        return lockAccount(memberId, now);
+    }
+
     /** 소멸 배치(PointExpiryScheduler)에서 회원 한 명씩. 지난 적립의 남은 양을 소멸 줄로 남김 */
     public void expire(long memberId, LocalDateTime now) {
         lockAccount(memberId, now);

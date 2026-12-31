@@ -30,6 +30,7 @@ public class MemberLoginSuccessHandler implements AuthenticationSuccessHandler {
     static final String SIGNUP_PAGE = "/signup";
 
     private final MemberLoginService memberLoginService;
+    private final MemberRepository memberRepository;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -46,10 +47,15 @@ public class MemberLoginSuccessHandler implements AuthenticationSuccessHandler {
                 memberLoginService.login(provider, providerUserId, deviceVisitorId, LocalDateTime.now());
         if (result.isPresent()) {
             session.setAttribute(MemberSession.LOGIN_RESULT, result.get());
+            session.setAttribute(MemberSession.MEMBER_ID, memberId(result.get()));
             response.sendRedirect(COMPLETE_PAGE);
         } else {
             session.setAttribute(MemberSession.PENDING_SIGNUP, new PendingSignup(provider, providerUserId));
             response.sendRedirect(SIGNUP_PAGE);
         }
+    }
+
+    private Long memberId(LoginResult result) {
+        return memberRepository.findByVisitorId(result.visitorId()).orElseThrow().getId();
     }
 }

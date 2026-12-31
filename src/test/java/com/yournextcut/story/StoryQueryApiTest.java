@@ -183,7 +183,10 @@ class StoryQueryApiTest {
                 .hasStatusOk()
                 .bodyJson()
                 .hasPathSatisfying("$.episodes[*].episodeNo", v -> assertThat(v).isEqualTo(List.of(1, 3)))
-                .hasPathSatisfying("$.episodes[*].free", v -> assertThat(v).isEqualTo(List.of(true, false)));
+                .hasPathSatisfying("$.episodes[*].free", v -> assertThat(v).isEqualTo(List.of(true, false)))
+                .hasPathSatisfying("$.episodes[0].pointPrice", v -> assertThat(v).isNull())
+                .hasPathSatisfying("$.episodes[1].pointPrice", v -> assertThat(v).isEqualTo(100))
+                .hasPathSatisfying("$.episodes[1].purchased", v -> assertThat(v).isEqualTo(false));
     }
 
     @Test

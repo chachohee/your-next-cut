@@ -152,6 +152,9 @@ class MemberLoginApiTest {
                     assertThat(json).extractingPath("$.newMember").isEqualTo(false);
                     assertThat(json).extractingPath("$.mergedSessions").isEqualTo(1);
                 });
+        // 포인트를 쓸 때 확인할 로그인 회원 (api.md 3.22)
+        assertThat(session.getAttribute(MemberSession.MEMBER_ID))
+                .isEqualTo(memberRepository.findByVisitorId(home).orElseThrow().getId());
         // 한 번 읽으면 지움: 같은 결과를 다시 받을 수 없음
         assertThat(mvc.get().uri("/api/auth/result").session(session))
                 .hasStatus(HttpStatus.CONFLICT)
@@ -217,6 +220,7 @@ class MemberLoginApiTest {
 
         Member member = memberRepository.findByProviderAndProviderUserId(SocialProvider.GOOGLE, "g-1").orElseThrow();
         assertThat(member.getVisitorId()).isEqualTo(device);
+        assertThat(session.getAttribute(MemberSession.MEMBER_ID)).isEqualTo(member.getId());
         assertThat(member.getTermsAgreedAt()).isNotNull();
         assertThat(member.getPrivacyAgreedAt()).isNotNull();
         assertThat(member.getAgeConfirmedAt()).isNotNull();

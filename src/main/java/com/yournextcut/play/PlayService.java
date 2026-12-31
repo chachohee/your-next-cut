@@ -12,6 +12,7 @@ import com.yournextcut.play.dto.PlayEpisode;
 import com.yournextcut.play.dto.PlayResponse;
 import com.yournextcut.play.dto.Progress;
 import com.yournextcut.play.dto.UnlockResponse;
+import com.yournextcut.purchase.PurchaseQuery;
 import com.yournextcut.stat.ChoiceStatQuery;
 import com.yournextcut.stat.Percentages;
 import com.yournextcut.story.Choice;
@@ -52,13 +53,13 @@ public class PlayService {
     private final ChoiceStatQuery choiceStatQuery;
     private final EventService eventService;
     private final SceneAssembler sceneAssembler;
+    private final PurchaseQuery purchaseQuery;
 
-    /** 플레이 시작: 새 세션 + 시작 장면 (api.md 3.7). 유료 회차는 구매한 사람만, 2화부터는 앞 화를 끝낸 사람만 */
+    /** 플레이 시작: 새 세션 + 시작 장면 (api.md 3.7). 유료 회차는 포인트로 연 회원만, 2화부터는 앞 화를 끝낸 사람만 */
     public PlayResponse start(Long episodeId, UUID visitorId) {
         Episode episode = episodeRepository.findPlayable(episodeId, PublishStatus.PUBLISHED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EPISODE_NOT_FOUND));
-        // 구매(F-13~F-16) 전이라 유료 회차는 아무도 시작할 수 없음. 구매가 생기면 여기서 구매 기록을 확인
-        if (!episode.isFree()) {
+        if (!episode.isFree() && !purchaseQuery.isPurchased(visitorId, episodeId)) {
             throw new BusinessException(ErrorCode.EPISODE_NOT_PURCHASED);
         }
         PlaySession session = playSessionRepository.save(episode.getEpisodeNo() == 1
@@ -84,6 +85,21 @@ public class PlayService {
      * 앞 화를 끝내지 않았거나 그 결말이 이 회차로 이어지지 않으면(최종 엔딩 등) 시작을 막음
      */
     private PlaySession continuedSession(Episode episode, UUID visitorId) {
+        Continuation from = continuation(episode, visitorId);
+        return new PlaySession(visitorRepository.getReferenceById(visitorId), episode, from.startScene(), from.prev(),
+                LocalDateTime.now());
+    }
+
+    /** 이 회차를 지금 시작할 수 있는지만 확인 (포인트로 열기 전에). 아니면 409 PREVIOUS_EPISODE_NOT_FINISHED */
+    @Transactional(readOnly = true)
+    public void requirePreviousFinished(Episode episode, UUID visitorId) {
+        continuation(episode, visitorId);
+    }
+
+    private record Continuation(PlaySession prev, Scene startScene) {
+    }
+
+    private Continuation continuation(Episode episode, UUID visitorId) {
         PlaySession prev = episodeRepository
                 .findByStoryIdAndEpisodeNo(episode.getStory().getId(), episode.getEpisodeNo() - 1)
                 .flatMap(prevEpisode -> playSessionRepository
@@ -94,8 +110,7 @@ public class PlayService {
                 .map(EpisodeEntry::getStartScene)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PREVIOUS_EPISODE_NOT_FINISHED,
                         "앞 화를 이 회차로 이어지는 결말로 끝내야 시작할 수 있습니다."));
-        return new PlaySession(visitorRepository.getReferenceById(visitorId), episode, startScene, prev,
-                LocalDateTime.now());
+        return new Continuation(prev, startScene);
     }
 
     /** 이어보기: 끝나지 않은 내 최근 세션 (api.md 3.6) */
