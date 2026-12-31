@@ -52,6 +52,12 @@ export type CurrentSession = {
   choicesMade: number
 }
 
+/**
+ * 대사 카드 대신 보여줄 연출. CUT 그림만(text는 대체 텍스트) / ALERT 메시지 알림(speaker가 보낸 사람) /
+ * STAMP 큰 글자 / TITLE 제목 화면(text는 부제) / SEARCH 검색창에 입력
+ */
+export type LineEffect = 'CUT' | 'ALERT' | 'STAMP' | 'TITLE' | 'SEARCH'
+
 export type DialogueLine = {
   speaker?: string | null
   text: string
@@ -59,6 +65,8 @@ export type DialogueLine = {
   mediaUrl?: string | null
   /** 이 줄의 음성. 사용자가 소리를 켰을 때만 재생 */
   audioUrl?: string | null
+  /** 없으면 보통 대사 카드 */
+  effect?: LineEffect | null
 }
 
 export type Choice = {

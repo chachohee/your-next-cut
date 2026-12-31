@@ -15,6 +15,7 @@ import { CutBar } from './CutBar'
 import { DialogueCard } from './DialogueCard'
 import { EndingView } from './EndingView'
 import { InvestigationView } from './investigation/InvestigationView'
+import { LineEffectView } from './LineEffectView'
 import { preloadAudio, useLineAudio } from './useLineAudio'
 import { ResultPanel } from './ResultPanel'
 import './PlayPage.css'
@@ -231,7 +232,7 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
   // 소리가 켜져 있고 이 줄에 음성이 있으면: 음성이 끝난 뒤 잠깐 쉬고 넘김. 없으면 글 길이로
   const { ended: audioEnded } = useLineAudio(autoLine?.audioUrl, sound && !hidden && Boolean(autoLine), lineKey)
   const waitsForAudio = sound && Boolean(autoLine?.audioUrl)
-  const autoMs = !autoLine ? 0 : waitsForAudio ? AFTER_AUDIO_MS : autoAdvanceDelay(autoLine.text)
+  const autoMs = !autoLine ? 0 : waitsForAudio ? AFTER_AUDIO_MS : autoAdvanceDelay(autoLine.text, autoLine.effect)
 
   useEffect(() => {
     if (sound) preloadAudio(scene.dialogue.map((l) => l.audioUrl))
@@ -292,12 +293,13 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
   }
 
   const line = phase.kind === 'dialogue' ? dialogue[phase.index] : undefined
+  const effect = line?.effect
   // 선택·조사 단계는 마지막 대사의 그림을 그대로
   const frame = frameAt(scene, phase.kind === 'dialogue' ? phase.index : dialogue.length - 1)
   if (cut.url !== frame.url) setCut({ url: frame.url, under: cut.url })
 
   return (
-    <div className={`screen play-screen is-${phase.kind}`} data-theme={themeOf(episode.primaryGenre)}>
+    <div className={`screen play-screen is-${phase.kind} ${effect ? 'is-effect' : ''}`} data-theme={themeOf(episode.primaryGenre)}>
       <h1 className="visually-hidden">
         {episode.storyTitle} {episode.episodeNo}화
       </h1>
@@ -317,7 +319,8 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
         />
       </div>
       <span className="play-screen__fade" aria-hidden="true" />
-      <CutBar storyId={episode.storyId} progress={progress} />
+      {/* 연출 줄은 그림·알림이 상단 바 자리까지 씀 → 겹쳐 안 보이는 나가기가 눌리지 않게 뺌 */}
+      {!effect && <CutBar storyId={episode.storyId} progress={progress} />}
 
       {phase.kind === 'dialogue' && (
         <>
@@ -331,7 +334,10 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
             autoFocus
             aria-label={busy ? '불러오는 중' : '다음으로'}
           />
-          {line && (
+          {line && effect && (
+            <LineEffectView key={phase.index} line={line} effect={effect} storyTitle={episode.storyTitle} />
+          )}
+          {line && !effect && (
             <DialogueCard
               sceneCode={scene.code}
               line={line}
@@ -368,7 +374,7 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
         <ChoicePanel
           choices={scene.choices}
           progress={progress}
-          lastLine={dialogue.at(-1)?.text}
+          lastLine={dialogue.filter((l) => !l.effect).at(-1)?.text}
           busy={busy}
           onChoose={pick}
           onReread={dialogue.length > 0 ? () => setPhase({ kind: 'dialogue', index: dialogue.length - 1 }) : undefined}

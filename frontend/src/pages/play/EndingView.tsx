@@ -95,7 +95,8 @@ export function EndingView({ episode, scene, ending }: Props) {
             <span aria-hidden="true">{verdict.mark}</span> {verdict.label}
           </p>
         )}
-        {scene.dialogue.map((line, i) => (
+        {/* 연출 줄(그림만·알림·큰 글자 등)은 본문으로 읽을 글이 아니라 뺌 */}
+        {scene.dialogue.filter((line) => !line.effect).map((line, i) => (
           <p key={i} className="t-body muted">
             {line.speaker && <strong>{line.speaker} </strong>}
             {line.text}

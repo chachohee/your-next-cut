@@ -1,3 +1,4 @@
+import type { LineEffect } from '../../api/types'
 import type { EpisodeGraph } from '../types'
 
 /**
@@ -120,7 +121,25 @@ const SPEAKER_LINE = /^([^:\n]{1,30}):\s(.+)$/
 const IMAGE_LINE = /^\[(scenes\/[^\]\s]+)\]$/
 const isAudioKey = (key: string) => /\.(m4a|mp3)$/.test(key)
 
-type ParsedLine = { speaker: string | null; text: string; mediaKey: string | null; audioKey: string | null }
+/** 연출 줄: "[알림] 지은: 야 나 차였어"처럼 앞에 붙임. 화자(보낸 사람)는 알림에만 있음 */
+const EFFECT_LABEL: Record<LineEffect, string> = {
+  CUT: '그림만',
+  ALERT: '알림',
+  STAMP: '큰글자',
+  TITLE: '제목',
+  SEARCH: '검색',
+}
+const EFFECT_LINE = /^\[(그림만|알림|큰글자|제목|검색)\]\s*(.+)$/
+const effectOf = (label: string) =>
+  (Object.keys(EFFECT_LABEL) as LineEffect[]).find((effect) => EFFECT_LABEL[effect] === label) ?? null
+
+type ParsedLine = {
+  speaker: string | null
+  text: string
+  mediaKey: string | null
+  audioKey: string | null
+  effect: LineEffect | null
+}
 
 export function parseDialogue(text: string): ParsedLine[] {
   const lines: ParsedLine[] = []
@@ -136,9 +155,12 @@ export function parseDialogue(text: string): ParsedLine[] {
       else pendingImage = media[1]
       continue
     }
-    const match = SPEAKER_LINE.exec(line)
-    const base = match ? { speaker: match[1].trim(), text: match[2].trim() } : { speaker: null, text: line }
-    lines.push({ ...base, mediaKey: pendingImage, audioKey: pendingAudio })
+    const tagged = EFFECT_LINE.exec(line)
+    const effect = tagged ? effectOf(tagged[1]) : null
+    const body = tagged ? tagged[2] : line
+    const match = effect === null || effect === 'ALERT' ? SPEAKER_LINE.exec(body) : null
+    const base = match ? { speaker: match[1].trim(), text: match[2].trim() } : { speaker: null, text: body }
+    lines.push({ ...base, mediaKey: pendingImage, audioKey: pendingAudio, effect })
     pendingImage = null
     pendingAudio = null
   }
@@ -152,12 +174,18 @@ export function hasDanglingImage(text: string) {
 }
 
 export const formatDialogue = (
-  lines: { speaker: string | null; text: string; mediaKey?: string | null; audioKey?: string | null }[],
+  lines: {
+    speaker: string | null
+    text: string
+    mediaKey?: string | null
+    audioKey?: string | null
+    effect?: LineEffect | null
+  }[],
 ) =>
   lines
     .flatMap((l) => [
       ...(l.mediaKey ? [`[${l.mediaKey}]`] : []),
       ...(l.audioKey ? [`[${l.audioKey}]`] : []),
-      l.speaker ? `${l.speaker}: ${l.text}` : l.text,
+      (l.effect ? `[${EFFECT_LABEL[l.effect]}] ` : '') + (l.speaker ? `${l.speaker}: ${l.text}` : l.text),
     ])
     .join('\n')
