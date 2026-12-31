@@ -148,7 +148,7 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
     })
 
   const next = () => {
-    if (phase.kind !== 'dialogue') return
+    if (phase.kind !== 'dialogue' || busy) return
     const now = Date.now()
     if (now - lastTap.current < TAP_GUARD_MS) return
     lastTap.current = now
@@ -321,12 +321,13 @@ function PlayView({ initial, startAtChoice }: { initial: PlayResponse; startAtCh
 
       {phase.kind === 'dialogue' && (
         <>
-          {/* 화면 어디를 눌러도 다음으로. 키보드는 이 버튼에서 Enter·Space */}
+          {/* 화면 어디를 눌러도 다음으로. 키보드는 이 버튼에서 Enter·Space.
+              불러오는 동안 disabled로 끄면 초점을 잃어 키보드로 더 못 넘김 → aria-disabled로 알리고 next가 무시 */}
           <button
             type="button"
             className="play-screen__tap"
             onClick={next}
-            disabled={busy}
+            aria-disabled={busy}
             autoFocus
             aria-label={busy ? '불러오는 중' : '다음으로'}
           />

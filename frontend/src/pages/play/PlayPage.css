@@ -51,7 +51,7 @@
   outline-offset: -4px;
 }
 
-.play-screen__tap:disabled {
+.play-screen__tap[aria-disabled='true'] {
   cursor: progress;
 }
 
